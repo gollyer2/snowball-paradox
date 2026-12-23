@@ -15,3 +15,7 @@ The initial Pylon setup commit c7c51d0 succeeded in Git but the records lock was
 A solo run falls. Holding left for 55 steps and resting, then rolling right and jumping at 119 clears the first clock. Playback finishes on the original tick. Type checking and the first Node test passed. A limit of six full recordings bounds memory. E simulates neutral input for the remaining ticks.
 
 Checkpoint 0e76c5f linked the real session and two prompts. The installed CLI attempted an automatic network backfill on commit with its default anonymous profile. It timed out and all observed acknowledgement offsets were zero. Server receipt is unknown. Further invocations run in the restricted sandbox with an isolated, signed-out profile, loopback-only hub configuration and no daemon.
+
+## Art direction
+
+Built eight environments with the built-in generator. Chose cool shadows for interactive geometry, a gold-centered crystal for the living snowball and a branch pattern for the echoes. Python generates these original sprites, the six-point crest and foreground evergreens. The screen will use the paintings as depth layers with independent physical scenery.
