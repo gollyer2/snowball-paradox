@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.tools/
+.qa/
+*.zip
+SNOWBALL-PARADOX.html
+__pycache__/
