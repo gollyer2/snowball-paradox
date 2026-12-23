@@ -36,6 +36,8 @@ export class Roller {
   lane: number;
   flipped = false;
   dash = 0;
+  // Ticks until the ground can hand out the next dash, so dashing never replaces rolling.
+  rest = 0;
   ready = true;
   facing = 1;
   broken = 0;
@@ -108,9 +110,10 @@ export class Roller {
     }
     if (grounded) {
       this.grace = 7;
-      if (this.dash <= 0) this.ready = true;
+      if (this.dash <= 0 && this.rest <= 0) this.ready = true;
       this.vaulted = false;
     }
+    this.rest--;
     if (input.jump) this.buffer = 8;
     // Let a slightly early gravity tap apply on contact, and allow Shift
     // on the same frame the player lets go of the rope.
@@ -136,6 +139,7 @@ export class Roller {
       this.dashBuffer = 0;
       this.ready = false;
       this.dash = 12;
+      this.rest = 40;
       this.vx = 790 * this.facing;
       ability(0);
     }
