@@ -121,3 +121,9 @@ The generated paintings are to be replaced. Before choosing a direction, one new
 No image generator was used. Four looks are drawn by code in styles/, including a stroke alphabet inked differently by each. The toy theatre is modelled and rendered in Blender by styles/toy.py. Run `node styles/build.mjs` for STYLE-PREVIEWS.html and `node styles/check.mjs` to play it.
 
 All 127 tests pass. Chrome solved the room and took keyboard control in every look. The installed Firefox, headless at about 2400 pixels wide, drew each look without errors. The released game files were not rebuilt. Pylon registration stays local with its network access blocked.
+
+## Playing the five looks
+
+STYLE-PREVIEWS.html now opens in the player's hands. Keys 1 to 5 swap only the drawing, so a jump, the clock, the echoes and held keys carry on. The room is split into six steps with a live line for each action. H shows the current step and returns the player's own echoes, N skips it, T plays at half speed and Z rewinds. On this page a tap on S parks or frees blue, and blue starts each run parked. The bells may ring up to seven seconds apart.
+
+All 128 tests pass, including a simulated slow player who only follows the lines. In Chrome a keyboard script won the room while changing the look 58 times. No person has tried it yet. Pylon registration stays local.

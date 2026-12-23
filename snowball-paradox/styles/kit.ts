@@ -123,7 +123,7 @@ export const roof = sampler.floors[6];
 export const names = ["Snowball", "Paradox"];
 export const keyList: [string, string, keyof Control | "save" | "rewind"][] = [
   ["A D", "Roll", "dir"], ["Space", "Jump", "jump"], ["Shift", "Dash", "dash"], ["Q", "Flip", "flip"], ["W", "Swing", "swing"],
-  ["F", "Shelf", "build"], ["V", "Vault", "vault"], ["S", "Hold blue", "twin"], ["E", "Save echo", "save"], ["Z", "Rewind", "rewind"],
+  ["F", "Shelf", "build"], ["V", "Vault", "vault"], ["S", "Park blue", "twin"], ["E", "Save echo", "save"], ["Z", "Rewind", "rewind"],
 ];
 export function scene(v: View) {
   const { loop, tick } = v, { net } = loop, L = sampler;

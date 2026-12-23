@@ -50,13 +50,13 @@ export const sampler: Level = {
     { kind: "reflector", x: 1752, y: 690, power: 5, direction: -1 },
     { kind: "wind", x: 1853, y: 690, power: 0, top: 385 },
   ],
-  sockets: [{ x: 1190, y: 490, releaseX: 1300, transferX: 1300 }],
+  sockets: [{ x: 1190, y: 490, releaseX: 1400, transferX: 1400 }],
   blocks: [
     { x: 215, bottom: 940, top: 735, glass: true },
     { x: 1385, top: 806, bottom: 860 },
   ],
   charges: 1,
-  chord: { ids: [6, 7], window: 180, hold: 600 },
+  chord: { ids: [6, 7], window: 420, hold: 600 },
 };
 
 // [tick, input]. Direction, swing and twin stay held. The rest are single taps.
