@@ -89,3 +89,13 @@ The middle twenty rooms now use recorded teammates. Stars need two snowballs und
 Left click or Shift dashes, Q changes gravity, E swings, F creates ice, S parks blue, and V vaults. C records and Z rewinds the current path. Releasing Z gives a planning pause with traces of future echo positions. Rewinding replays the earlier input stream to reconstruct the physics and all contacts. A missed jump is recoverable until the next attempt starts.
 
 All 47 tests passed, including 378 single-input timing variations. Omitting any required echo from each test route prevents that route from winning. This check covers the recorded solutions and allows alternate solutions. Chrome ran the extracted ZIP and Edge ran the standalone HTML. Both completed the thirty campaign levels and two archive levels using browser controls. Checks covered a fall and recovery, mouse and keyboard dash, free selection, skip, replays, hints, and saved progress. Real-time input, music, effects, mute and preference checks passed. The ZIP matched all 44 files of the build. Its SHA-256 is 4730A24B6BCB79D2541180835FC4E9CDDB36A536DB4CD406EAC76AE7F0E5E6D9. Gallery screenshots and listing copy were refreshed. Human playtesting is still outstanding. Pylon registration stays local.
+
+## Controls and walkthroughs
+
+Hold the left mouse button to swing. Either Shift dashes, Q or I changes gravity, and E saves an echo or pins it in a halo. Saving a grounded echo stops its roll. H opens a numbered plan for each puzzle. Watch solution plays the recorded input sequence in a separate simulation with timed control prompts. Players can pause it or return to their own attempt without changing completion marks.
+
+Under the Arch gives the player three seconds to pair the bells. The shorter spike and closer landing allow a later rope catch. Guidance checks which recordings actually touched the high bell and adapts to either recording order. Release prompts use the layout of each swing and whether the next ring is ready. Levels 15 and 18 have more forgiving landings. The README includes a three-loop guide to level 13.
+
+All 82 automated tests passed, including 378 single-input timing variations, every walkthrough, both recording orders in Under the Arch, and all six rope puzzles using the on-screen release cues. Chrome completed all 32 puzzles from the extracted ZIP and Edge completed them from the standalone file. Real-time browser tests passed for levels 1, 11 and 13, audio and preferences. These are automated playthroughs. Human difficulty remains unmeasured.
+
+The ZIP matched all 44 files in dist. Its SHA-256 is F3B15A1A0BE59D42610DC207A9B3547B65F0E8EDD440C284D0A51C01B017013F. The updated listing and screenshots are in press. Pylon registration stays local.

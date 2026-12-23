@@ -149,7 +149,7 @@ try {
   await step(10);
   await press("x");
   await press("q");
-  await press("e");
+  await tab.mouse.click(645, 355);
   await step(10);
   assert.equal(await tab.locator("#read").innerText(), "10.0 s");
   await tab.locator('.corner [data-action="hint"]').click();
@@ -166,6 +166,25 @@ try {
   await tab.keyboard.down("d");
   await step(25);
   await tab.keyboard.up("d");
+  const inProgress = await tab.locator("#read").innerText();
+  await press("h");
+  await click("demo");
+  await step(52);
+  await snap("walk");
+  await press("Space");
+  await step(2);
+  assert.match(await read(), /Resume/);
+  await press("Space");
+  await step(750);
+  assert.match(await read(), /Solution complete/);
+  await press("Escape");
+  await step(20);
+  assert.equal(await tab.locator("#read").innerText(), inProgress);
+  await press("Escape");
+  await click("select");
+  assert.match(await read(), /0\s*\/\s*30/);
+  await click("back");
+  await click("resume");
   await press("Escape");
   const txt = await read();
   await step(40);
@@ -217,14 +236,36 @@ try {
       await press("h");
       const sheet = await tab.locator(".stack").boundingBox();
       assert.ok(sheet.y >= 0 && sheet.y + sheet.height <= 721);
+      assert.equal(await tab.locator(".plan li").count(), takes.length);
+      if (level === 13 || level === 30) await snap("hint" + level);
       await press("Escape");
     }
     if (level === 6) {
+      await press("i");
+      await step(8);
+      assert.notEqual(await tab.locator("#read").innerText(), "10.0 s");
+      await press("r");
+      await step(35);
       await press("Enter");
       await step(638);
       assert.match(await read(), /1 echo/);
       await press("Backspace");
       await step(35);
+    }
+    if (level === 11 || level === 13) {
+      await tab.locator('.corner [data-action="hint"]').click();
+      await press("Escape");
+      await step(6);
+      assert.equal(await tab.locator("#read").innerText(), "10.0 s");
+      await press("h");
+      await click("demo");
+      await step(level === 11 ? 262 : 750);
+      await snap(level === 11 ? "rope-demo" : "arch-demo");
+      await step(800);
+      assert.match(await read(), /Solution complete/);
+      await click("return");
+      await step(4);
+      assert.match(await read(), /0 echoes/);
     }
     for (const [j, take] of takes.entries()) {
       let power = null,
@@ -247,26 +288,31 @@ try {
       for (const [t, dir, jump, action] of take) {
         await advance(t);
         if (held) await tab.keyboard.up(held);
-        if (power) await tab.keyboard.up(power);
+        if (power === "mouse") await tab.mouse.up();
+        else if (power) await tab.keyboard.up(power);
         if (action === "record") {
           held = null;
           power = null;
           break;
         }
         power =
-          { flip: "q", swing: "e", build: "f", twin: "s", vault: "v" }[
+          { flip: "q", swing: "mouse", build: "f", twin: "s", vault: "v" }[
             action
           ] ?? null;
-        if (power) await tab.keyboard.down(power);
+        if (power === "mouse") {
+          await tab.mouse.move(655, 366);
+          await tab.mouse.down();
+        } else if (power) await tab.keyboard.down(power);
         held = dir === 0 ? null : dir === -1 ? "a" : "d";
         if (held) await tab.keyboard.down(held);
         if (!held && t === 0) await press("Enter");
-        if (action === "dash") await tab.mouse.click(675, 388);
+        if (action === "dash")
+          await press(level % 2 === 0 ? "ShiftRight" : "ShiftLeft");
         if (jump) await press("Space");
       }
       if (j < takes.length - 1) {
         if (take.at(-1)[3] !== "record") await advance(now + 25);
-        await press("c");
+        await press("e");
         await step(36);
         if (j === takes.length - 2) await snap("plan" + level);
         assert.ok((await read()).includes(j + 1 + " echo"), await read());
@@ -276,7 +322,8 @@ try {
         await step(level === 30 ? 200 : 78);
       }
       if (held) await tab.keyboard.up(held);
-      if (power) await tab.keyboard.up(power);
+      if (power === "mouse") await tab.mouse.up();
+      else if (power) await tab.keyboard.up(power);
     }
     await snap("solved" + level);
     console.log(

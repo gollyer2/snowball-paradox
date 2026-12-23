@@ -26,6 +26,8 @@ export class Roller {
   ground: number;
   grace = 6;
   buffer = 0;
+  flipBuffer = 0;
+  dashBuffer = 0;
   boost = 0;
   lane: number;
   flipped = false;
@@ -107,7 +109,16 @@ export class Roller {
       this.vaulted = false;
     }
     if (input.jump) this.buffer = 8;
-    if (press("flip") && grounded) {
+    // Let a slightly early gravity tap apply on contact, and allow Shift
+    // on the same frame the player lets go of the rope.
+    if (this.rope && !press("swing")) {
+      this.rope = undefined;
+      this.coast = 45;
+      ability(2);
+    }
+    if (press("flip")) this.flipBuffer = 9;
+    if (this.flipBuffer > 0 && grounded) {
+      this.flipBuffer = 0;
       this.flipped = !this.flipped;
       this.ground = -1;
       this.grace = 0;
@@ -115,13 +126,17 @@ export class Roller {
       this.vy = 0;
       ability(1);
     }
+    this.flipBuffer = Math.max(0, this.flipBuffer - 1);
     const sign = this.flipped ? -1 : 1;
-    if (press("dash") && this.ready && !this.rope && !this.boost) {
+    if (press("dash")) this.dashBuffer = 8;
+    if (this.dashBuffer > 0 && this.ready && !this.rope && !this.boost) {
+      this.dashBuffer = 0;
       this.ready = false;
       this.dash = 12;
       this.vx = 790 * this.facing;
       ability(0);
     }
+    this.dashBuffer = Math.max(0, this.dashBuffer - 1);
     if (
       press("vault") &&
       !this.vaulted &&
@@ -144,9 +159,9 @@ export class Roller {
       this.y < 570
     ) {
       const step: Surface = {
-        x: clamp(this.x - 96, 0, 1088),
+        x: clamp(this.x - 110, 0, 1060),
         y: this.y + R,
-        w: 192,
+        w: 220,
         rise: 0,
         kind: "snow",
         made: true,
@@ -174,11 +189,6 @@ export class Roller {
         this.buffer = 0;
         ability(2);
       }
-    }
-    if (this.rope && !press("swing")) {
-      this.rope = undefined;
-      this.coast = 45;
-      ability(2);
     }
     const prevX = this.x,
       prevY = this.y;

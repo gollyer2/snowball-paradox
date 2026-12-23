@@ -50,7 +50,7 @@ try {
   );
   await p.keyboard.up("a");
   await p.waitForTimeout(250);
-  await press("c");
+  await press("e");
   await p.waitForTimeout(490);
   await p.keyboard.down("d");
   await p.waitForFunction(
@@ -58,7 +58,7 @@ try {
     null,
     { timeout: 3800 },
   );
-  await p.mouse.click(512, 345);
+  await press("Shift");
   await p.waitForTimeout(375);
   await press("Space");
   await p.waitForSelector(".complete", { timeout: 4400 });
@@ -107,6 +107,75 @@ try {
   await p.setViewportSize({ width: 800, height: 450 });
   await snap("small");
   assert.match(await p.locator("#ui").innerText(), /Two Places at Once/);
+  // Play a rope puzzle on the native animation clock, including holding the
+  // mouse across movement and releasing it away from the original press.
+  await press("Escape");
+  await p.click("[data-action=settings]");
+  await p.uncheck('input[name="slow"]');
+  await p.click("[data-action=back]");
+  await p.click("[data-action=select]");
+  await p.click("[data-action=book2]");
+  await p.click("[data-action=level10]");
+  const until = (time) =>
+    p.waitForFunction(
+      (t) => parseFloat(document.getElementById("read").textContent) <= t,
+      time,
+      { timeout: 3500 },
+    );
+  await p.keyboard.down("d");
+  await until(9.3);
+  await press("Space");
+  await until(8.7);
+  await press("e");
+  await p.keyboard.up("d");
+  await p.waitForTimeout(540);
+  assert.match(await p.locator("#echo").innerText(), /1 ring/);
+  await p.mouse.move(400, 200);
+  await p.mouse.down();
+  await p.keyboard.down("d");
+  await p.mouse.move(735, 245);
+  await until(8.5);
+  await p.mouse.up();
+  await p.waitForSelector(".complete", { timeout: 4500 });
+  await p.keyboard.up("d");
+  console.log(
+    "Real-time ring creation, mouse hold, release and landing passed.",
+  );
+  await p.click("[data-action=next]");
+  await press("n");
+  assert.match(await p.locator("#ui").innerText(), /Under the Arch/);
+  await p.keyboard.down("a");
+  await press("Space");
+  await until(9.2);
+  await p.keyboard.up("a");
+  assert.match(await p.locator(".task").innerText(), /High bell rung/);
+  await press("e");
+  await p.waitForTimeout(540);
+  assert.match(await p.locator("#echo").innerText(), /1 echo/);
+  await p.keyboard.down("d");
+  await until(9.3);
+  await press("Space");
+  await until(8.7);
+  assert.match(await p.locator("#echo").innerText(), /Pin/);
+  await press("e");
+  await p.keyboard.up("d");
+  await p.waitForTimeout(540);
+  assert.match(await p.locator("#echo").innerText(), /2 echoes.*1 ring/);
+  await p.mouse.move(400, 200);
+  await p.mouse.down();
+  await p.keyboard.down("d");
+  await p.waitForFunction(
+    () => document.getElementById("echo").textContent.includes("Release mouse"),
+    null,
+    { timeout: 3500 },
+  );
+  await p.waitForTimeout(190);
+  await p.mouse.up();
+  await p.waitForSelector(".complete", { timeout: 4500 });
+  await p.keyboard.up("d");
+  console.log(
+    "Under the Arch completed in real time using both recordings and the release prompt.",
+  );
   assert.deepEqual(issues, []);
   console.log(
     "Real-time crossing, music and effects output, mute and settings persistence passed.",

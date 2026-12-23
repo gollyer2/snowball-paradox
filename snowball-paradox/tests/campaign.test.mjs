@@ -316,8 +316,8 @@ test("undo removes a real shelf or a suspended pivot", () => {
 test("each ability keeps its own binding even as a secondary skill", () => {
   assert.equal(new Set(Object.values(bindings).map((b) => b.code)).size, 6);
   assert.equal(bindings.flip.code, "KeyQ");
-  assert.equal(bindings.swing.code, "KeyE");
-  assert.equal(bindings.dash.key, "Left click");
+  assert.equal(bindings.swing.code, "MouseLeft");
+  assert.equal(bindings.dash.key, "Shift");
   const l = new Loop(levels[8]);
   l.advance({ dir: 1, vault: true });
   assert.equal(l.hero.dash, 0);

@@ -10,18 +10,18 @@ Choose any of the 30 puzzles across six chapters in Level Select. Two more class
 
 ## How to play
 
-Use **A / D** or **← / →** to roll and **Space** to jump. **C** saves your echo. **Z** rewinds. **Enter** resumes from a rewind.
+Use **A / D** or **← / →** to roll and **Space** to jump. **E** saves your echo. **Z** rewinds. **Enter** resumes from a rewind.
 
-- **Left click** or **Shift** dashes.
-- **Q** reverses gravity.
-- Hold **E** to swing and release to fly.
+- **Shift** dashes.
+- **Q** or **I** reverses gravity.
+- Hold the **left mouse button** to swing and release to fly.
 - **F** builds a shelf in midair.
 - Hold **S** to keep the blue twin still.
 - **V** vaults off a nearby echo.
 
-Each puzzle shows which abilities are available. **R** retries the loop, **Backspace** removes the newest echo, and **Escape** pauses. Press **H** for a hint or **N** to skip.
+Each puzzle shows which abilities are available. **R** retries the loop, **Backspace** removes the newest echo, and **Escape** pauses. Press **H** for a hint or a walkthrough. Press **N** to skip.
 
-A desktop keyboard is required. The game saves level progress in your browser. Relaxed pace, reduced motion, fewer particles and separate volume controls are available in Settings.
+Use a keyboard and a mouse or trackpad. The game saves level progress in your browser. Relaxed pace, reduced motion, fewer particles and separate volume controls are available in Settings.
 
 ## Credits and AI disclosure
 

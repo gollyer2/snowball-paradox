@@ -51,7 +51,8 @@ export class Circuit {
     if (p.ground >= 0) return;
     return this.level.sockets?.find(
       (a) =>
-        !this.anchors.includes(a) && Math.hypot(p.x - a.x, p.y - a.y) <= 118,
+        !this.anchors.includes(a) &&
+        Math.hypot(p.x - a.x, p.y - a.y) <= 118 + R,
     );
   }
   powered(id?: number) {

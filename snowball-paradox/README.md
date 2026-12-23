@@ -8,30 +8,32 @@ Open **SNOWBALL-PARADOX.html** in a desktop browser for a standalone game. The e
 
 Move or press Enter to start the ten-second clock. Each loop creates an echo that repeats your path. Look at the dotted trails before you move. The numbers show where each echo finishes. The colored lines under the timer show when a recorded path touches an instrument or leaves ice or a ring behind.
 
-In the first memory, stop on the diamond to the left. Wait for the loop to end or press C. Next time, move right while your echo holds the bridge, left-click to dash through the violet crystal, then jump onto the high terrace.
+In the first memory, stop on the diamond to the left. Wait for the loop to end or press E. Next time, move right while your echo holds the bridge, press Shift to dash through the violet crystal, then jump onto the high terrace.
 
 | Control | Action |
 | --- | --- |
 | A / D or arrow keys | Roll |
 | Space | Jump |
-| Left click or Shift | Dash in the direction you face |
-| Q | Reverse gravity from a surface |
-| E (hold) | Swing on a gold ring, then release to fly |
+| Shift | Dash in the direction you face |
+| Q or I | Reverse gravity from a surface |
+| Left mouse button (hold) | Swing on a gold ring, then release to fly |
 | F | Build a shelf under you in midair |
 | S (hold) | Park the blue twin on solid ground |
 | V | Vault from a nearby echo |
-| C | Save your path early. In an airborne halo, pin the echo as a ring |
+| E | Save your path early. In an airborne halo, pin the echo as a ring |
 | Z (hold) | Rewind your current attempt. Release to pause and inspect the echoes |
 | Enter | Begin in place, resume from rewind, confirm or advance |
 | R | Retry and keep echoes |
 | N | Skip to the next puzzle |
 | Backspace | Discard the newest echo and anything it built |
-| H | Open a hint |
+| H | Open a hint or watch the solution |
 | Escape | Pause, resume or go back |
 
-The controls shown at the bottom include the abilities available in that puzzle. Left-clicking a menu or HUD button does not dash. You can play entirely by keyboard using Shift for dash.
+The bottom row shows the abilities available in that puzzle. Press Shift on either side of the keyboard to dash. On a rope level, hold the left mouse button anywhere on the playfield as you approach a solid ring. Release on the upswing. To turn a dotted halo into a ring, jump into the halo and press E. The ring appears in your next loop.
 
-After a fall, hold Z before you move to recover the missed jump. Release Z when you reach the instant you want to change, then make a move or press Enter. C normally finishes the rest of the loop with movement released. It is safest to use it when you have reached a stable spot. Pinning a ring with C suspends your echo immediately.
+If you get stuck, press **H** for a numbered plan with one step per loop. Choose **Watch solution** to see the moves in order. Watch the timer and the highlighted controls to learn when to move, use abilities and save echoes. Press Space to pause or resume the demonstration. Escape returns to your attempt with your echoes and position intact. Watching a solution leaves your completion marks unchanged.
+
+After a fall, hold Z before you move to recover the missed jump. Release Z when you reach the instant you want to change, then make a move or press Enter. E finishes the rest of the loop with movement released. Saving on a stationary plate stops the ball there. Pinning a ring with E suspends your echo immediately.
 
 Pause to switch chapters or start the puzzle over. A fall keeps existing echoes. Starting a fresh run discards the fallen attempt. At six echoes, the clock asks which action to take. Relaxed pace runs the simulation at 70% speed. The settings also control particles, motion, music, effects and on-screen guidance. Save data contains progression and preferences. Loops are kept in memory per puzzle. Browser storage permissions, file location and origin can affect whether a save is available.
 
@@ -45,12 +47,22 @@ Both the original eight-puzzle save and the twelve-puzzle save carry over in the
 
 | Levels | Chapter | What to try |
 | --- | --- | --- |
-| 01–05 | Crystal Rush | Leave echoes to work bridges, springs and the wind. Dash through the violet crystal with a left click. |
+| 01–05 | Crystal Rush | Leave echoes to work bridges, springs and the wind. Dash through the violet crystal with Shift. |
 | 06–10 | Turn the Sky | Light each star by lining up two snowballs within the vertical strip, one on the floor and one on the ceiling. Each lit star lasts for that loop. |
-| 11–15 | The Bell Ropes | Jump into a dotted halo and press C to leave a rope ring. Hold E on the following loop to swing. Some rings can only be reached from another ring. |
+| 11–15 | The Bell Ropes | Jump into a dotted halo and press E to leave a rope ring. Hold the left mouse button on the following loop to swing. Some rings can only be reached from another ring. |
 | 16–20 | Winter Architects | Press F in the air. When saved, the shelf becomes solid from the start of your next loop. You start on the newest shelf. Undo takes you back one recording. |
 | 21–25 | Twin Paths | Hold S to separate the twins. Leave past pairs in the nests. The live pair needs to reach the clocks together while all nests are full. |
 | 26–30 | A Leap in Time | Jump higher by pressing V near an echo. Plan where the echo will be when you need it, and coordinate the bells. |
+
+### Level 13 · Under the Arch
+
+The two bells need to ring within three seconds of each other. You can make the ring and record the high bell in either order.
+
+1. Jump left with **A + Space**. When you land by the high bell, press **E** to save the jump.
+2. Hold **D** and jump near the right edge. Press **E** while the dotted halo lights up. The next loop starts with a gold ring.
+3. Hold **D** and the **left mouse button** together from the start. Skip the jump this time. The rope carries you through the low bell. When the release prompt appears just past the red tip, let go of the mouse and keep holding **D** to the clock.
+
+If you miss the landing, press **R** to retry with both echoes. For more time to react, choose **Pause → Settings → Relaxed pace**.
 
 ### Gallery
 
@@ -81,14 +93,14 @@ The build produces a static site in dist. The package script runs the simulation
 | Level and path audit | `python tools/check.py` |
 | ZIP extraction and Chrome campaign | `node tests/browser.mjs` |
 | Standalone Edge campaign | `node tests/browser.mjs --offline --edge` |
-| Real-time input, audio and preferences | `node tests/realtime.mjs` |
+| Real-time input on levels 1, 11 and 13, audio and preferences | `node tests/realtime.mjs` |
 | Cover from the title scene | `node tools/cover.mjs` |
 
 Browser checks use playwright-core with installed desktop browsers. Each run of tests/browser.mjs uses the controls and a controlled animation clock. The real-time check uses the native frame clock. The tests use temporary browser profiles. Chrome and Edge both completed all 30 campaign levels and both archive puzzles in the tested builds. Human first-play time and low-end device performance remain unmeasured.
 
 ## Source and attribution
 
-The fixed-step model lives in src/world.ts, physics.ts, signals.ts and loop.ts. The guidance module supplies prompts as the puzzle changes. Sensor times are integers and playback reads the original positions. Staging and illustration live in stage.ts and instruments.ts. The score is synthesized in choir.ts. The layouts are in levels.ts and journeys.ts. The interface and storage modules are play.ts and save.ts. ART.md lists the original image prompts and texture pipeline. The environment, clockwork and platform paintings were made using the built-in OpenAI image generator. The public folder contains the font and library licenses.
+The fixed-step model lives in src/world.ts, physics.ts, signals.ts and loop.ts. The guidance module supplies prompts as the puzzle changes. The walkthrough runs the same inputs in src/solutions.ts that the browser tests play through the keyboard and mouse. Sensor times are integers and playback reads the original positions. Staging and illustration live in stage.ts and instruments.ts. The score is synthesized in choir.ts. The layouts are in levels.ts and journeys.ts. The interface and storage modules are play.ts and save.ts. ART.md lists the original image prompts and texture pipeline. The environment, clockwork and platform paintings were made using the built-in OpenAI image generator. The public folder contains the font and library licenses.
 
 ## Local development history
 

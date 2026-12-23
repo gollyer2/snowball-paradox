@@ -5,7 +5,10 @@ const firstEdition: Level[] = [
     name: "The First Memory",
     art: 1,
     task: "Hold the left plate and reach the clock.",
-    hint: "Roll left onto the diamond and press C. Next time roll right. Left-click near the violet wall to burst through it. Jump onto the last step.",
+    hint: [
+      "Roll left with A. Press E on the diamond. Your echo repeats that path and holds the bridge up for you.",
+      "Hold D to cross. Tap Shift near the violet wall to dash through it. Press Space to jump onto the clock ledge.",
+    ],
     spawn: { x: 366, y: 520 },
     goal: { x: 1152, y: 429 },
     floors: [
@@ -21,7 +24,10 @@ const firstEdition: Level[] = [
     name: "Two Places at Once",
     art: 5,
     task: "Touch the two cogs within 1.5 seconds of each other.",
-    hint: "Jump to the left cog and record the landing. Take the matching jump to the right. After the right cog, left-click to dash through the crystal, then jump to the clock.",
+    hint: [
+      "Roll left, jump to the raised ledge and press E on the cog.",
+      "Make the same jump to the right as your echo goes left. Tap Shift at the right cog to break the wall, then jump up.",
+    ],
     spawn: { x: 482, y: 552 },
     goal: { x: 1150, y: 342 },
     floors: [
@@ -38,7 +44,10 @@ const firstEdition: Level[] = [
     name: "The Snowball Machine",
     art: 2,
     task: "Power the launcher. Catch the high cog before the clock.",
-    hint: "Left-click while rolling left through the violet ice. Stop at the diamond and press C. Next time roll right onto the belt. The launcher throws you up and right. Land on the cog, then jump to the clock.",
+    hint: [
+      "Roll left and tap Shift just before the violet wall. Press E on the diamond to power the launcher.",
+      "Hold D along the belt. Let the launcher throw you onto the high cog, then jump right.",
+    ],
     spawn: { x: 341, y: 531 },
     goal: { x: 1148, y: 226 },
     floors: [
@@ -55,7 +64,10 @@ const firstEdition: Level[] = [
     name: "The Lantern Line",
     art: 9,
     task: "Ride through the bell. Jump and dash from the end of the line.",
-    hint: "Leave an echo on the station diamond. Roll right onto the little carriage and wait near its center. Jump right from the far end. Left-click at the top of the jump to dash the rest of the way.",
+    hint: [
+      "Roll left and press E on the station diamond. Your echo starts the carriage.",
+      "Roll right and stop in the middle of the carriage. At the far end, jump right and tap Shift at the peak.",
+    ],
     spawn: { x: 287, y: 486 },
     goal: { x: 1168, y: 284 },
     floors: [g(0, 486, 420), tram(420, 486, 234, 106), g(1064, 284, 216)],
@@ -67,7 +79,11 @@ const firstEdition: Level[] = [
     name: "The Frozen Garden",
     art: 3,
     task: "Ride the wind. Hold the high plate for your next self.",
-    hint: "Jump left to start five seconds of wind. In your next loop, wait in the updraft, then drift right and stop on the high diamond. Record that path too. Ride up again. Left-click to dash through the violet crystal.",
+    hint: [
+      "Jump left onto the cog. Press E to replay the five seconds of wind next loop.",
+      "Roll right and stop in the wind. When you rise above the ledge, drift right and press E on the high diamond.",
+      "Ride the wind again. Follow your echo onto the ledge, then dash right with Shift across the bridge.",
+    ],
     spawn: { x: 307, y: 566 },
     goal: { x: 1152, y: 252 },
     floors: [
@@ -84,7 +100,11 @@ const firstEdition: Level[] = [
     name: "The Sky Harbor",
     art: 10,
     task: "Hold the center. Ring both sky bells within 1.5 seconds.",
-    hint: "Press Enter, stay on the diamond and press C. On the next trip, stop inside the right wind until you ring the bell. Record it. Ride the left wind, drift left, then jump to the clock.",
+    hint: [
+      "Press Enter without moving, then press E on the center diamond to power both winds.",
+      "Roll right, stop in the wind and press E when you ring the bell.",
+      "Roll left and stop in the wind. Ring the other bell, drift left onto the ledge and jump to the clock.",
+    ],
     spawn: { x: 640, y: 544 },
     goal: { x: 116, y: 214 },
     floors: [
@@ -104,7 +124,11 @@ const firstEdition: Level[] = [
     name: "The Three Bells",
     art: 4,
     task: "Vault with V beside an echo. Ring all three bells within 1.5 seconds.",
-    hint: "Record a jump left to the outer bell, then one right to its twin. For the middle bell, press V beside the echoes at the start to vault straight up. Roll right when the bells ring.",
+    hint: [
+      "Roll left, jump to the ledge and press E by the left bell.",
+      "Repeat to the right. Press E by the right bell.",
+      "Press V at the start to vault straight up beside your echoes. Land at the middle bell, roll right and jump from the right bell.",
+    ],
     spawn: { x: 573, y: 565 },
     goal: { x: 1158, y: 346 },
     floors: [
@@ -122,7 +146,11 @@ const firstEdition: Level[] = [
     name: "Clockwork River",
     art: 6,
     task: "Ride the lift. Vault from the upper echo to the cog.",
-    hint: "Record the left plate, then board the lift and wait for the top. Leave a second echo on the upper diamond. Ride up again. Press V beside the upper echo to vault right onto the cog and cross.",
+    hint: [
+      "Roll left and press E on the diamond to start the lift.",
+      "Roll right and stop in the middle of the lift. At the top, roll right and press E on the upper diamond.",
+      "Ride up with your echo. As you roll off the lift together, tap V to vault right onto the cog. Keep rolling.",
+    ],
     spawn: { x: 315, y: 545 },
     goal: { x: 1170, y: 226 },
     floors: [
@@ -140,7 +168,12 @@ const firstEdition: Level[] = [
     name: "Below the Ice",
     art: 11,
     task: "Hold the bridge, then vault from an echo at the cog.",
-    hint: "Put one echo on the low diamond. Roll right and release the keys as the spring throws you left. Leave a second echo on the upper diamond. Record a third echo by the cog. On your last run vault left with V beside that echo.",
+    hint: [
+      "Roll left and press E on the low diamond.",
+      "Roll right and let go as the spring launches you left. Press E on the high diamond to keep the bridge open.",
+      "Ride the spring, steer left across the bridge and press E at the cog.",
+      "Repeat that trip. Tap V beside your echo at the cog and hold A to vault left.",
+    ],
     spawn: { x: 966, y: 547 },
     goal: { x: 117, y: 208 },
     floors: [
@@ -158,7 +191,11 @@ const firstEdition: Level[] = [
     name: "The Paradox Garden",
     art: 7,
     task: "Turn the mirror. Ring both bells within 1.5 seconds.",
-    hint: "Leave a snowball on the left diamond to turn the reflector. Record another jumping from that ledge to the upper bell. Roll right once the mirror tilts. Bounce into the second bell, then jump.",
+    hint: [
+      "Jump left and press E on the diamond to tilt the mirror.",
+      "Jump back to that ledge and jump left again. Press E at the upper bell.",
+      "Hold D from the start. The tilted mirror throws you into the right bell. Jump from the far edge of the ice.",
+    ],
     spawn: { x: 388, y: 561 },
     goal: { x: 1163, y: 246 },
     floors: [
@@ -177,7 +214,12 @@ const firstEdition: Level[] = [
     name: "The Orrery",
     art: 12,
     task: "Match the bells within 1.5 seconds. Vault from the carriage.",
-    hint: "Leave one echo on the low diamond. Next, jump onto the small ledge on the left. When the clock reads 7.5 seconds, jump left to ring the high bell. Record the path. Record one ride on the carriage. Ride with that echo and press V to vault right at the far end.",
+    hint: [
+      "Roll left and press E on the low diamond to start the carriage.",
+      "Jump left to the small ledge. When the clock reads 7.5 s, jump left to the high bell. Press E there.",
+      "Roll right and stop in the middle of the carriage. Press E to save the ride.",
+      "Ride with your echo. When the carriage stops, press V and hold D to vault to the clock.",
+    ],
     spawn: { x: 366, y: 521 },
     goal: { x: 1163, y: 219 },
     floors: [
@@ -197,7 +239,12 @@ const firstEdition: Level[] = [
     blocks: [{ ...glass(931, 244), top: 88 }],
     art: 8,
     task: "Hold both diamonds. Vault from the right echo to the high bell.",
-    hint: "Keep one echo on each side diamond. A third jumps left twice to the low bell. On the last loop, jump to the right plate, vault left from its echo with V, and turn back toward the door above the middle bell. Dash with a left click through the last violet wall.",
+    hint: [
+      "Take a short run left. Jump to the left diamond and press E.",
+      "Repeat to the right. Press E on the right diamond.",
+      "Jump left twice and press E by the lower bell.",
+      "Jump to the right diamond. Press A + V beside your echo to vault left. At the high bell turn right and dash through the wall with Shift.",
+    ],
     spawn: { x: 538, y: 578 },
     goal: { x: 1156, y: 244 },
     floors: [

@@ -104,6 +104,14 @@ export class Loop {
       this.state = "end";
       return;
     }
+    // Save a grounded position exactly where the player chose to stop.
+    // Leaving momentum here could roll an echo off a plate after the rewind.
+    for (const ball of [this.hero, this.twin]) {
+      if (ball && ball.ground >= 0 && !ball.boost) {
+        ball.vx = 0;
+        ball.dash = 0;
+      }
+    }
     while (this.state === "rolling") this.advance({ dir: 0 });
   }
   advance(input: Control, replay?: Track) {

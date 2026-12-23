@@ -9,6 +9,19 @@ import {
 } from "./world.ts";
 
 const pt = (x: number, y: number) => ({ x, y });
+// Mark the start of a safe release on the upswing. A transfer to a second
+// rope can start sooner than a flight to pin the next halo.
+const halo = (
+  x: number,
+  y: number,
+  releaseX: number,
+  transferX = releaseX,
+) => ({
+  x,
+  y,
+  releaseX,
+  transferX,
+});
 const roof = (x: number, y: number, w: number): Surface => ({
   ...g(x, y, w, "ice"),
   ceiling: true,
@@ -41,7 +54,7 @@ function route(
   spawn: [number, number],
   goal: [number, number],
   task: string,
-  hint: string,
+  hint: string[],
   floors: Surface[],
   extra: Partial<Level>,
 ): Level {
@@ -68,7 +81,10 @@ const sky = [
     [130, 516],
     [1140, 490],
     "Light the star between two snowballs, one on the floor and one on the ceiling.",
-    "Stop under the star and save an echo with C. On the next loop, roll right and tap Q immediately. Meet the echo above the star. Tap Q again over the far bank.",
+    [
+      "Roll right and press E directly under the star. Your echo will wait there.",
+      "Start with D + Q to flip onto the ceiling. Pass above your echo to light the star. Tap Q over the far bank to fall.",
+    ],
     [g(0, 516, 503), roof(66, 202, 961), g(793, 490, 487)],
     { sensors: [star(365, 359)] },
   ),
@@ -79,7 +95,10 @@ const sky = [
     [110, 540],
     [1160, 456],
     "Light both stars in one loop. A moving echo can help with both.",
-    "Roll along the floor past both stars. Stop before the edge and press C. Flip up with Q at the start of the next loop and follow the same rhythm on the ceiling. Drop past the thorns.",
+    [
+      "Hold D along the floor past both stars. Press E before you reach the gap.",
+      "Start with D + Q. Match your echo on the ceiling. Tap Q once you pass the red thorns.",
+    ],
     [g(0, 540, 839), roof(68, 196, 1005), g(943, 456, 337)],
     {
       sensors: [star(328, 368), star(720, 368)],
@@ -93,7 +112,10 @@ const sky = [
     [1150, 480],
     [135, 488],
     "Pair up across the valley. Only grounded snowballs can light stars.",
-    "Record a run left along the floor, jumping the gap after the first star. Stop beneath the second star. Flip up at the start, then jump away from the ceiling to pass under the thorn. Drop onto the left shore.",
+    [
+      "Roll left along the floor. Jump the gap after the first star. Press E beneath the second.",
+      "Start with A + Q. Jump down from the ceiling to pass under the thorn. Tap Q after the second star to drop left.",
+    ],
     [g(792, 480, 488), g(300, 480, 378), roof(203, 186, 1012), g(0, 488, 237)],
     {
       sensors: [star(924, 333), star(463, 333)],
@@ -107,7 +129,11 @@ const sky = [
     [531, 540],
     [1175, 443],
     "One star behind you, one ahead. How will your echoes cover both?",
-    "Leave a floor echo at each star. Roll left with Q to meet the first one overhead. Turn right, dash through the crystal and meet the other. Drop over the second star, then jump to the clock.",
+    [
+      "Roll left and press E beneath the left star.",
+      "Roll right and press E beneath the right star.",
+      "Start with A + Q. At the first star turn right. Dash through the wall with Shift, tap Q at the second star and jump up.",
+    ],
     [g(0, 540, 748), roof(50, 198, 995), g(748, 540, 323), g(1075, 443, 205)],
     {
       secondary: "dash",
@@ -122,7 +148,10 @@ const sky = [
     [145, 533],
     [1140, 400],
     "Weave three stars together. Can two paths catch all three?",
-    "A low run can jump the gap and dash through the lower wall. Stop at the last star. On your high run, dash through the upper crystal after the first star and jump under the thorn after the second. Flip down at the last star.",
+    [
+      "Roll right. Jump the gap, dash through the low wall with Shift and press E beneath the last star.",
+      "Start with D + Q. Dash after the first star and jump under the thorn after the second. Tap Q at the third star.",
+    ],
     [g(0, 533, 406), g(514, 533, 548), roof(86, 193, 1018), g(1062, 400, 218)],
     {
       secondary: "dash",
@@ -142,10 +171,13 @@ const swing = [
     14,
     [125, 333],
     [1144, 430],
-    "Jump into the dotted halo. Press C in the air to leave a rope ring.",
-    "Run off the right edge with a jump. Press C near the halo, even if you would fall. Next loop hold E as you roll right. Release E on the upswing to land on the far shore.",
+    "Jump into the dotted halo. Press E in the air to leave a rope ring.",
+    [
+      "Hold D, jump near the edge and press E in the dotted halo. This gives your next snowball a fixed rope ring.",
+      "Hold D and left click from the start. The rope catches automatically. Release the mouse as you swing up and keep rolling right.",
+    ],
     [g(0, 333, 339), g(809, 430, 471)],
-    { sockets: [pt(530, 171)] },
+    { sockets: [halo(530, 171, 662)] },
   ),
   route(
     "swing",
@@ -154,7 +186,11 @@ const swing = [
     [1098, 358],
     [132, 182],
     "The western clock is too high for a jump. Find a way to ride the wind.",
-    "Jump right and leave an echo on the high diamond. Jump left on the next loop and pin a ring with C. Swing west with E, then slow down over the wind and let it lift you to the clock.",
+    [
+      "Jump right and press E on the high diamond to power the wind.",
+      "Roll left. Jump near the edge and press E in the halo to pin a ring.",
+      "Hold A and left click. Release the mouse on the upswing. Stop over the wind, then drift left at the top.",
+    ],
     [
       g(930, 358, 350),
       g(305, 420, 223, "ice"),
@@ -164,7 +200,7 @@ const swing = [
     {
       sensors: [pad(1205, 252)],
       machines: [{ kind: "wind", x: 410, y: 420, power: 0, top: 155 }],
-      sockets: [pt(742, 177)],
+      sockets: [halo(742, 177, 475)],
     },
   ),
   route(
@@ -172,15 +208,19 @@ const swing = [
     "Under the Arch",
     6,
     [125, 315],
-    [1148, 399],
-    "Ring the high bell and the low bell within 1.5 seconds of each other.",
-    "Leave an echo jumping left to the high bell. On the next loop pin the halo with C. Swing under the arch to ring the low bell as your echo strikes the high one. Release E beyond the red tip.",
-    [g(0, 315, 340), g(874, 399, 406), g(0, 206, 125)],
+    [1148, 425],
+    "Ring both bells within three seconds of each other. Swing under the red tip.",
+    [
+      "Jump left with A + Space. Press E on the high ledge to save the bell.",
+      "Hold D, jump near the edge and press E in the dotted halo to make a ring.",
+      "Hold D and left click from the start without jumping. Swing through the low bell. Release the mouse just past the red tip and keep holding D.",
+    ],
+    [g(0, 315, 340), g(820, 425, 460), g(0, 206, 125)],
     {
-      sensors: [bell(57, 206), bell(537, 512)],
-      chord: { ids: [0, 1], window: 90, hold: 600 },
-      sockets: [pt(517, 164)],
-      blocks: [thorn(656, 174, 352)],
+      sensors: [bell(57, 206), bell(537, 485)],
+      chord: { ids: [0, 1], window: 180, hold: 600 },
+      sockets: [halo(517, 164, 665)],
+      blocks: [thorn(656, 174, 292)],
     },
   ),
   route(
@@ -190,21 +230,29 @@ const swing = [
     [112, 330],
     [1155, 392],
     "The second halo is out of reach. Use one echo to place another.",
-    "Jump to the first halo and press C. Next time swing on E, let go on the rise and press C near the far halo. On the third run, release the first rope and hold E again to catch the second.",
+    [
+      "Roll right, jump near the edge and press E in the first halo.",
+      "Hold D and left click. Release on the upswing, then press E inside the far halo.",
+      "Hold D throughout. Swing from the first ring, release on the rise, then hold left click again. Release as you rise toward the bank.",
+    ],
     [g(0, 330, 286), g(985, 392, 295)],
-    { sockets: [pt(425, 177), pt(858, 221)] },
+    { sockets: [halo(425, 177, 628, 549), halo(858, 221, 969)] },
   ),
   route(
     "swing",
     "Shatterflight",
     12,
     [117, 323],
-    [1155, 360],
+    [1155, 393],
     "The crystal separates the two halos. Reach both, then swing to the clock.",
-    "Pin the first halo with C and swing from it. Release on the rise, then left-click to dash through the crystal. Press C by the missing ring. On the next run repeat the dash, then hold E to swing again.",
-    [g(0, 323, 295), g(1070, 360, 210)],
+    [
+      "Jump right from the edge and press E in the first halo.",
+      "Hold D and left click. Release on the rise and tap Shift at the wall. Press E in the far halo.",
+      "Repeat the swing and dash. Hold left click again as you break through. Release on the rise and keep holding D.",
+    ],
+    [g(0, 323, 295), g(1014, 393, 266)],
     {
-      sockets: [pt(425, 177), pt(919, 257)],
+      sockets: [halo(425, 177, 607, 535), halo(919, 213, 1020)],
       secondary: "dash",
       blocks: [{ ...glass(692, 564), top: 94 }],
     },
@@ -217,8 +265,11 @@ const craft = [
     15,
     [132, 553],
     [1125, 214],
-    "Make ice with F in midair. Save it with C to start there next loop.",
-    "Jump right near the edge. Press F near the peak. Press C on the shelf. You will start the next loop on it. Jump toward the clock, build one more shelf in the air and leap up from there.",
+    "Make ice with F in midair. Save it with E to start there next loop.",
+    [
+      "Jump right from the edge. Tap F at the peak to make ice under you. Press E there to start on this shelf next time.",
+      "Run to the shelf edge and jump right. Tap F at the peak, then jump again from your new shelf.",
+    ],
     [g(0, 553, 403), g(771, 214, 509)],
     { charges: 1 },
   ),
@@ -229,7 +280,10 @@ const craft = [
     [1146, 409],
     [119, 488],
     "Stretch two shelves across the lake. Height costs you distance.",
-    "Jump left from the edge. Wait until you fall back to your starting height, then press F and save with C. Next loop jump from the saved shelf and do the same farther left. Leap from there to the bank.",
+    [
+      "Jump left from the edge. As you fall back to your starting height, tap F to make a shelf and press E on it.",
+      "Jump left from the end of the shelf. Wait until you drop back down to tap F. Jump again from the new shelf to the bank.",
+    ],
     [g(972, 409, 308), g(0, 488, 255)],
     { charges: 1 },
   ),
@@ -238,14 +292,18 @@ const craft = [
     "The Porcelain Tower",
     15,
     [121, 562],
-    [1145, 187],
+    [1145, 221],
     "One staircase, two bells. Ring them within two seconds of each other.",
-    "Make a shelf above the right edge of the snowbank and press C. Jump back left from it to record the first bell. Now go right from the same shelf, build another near the peak and jump to the second bell.",
-    [g(0, 562, 342), g(800, 187, 480), g(0, 311, 282)],
+    [
+      "Jump right near the edge. Tap F at the peak and press E to save the shelf.",
+      "From the shelf, jump back left to the first bell and press E there.",
+      "Jump right from the same shelf. Tap F at the peak, then jump over the thorns to the second bell.",
+    ],
+    [g(0, 562, 342), g(769, 221, 511), g(0, 325, 296)],
     {
       charges: 1,
       blocks: [thorn(708, 339, 573)],
-      sensors: [bell(192, 311), bell(917, 187)],
+      sensors: [bell(192, 325), bell(917, 221)],
       chord: { ids: [0, 1], window: 120, hold: 600 },
     },
   ),
@@ -256,9 +314,12 @@ const craft = [
     [100, 341],
     [1160, 255],
     "A ring can get you over the valley. Can ice get you up to the door?",
-    "Jump into the halo and press C. Hold E on the next run to swing across. Let go on the rise, then use F in midair to build a launch point. Jump to the door.",
+    [
+      "Jump right from the edge and press E inside the halo to make a ring.",
+      "Hold D and left click. Release on the rise. Near the top, tap F to build a shelf. Jump right from it.",
+    ],
     [g(0, 341, 335), g(1035, 255, 245)],
-    { charges: 1, secondary: "swing", sockets: [pt(507, 175)] },
+    { charges: 1, secondary: "swing", sockets: [halo(507, 175, 678)] },
   ),
   route(
     "build",
@@ -267,7 +328,11 @@ const craft = [
     [123, 550],
     [1156, 201],
     "Leave a path above the thorns. Save the dash for the glass.",
-    "Stack two shelves before the thorns, one per loop. Press C on each new shelf. From the upper one jump right, make a shelf over the gap, then jump or dash through the violet wall.",
+    [
+      "Jump right near the edge. Tap F at the peak and press E on your shelf.",
+      "Take a short run right. Jump, tap F at the peak and press E to save the higher shelf.",
+      "Jump right and tap F above the thorns. Run to the edge of this shelf and tap Shift to dash through the glass.",
+    ],
     [g(0, 550, 312), g(951, 201, 329)],
     {
       charges: 1,
@@ -280,7 +345,7 @@ function twins(
   name: string,
   art: number,
   task: string,
-  hint: string,
+  hint: string[],
   mirror: boolean,
   end: number,
   lower: Surface[],
@@ -314,7 +379,10 @@ const pairs = [
     "Two at Dawn",
     16,
     "Fill both nests with one recorded pair. Guide the live pair to the clocks.",
-    "Roll until blue is over its nest. Hold S and keep moving white to the lower nest. Stop and press C. Repeat the idea at the two clocks while the echoes stay in their nests.",
+    [
+      "Roll right together. Hold S to park blue in the upper nest while white rolls to the lower one. Press E to save both.",
+      "Roll right again. Hold S when blue reaches its clock and keep rolling white to the other clock.",
+    ],
     false,
     795,
     [g(0, 548, 1280)],
@@ -325,7 +393,10 @@ const pairs = [
     "Crossed Tracks",
     5,
     "Blue rolls in reverse. Leave one pair on opposite sides of the gap.",
-    "Hold S when blue reaches the upper nest. Jump white across the gap while blue waits. Save with C. Next time jump both across and hold S once blue reaches the clock.",
+    [
+      "Hold D. Blue moves left. Hold S when blue reaches its nest, jump white across the gap and press E at the lower nest.",
+      "Hold D and jump both across the gaps. Park blue at its clock with S while white rolls on.",
+    ],
     true,
     432,
     [g(0, 540, 470), g(612, 540, 668)],
@@ -336,7 +407,11 @@ const pairs = [
     "Staggered Steps",
     15,
     "All four nests must stay filled. How can the same pair reach both banks?",
-    "Leave the first pair on the near nests. Next time hold S there and move white to its edge. Release S and jump both together. Save the second pair on the far nests, then make the crossing again to the doors.",
+    [
+      "Roll right. Hold S on the first blue nest and roll white to its first nest. Press E to save the pair.",
+      "Park blue there again. At the lower edge release S, jump both together and press E on the far nests.",
+      "Repeat the paired jump. Keep rolling both to their clocks.",
+    ],
     false,
     906,
     [g(0, 565, 574), g(680, 482, 600)],
@@ -354,7 +429,10 @@ const pairs = [
     "Mirror Ridge",
     10,
     "Blue must travel farther than white. Try parking blue on the way back.",
-    "Jump the first gap, then jump both again to reach the upper nest. Hold S there and roll white back left to its nest. Press C. On the last loop press Enter and wait a second, then go. Hold blue at the clock and jump white across.",
+    [
+      "Hold D and jump twice. Hold S as blue lands in the upper nest. Roll white back left to its nest and press E.",
+      "Press Enter and wait one second so the nests fill in time. Hold D and repeat both jumps. Hold S at the blue clock and jump white across.",
+    ],
     true,
     369,
     [g(0, 556, 281), g(403, 556, 517), g(1000, 486, 280)],
@@ -365,7 +443,11 @@ const pairs = [
     "The Twin Peaks",
     16,
     "Fill both pairs of nests, then line up the twins to break both crystals.",
-    "Park blue at the first nest while white catches up. Save the pair. Repeat, release S and jump both across. Save them on the middle nests. On the last trip jump again and dash through both walls together.",
+    [
+      "Roll right. Hold S at the first blue nest and press E when white reaches the lower nest.",
+      "Repeat the start. Release S near the lower edge and jump both together. Press E at the middle nests.",
+      "Repeat that crossing. Jump both from the next edge and tap Shift in the air to break both walls.",
+    ],
     false,
     950,
     [g(0, 561, 443), g(564, 514, 263), g(960, 495, 320)],

@@ -219,14 +219,7 @@ export class Stage extends Instruments {
         );
         this.gem(0, -h * 0.48, 16, "#452753", "#fcedff");
         c.translate(0, -h * 0.48);
-        // A mouse with the left button picked out in white.
-        c.beginPath();
-        c.roundRect(-6, -9, 12, 18, 6);
-        c.strokeStyle = "#fff4ff";
-        c.lineWidth = 1.5;
-        c.stroke();
-        this.line("#fff4ff", 1.3, -6, -2, 6, -2, 0, -2, 0, -9);
-        this.path("M-5 -3 Q-5 -8 -1 -8 L-1 -3Z", "#fffaff");
+        this.path("M-8 0L0 -9L8 0H4V7H-4V0Z", "#fffaff");
       } else {
         const g = c.createLinearGradient(-13, 0, 14, 0);
         ["#470f32", "#ac274d", "#ff805c", "#c5314e", "#561637"].forEach(
@@ -272,7 +265,13 @@ export class Stage extends Instruments {
       this.piece("ledges", [17, 879, 1223, 280], f.x - 2, f.y - 5, f.w + 4, 44);
       c.restore();
       for (let j = 0; j < 4; j++)
-        this.gem(f.x + 25 + 39 * j, f.y + 12, 3, "#e1ffff", "#70d4ec");
+        this.gem(
+          f.x + (f.w * (j + 0.5)) / 4,
+          f.y + 12,
+          3,
+          "#e1ffff",
+          "#70d4ec",
+        );
     }
     if (
       l.level.charges &&
@@ -348,7 +347,7 @@ export class Stage extends Instruments {
     c.fillStyle = col;
     c.font = "800 21px Manrope";
     c.textAlign = "center";
-    c.fillText("C", 0, 7);
+    c.fillText("E", 0, 7);
     c.restore();
   }
   preview(l: Loop) {

@@ -5,9 +5,9 @@ export const HZ = 60,
 export type Point = { x: number; y: number };
 export type Skill = "dash" | "flip" | "swing" | "build" | "twin" | "vault";
 export const bindings = {
-  dash: { code: "ShiftLeft", key: "Left click", name: "Dash" },
+  dash: { code: "ShiftLeft", key: "Shift", name: "Dash" },
   flip: { code: "KeyQ", key: "Q", name: "Gravity" },
-  swing: { code: "KeyE", key: "E", name: "Hold to swing" },
+  swing: { code: "MouseLeft", key: "Left click", name: "Hold to swing" },
   build: { code: "KeyF", key: "F", name: "Make ice" },
   twin: { code: "KeyS", key: "S", name: "Hold blue" },
   vault: { code: "KeyV", key: "V", name: "Echo vault" },
@@ -56,7 +56,7 @@ export type Level = {
   name: string;
   art: number;
   task: string;
-  hint: string;
+  hint: string[];
   spawn: Point;
   goal: Point;
   floors: Surface[];
@@ -66,7 +66,7 @@ export type Level = {
   secondary?: Skill;
   twin?: { spawn: Point; goal: Point; mirror: boolean };
   anchors?: Point[];
-  sockets?: Point[];
+  sockets?: (Point & { releaseX: number; transferX: number })[];
   blocks?: {
     x: number;
     top: number;

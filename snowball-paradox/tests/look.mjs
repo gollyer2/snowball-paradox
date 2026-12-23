@@ -28,7 +28,7 @@ try {
   await tab.waitForTimeout(910);
   await tab.keyboard.up("a");
   await snap("plate");
-  await tab.keyboard.press("c");
+  await tab.keyboard.press("e");
   await tab.waitForTimeout(580);
   await tab.keyboard.down("d");
   await tab.waitForTimeout(1330);
