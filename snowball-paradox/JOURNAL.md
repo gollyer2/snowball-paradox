@@ -35,3 +35,11 @@ Automated Chrome walks of the extracted build exposed columns stopping in midair
 ## Timing pass
 
 A sweep moved each post-start input by five ticks in either direction. Three cases failed. Late reversal in Three Bells left the ball short of the high exit. In Paradox Garden the ball came to rest two pixels outside bell range. Extended the final terrace and brought the bell closer to its landing. All 88 changes now work independently. Added fifth and sixth choir parts, plus a closing arc on the timed gate. A real-time headless Chrome run measured the game mix and checked muting, slower clock speed, smaller viewports and stored settings.
+
+## Release verification
+
+The final ZIP has 33 files with index.html at the root. SHA-256 is 2D7784F15AF290A1D0AADB3AA9EC251CADC8B5DB71F6CB402AD3841C7ACA8F65. A prior test extraction had an extra obsolete asset from an older build. The browser test now extracts into a fresh folder. All 33 files matched the new extraction byte for byte.
+
+Both the extracted ZIP on a local server in headless Chrome and the standalone file in headless Edge completed eight levels with keyboard events and a controlled animation clock. Checked natural timeout, undo, retry, pause, replay on levels 1 and 8, unlocks and Continue after reload. No external requests or page, console or HTTP errors appeared in the two campaign runs. A separate native-clock Chrome run passed a live first-level crossing and tested the audio output, mute and settings persistence. Reviewed the 800 by 450 layout, full-size finale, ending and title-derived cover. No human length study or score prediction.
+
+For the local record check, run tools/check-history.ps1 from a normal project PowerShell. The setup commit lacks a prompt link. One linked checkpoint lives in the original Pylon profile and the remaining linked checkpoints in the project's isolated profile. Manual prompt references are local and pending. No Pylon push or jam submission was made. Do not share the parent workspace, session stores or development tools. Review the automatic backfill incident above before any further use of a connected profile. The official jam requires context for prize eligibility. Check with the organizer before relying on these records.
