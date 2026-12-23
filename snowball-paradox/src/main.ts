@@ -9,10 +9,14 @@ class Winter extends Phaser.Scene {
     const map = (window as any).embedded ?? {};
     const images = [
       "sprigs",
-      ...Array.from({ length: 8 }, (_, i) => "winter" + i),
+      ...Array.from({ length: 9 }, (_, i) => "winter" + i),
       ...Array.from({ length: 7 }, (_, i) => "orb" + i),
     ];
-    for (const k of images) this.load.image(k, map[k] ?? "./" + k + ".png");
+    for (const k of images)
+      this.load.image(
+        k,
+        map[k] ?? "./" + k + (k.startsWith("winter") ? ".webp" : ".png"),
+      );
     this.load.on(Phaser.Loader.Events.PROGRESS, (n: number) => {
       document.querySelector(".loading")!.textContent =
         "Gathering snow  ·  " + Math.round(n * 100) + "%";

@@ -123,7 +123,7 @@ export const levels: Level[] = [
   },
   {
     name: "The Final Snowfall",
-    art: 4,
+    art: 8,
     task: "Hold both diamonds. Ring the two bells within two seconds.",
     hint: "Keep one echo on each side diamond. A third jumps left twice to the low bell. Begin the last loop in the central updraft. Wait for the high bell, then roll right along the golden hour hand.",
     spawn: { x: 538, y: 578 },

@@ -1,5 +1,4 @@
 import type { Surface, Sensor, Device } from "./world.ts";
-import { floorY, clamp } from "./world.ts";
 import type { Loop } from "./loop.ts";
 export const tones = [
   "#86f5ff",
@@ -158,7 +157,32 @@ export class Instruments {
       return;
     }
     const dark = f.kind === "ice" ? "#216491" : "#101e33";
-    if (!bridge && !lift && f.kind !== "belt") {
+    const suspended = f.y < 505 && f.x + w < 1250 && l.level.art !== 6;
+    if (suspended && !bridge && !lift && f.kind !== "belt") {
+      c.save();
+      c.translate(w / 2, 30);
+      c.scale((w - 10) / 200, 1);
+      this.path(
+        "M-100 0 Q-88 16 -59 17 Q-22 17 0 36 Q22 17 59 17 Q88 16 100 0Z",
+        "#122845",
+        "#a88758",
+        1.6,
+      );
+      for (const dir of [-1, 1]) {
+        c.save();
+        c.scale(dir, 1);
+        this.path(
+          "M4 28 C22 -11 54 26 89 4 Q80 12 55 11 C29 10 16 4 4 28Z",
+          "#627c8d",
+          "#edcf87",
+        );
+        this.line("#bf9c65", 1, 13, 16, 24, 4, 42, 10, 57, 3, 68, 8);
+        c.restore();
+      }
+      c.restore();
+      this.gem(w / 2, 57, 11, "#5986ac");
+      this.gem(w / 2, 74, 4, ice);
+    } else if (!bridge && !lift && f.kind !== "belt") {
       const bays = Math.ceil(w / 218),
         s = (w - 44) / bays;
       for (let i = 0; i <= bays; i++) {
@@ -179,13 +203,30 @@ export class Instruments {
           c.stroke();
           this.line("#8e704d", 2, 5, 85, 5, 31, s - 5, 31, s - 5, 85);
           this.gem(s / 2, 36, 6, "#519dad");
+          if (s > 145 && (i % 2 === 0 || f.x > 700)) {
+            c.save();
+            c.translate(s / 2, 77);
+            this.line("#90613b", 2, 0, -36, 0, -8);
+            this.glow(0, 0, 45, "#ffa331", 0.47);
+            this.path(
+              "M-10 -6L0 -15 10 -6 6 9 0 15 -6 9Z",
+              "#543b31",
+              brass,
+              1.3,
+            );
+            this.path("M-7 -5H7L4 7 0 10 -4 7Z", "#ffcb6b", "#ffedac");
+            this.line("#fff6d0", 3, 0, -3, 0, 5);
+            c.restore();
+          }
         }
         const g = c.createLinearGradient(-18, 0, 18, 0);
         ["#08172c", "#254663", "#152c47", "#0c1a32", "#41617a"].forEach(
           (col, k) => g.addColorStop(k / 4, col),
         );
-        this.path("M-17 0H17L13 330H-13Z", g);
-        for (const h of [25, 31, 76, 80, 170, 175])
+        this.path("M-17 0H17L12 600H-12Z", g);
+        for (const dx of [-10, -6, 6, 10])
+          this.line("#628da433", 1.7, dx, 90, dx * 0.85, 582);
+        for (const h of [25, 31, 76, 80, 170, 175, 292, 297, 395, 400])
           this.line(h % 2 ? "#9e7b5b" : "#3e5b72", 3, -18, h, 18, h);
         this.gem(0, 55, 9, "#173350", "#907452");
         c.restore();
@@ -258,6 +299,7 @@ export class Instruments {
     this.glow(0, -22, on ? 82 : 55, hue, on ? 0.46 : 0.2);
     this.path("M-49 3L-43 -6H43L49 3 39 15H-39Z", "#14263c", brass, 2);
     this.line(hue, 4, -35, on ? 3 : -5, 35, on ? 3 : -5);
+    if (s.kind === "plate" && !on) this.line("#94c3e6", 1, -29, 3, 29, 3);
     for (const x of [-39, 39]) this.disk(x, 4, 3, brass);
     if (s.kind === "bell") {
       c.translate(0, -92);

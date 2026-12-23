@@ -4,6 +4,29 @@ import type { Loop } from "./loop.ts";
 const tau = 2 * Math.PI;
 const rand = (i: number) => Math.abs(Math.sin(i * 761.1) * 1834.7) % 1;
 export class Stage extends Instruments {
+  rewindTracks: Track[] = [];
+  rewindAt = 0;
+  scenery?: { art: number; layer: HTMLCanvasElement };
+  windBack(l: Loop, at = l.tick) {
+    this.rewind = 1;
+    this.rewindAt = at;
+    this.rewindTracks = [...l.tracks, l.path];
+    this.bloom = 0;
+  }
+  sceneryFor(l: Loop) {
+    if (this.scenery?.art === l.level.art) return this.scenery.layer;
+    const layer = document.createElement("canvas");
+    layer.width = 1280;
+    layer.height = 720;
+    const brush = new Instruments(layer.getContext("2d")!);
+    brush.c.lineCap = "round";
+    brush.c.lineJoin = "round";
+    for (const f of [...l.level.floors].sort((a, b) => a.y - b.y)) {
+      if (f.kind === "snow" || f.kind === "ice") brush.floor(f, l, 0);
+    }
+    this.scenery = { art: l.level.art, layer };
+    return layer;
+  }
   clock = 0;
   snow = 0;
   rewind = 0;
@@ -101,12 +124,13 @@ export class Stage extends Instruments {
     c.beginPath();
     for (let k = from; k <= end; k += 2) c.lineTo(track[k].x, track[k].y);
     c.strokeStyle = col;
-    c.globalAlpha = full ? 0.7 : 0.35;
+    const opacity = c.globalAlpha;
+    c.globalAlpha = opacity * (full ? 0.7 : this.bloom ? 0.66 : 0.35);
     c.lineWidth = full ? 2 : 6;
     c.stroke();
     for (let k = from; k < end; k += 4) {
       const p = track[k];
-      c.globalAlpha = 0.76;
+      c.globalAlpha = opacity * 0.76;
       this.disk(
         p.x + rand(k) * 8,
         p.y + Math.sin(k * 57 + this.clock) * 10,
@@ -137,6 +161,7 @@ export class Stage extends Instruments {
             ? 0
             : 1);
     this.rewind = Math.max(0, this.rewind - dt * 2.45);
+    if (!this.rewind && this.rewindTracks.length) this.rewindTracks = [];
     this.bloom = Math.max(0, this.bloom - dt * 0.9);
     this.land = Math.max(0, this.land - dt);
     this.flare = Math.max(0, this.flare - dt * 0.82);
@@ -153,6 +178,9 @@ export class Stage extends Instruments {
     const art = l?.level.art ?? 0;
     c.drawImage(this.get("winter" + art), -18 - view * 13, -10, 1316, 740);
     if (l) {
+      const dawn = final ? clamp((win - 1.05) / 2.25, 0, 1) : 0;
+      c.save();
+      c.globalAlpha = 1 - dawn * 0.88;
       const g = c.createLinearGradient(0, 0, 0, 720);
       g.addColorStop(0, "#05132bde");
       g.addColorStop(0.24, "#0e245225");
@@ -162,7 +190,9 @@ export class Stage extends Instruments {
       c.fillRect(0, 0, 1280, 720);
       if (art === 2 || final || art === 7) {
         c.save();
-        c.globalAlpha = final ? 0.19 + Math.min(win * 0.14, 0.38) : 0.15;
+        c.globalAlpha *= final
+          ? (0.19 + Math.min(win * 0.14, 0.38)) * (1 - dawn)
+          : 0.15;
         this.gear(620 + view * 13, 344, 246, t * 0.06, "#fae2ad");
         if (final)
           this.dial(
@@ -175,15 +205,19 @@ export class Stage extends Instruments {
         else this.gear(277 + view * 15, 382, 121, -t * 0.12, "#ffc980");
         c.restore();
       }
+      c.restore();
       if (final && win > 0) {
-        this.glow(630, 334, 650, "#ffb35a", Math.min(0.64, win / 4));
-        for (let i = 0; i < 95 * clamp(win / 3, 0, 1); i++) {
-          const x = rand(i) * 1280,
-            y = 285 + rand(i + 91) * 300;
-          this.glow(x, y, 15, "#ffbc54", 0.55);
-          this.disk(x, y, 1.8, "#fff2b0");
+        this.glow(590, 239, 420, "#ffb35a", Math.min(0.5, win / 5));
+        for (let i = 0; i < 60 * dawn; i++) {
+          const x = 664 + rand(i + 8) * 379,
+            y = 468 - (x - 664) * 0.35 + rand(i + 39) * 110;
+          this.glow(x, y, 9 + 4 * Math.sin(i + t * 2), "#ffb043", 0.65);
+          this.disk(x, y, 1.3, "#fff8c6");
         }
       }
+      c.save();
+      c.globalAlpha = 1 - dawn;
+      if (!still) c.translate(0, dawn * dawn * 135);
       const { level, net, tick } = l;
       for (const [i, s] of level.sensors.entries()) {
         const m =
@@ -191,7 +225,7 @@ export class Stage extends Instruments {
           level.floors.find((f) => f.power === i) ??
           level.goal;
         c.save();
-        c.globalAlpha = net.active[i] ? 0.85 : 0.48;
+        c.globalAlpha *= net.active[i] ? 0.85 : 0.48;
         c.setLineDash([2, 8]);
         c.lineDashOffset = -t * 16;
         c.beginPath();
@@ -202,14 +236,22 @@ export class Stage extends Instruments {
         c.stroke();
         c.restore();
       }
-      for (const f of level.floors) this.floor(f, l, t);
+      c.drawImage(this.sceneryFor(l), 0, 0);
+      for (const f of level.floors)
+        if (f.kind !== "snow" && f.kind !== "ice") this.floor(f, l, t);
       for (const m of level.machines) this.device(m, l, t);
       this.door(l, t);
       level.sensors.forEach((s, i) => this.sensor(s, i, l, t));
-      const k = this.rewind && !still ? Math.floor(tick * this.rewind) : tick;
-      for (let j = 0; j <= l.tracks.length; j++) {
-        const hero = j === l.tracks.length,
-          track = hero ? l.path : l.tracks[j],
+      const backwards = this.rewind > 0 && !still && !!this.rewindTracks.length;
+      const k = backwards ? Math.floor(this.rewindAt * this.rewind) : tick;
+      const count = backwards ? this.rewindTracks.length - 1 : l.tracks.length;
+      for (let j = 0; j <= count; j++) {
+        const hero = j === count,
+          track = backwards
+            ? this.rewindTracks[j]
+            : hero
+              ? l.path
+              : l.tracks[j],
           p = track[k];
         if (!p) continue;
         if (k > 0) this.trail(track, k, hero ? "#fff5ce" : tones[j], !!win);
@@ -232,7 +274,7 @@ export class Stage extends Instruments {
             -1.57 + (tau * (j + 1)) / 6,
           );
       }
-      if (!win && tick === 0) {
+      if (!win && tick === 0 && !backwards) {
         const { x, y } = level.spawn,
           dy = still ? 0 : Math.sin(t * 3) * 3;
         this.line(
@@ -251,6 +293,21 @@ export class Stage extends Instruments {
         c.translate(i ? 1280 : 0, 720);
         c.scale(i ? -1 : 1, 1);
         c.drawImage(this.get("sprigs"), -82 + view * 19, -196, 350, 230);
+        c.restore();
+      }
+      c.restore();
+      if (dawn > 0) {
+        const ease = dawn * dawn * (3 - 2 * dawn);
+        c.save();
+        c.globalAlpha = ease;
+        for (let i = 0; i < l.actors.length; i++) {
+          const actor = l.actors[i];
+          const a = (tau * i) / l.actors.length + (still ? 0 : t * 0.39);
+          const x = (1 - ease) * actor.x + ease * (932 + Math.cos(a) * 150);
+          const y = (1 - ease) * actor.y + ease * (290 + Math.sin(a) * 67);
+          this.glow(x, y, 40, "#ffefb5", 0.5);
+          this.ball(x, y, 16 - ease * 5, a, i === l.tracks.length ? 0 : i + 1);
+        }
         c.restore();
       }
     } else {

@@ -374,11 +374,11 @@ export class TheGame {
           this.notice("No recorded echoes yet.");
           return;
         }
+        this.stage.windBack(l);
         if (id === "undo") l.undo();
         else if (id === "retry") l.retry();
         else l.clear();
         this.audio.rewind();
-        this.stage.rewind = 1;
         this.ttl = 0;
         this.waiting = true;
         this.fraction = 0;
@@ -386,8 +386,9 @@ export class TheGame {
         break;
       case "finish":
         if (!l.tick || this.stage.rewind) return;
+        const stoppedAt = l.tick;
         l.finish();
-        this.resolve();
+        this.resolve(stoppedAt);
         break;
       case "replay":
         this.win = 0;
@@ -455,6 +456,7 @@ export class TheGame {
       ) {
         this.keys.add(k);
         this.waiting = false;
+        this.ttl = 0;
         if (k === "Space") this.jump = true;
       }
     } else if (k === "Enter") {
@@ -475,10 +477,12 @@ export class TheGame {
     const l = this.world,
       n = l.tracks.length;
     const read = document.getElementById("read")!;
-    read.textContent = ((LIMIT - l.tick) / HZ).toFixed(1) + " s";
+    const timeLabel = (Math.ceil((LIMIT - l.tick) / 6) / 10).toFixed(1) + " s";
+    if (read.textContent !== timeLabel) read.textContent = timeLabel;
     read.style.color = l.tick > 480 ? "#ffd18d" : "";
-    document.getElementById("echo")!.textContent =
-      n + (n === 1 ? " echo" : " echoes");
+    const echo = document.getElementById("echo")!,
+      count = n + (n === 1 ? " echo" : " echoes");
+    if (echo.textContent !== count) echo.textContent = count;
     const c = (
       document.getElementById("clock") as HTMLCanvasElement
     ).getContext("2d")!;
@@ -497,7 +501,11 @@ export class TheGame {
     });
     let msg = l.level.task;
     if (this.level === 0 && this.data.hints) {
-      if (n) msg = "Follow the light across the bridge. Jump to the clock.";
+      if (n && l.tracks.some((tr) => overlaps(tr[LIMIT], l.level.sensors[0])))
+        msg = "Follow the light across the bridge. Jump to the clock.";
+      else if (n && !l.net.active[0])
+        msg =
+          "Your echo left the plate. Undo it with Backspace, then stop on the diamond.";
       else if (l.net.active[0])
         msg =
           "Stay on the plate. Press E to save this echo or wait for the bell.";
@@ -514,11 +522,12 @@ export class TheGame {
     if (this.mode === "replay") msg = "";
     if (this.win > 0) msg = "";
     const task = ui.querySelector(".task span") as HTMLElement;
-    task.textContent = msg;
-    task.hidden = !msg;
-    task.style.display = msg ? "inline-block" : "none";
+    if (task.textContent !== msg || !task.style.display) {
+      task.textContent = msg;
+      task.style.display = msg ? "inline-block" : "none";
+    }
   }
-  resolve() {
+  resolve(at = this.world.tick) {
     const l = this.world;
     for (const e of l.events) {
       this.stage.effect(e);
@@ -541,6 +550,7 @@ export class TheGame {
       this.show("full");
       return;
     }
+    this.stage.windBack(l, at);
     if (l.state === "lost") {
       this.notice("Missed the landing. Your echoes are safe.");
       l.retry();
@@ -551,7 +561,6 @@ export class TheGame {
       );
     }
     this.audio.rewind();
-    this.stage.rewind = 1;
     this.waiting = true;
     this.jump = false;
     this.keys.clear();
@@ -571,6 +580,11 @@ export class TheGame {
       this.ttl -= dt;
       if (this.win) {
         this.win += dt;
+        if (this.final && this.win >= 1.8 && this.win - dt < 1.8) {
+          const finale = [50, 62, 69, 74, 78, 81, 86];
+          for (let i = 0; i < finale.length; i++)
+            this.audio.ring(finale[i], i * 0.24, 0.09);
+        }
         if (this.win > (this.final ? 3.9 : 1.32))
           this.show(this.final ? "outro" : "won");
       } else if (!this.waiting && !this.stage.rewind) {

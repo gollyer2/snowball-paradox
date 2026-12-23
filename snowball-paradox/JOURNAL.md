@@ -27,3 +27,7 @@ Launched the actual Phaser game in headless Chrome. Keyboard movement reached th
 ## Campaign and route tests
 
 The first automated playthrough found that the third jump in Three Bells was too early and that the Clockwork River lift left without the player. Delayed the jump until the right edge of the terrace. The lift now waits at rest, boards the player and starts its motion relative to the pressure plate. The approach to the first gap is longer. Added an Enter prompt for starting without rolling. All twelve Node tests and the Python path audit pass. Recorded solutions use one to three echoes. No human playtime estimate has been verified.
+
+## Screen review
+
+Automated Chrome walks of the extracted build exposed columns stopping in midair and vertical supports crossing the floor below. Reworked the higher ledges as filigree shelves, extended the river supports, lit the low arches and cached the still geometry. Rewind now reads the outgoing path before reset. Reduced motion skips the reverse path. The final group now drifts into the sunrise while the platforms fade. Encoded all nine full-size painted textures as WebP. Inspected the revised first bridge, bell terraces, four simultaneous balls and closing panorama. Both scripted campaign runs finished after the changes.
