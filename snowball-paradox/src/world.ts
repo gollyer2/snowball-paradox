@@ -8,10 +8,11 @@ export type Track = Frame[];
 export type Control = { dir: number; jump?: boolean };
 export type Surface = Point & {
   w: number;
-  kind: "snow" | "ice" | "belt" | "bridge" | "lift";
+  kind: "snow" | "ice" | "belt" | "bridge" | "lift" | "tram";
   rise: number;
   power?: number;
   travel?: number;
+  distance?: number;
 };
 export type Sensor = Point & {
   kind: "plate" | "switch" | "bell";
@@ -21,6 +22,7 @@ export type Device = Point & {
   kind: "wind" | "launcher" | "reflector";
   power: number;
   top?: number;
+  direction?: 1 | -1;
 };
 export type Level = {
   name: string;
@@ -49,6 +51,21 @@ export const pad = (x: number, y: number): Sensor => ({
   kind: "plate",
   duration: 0,
 });
+export const tram = (
+  x: number,
+  y: number,
+  distance: number,
+  travel: number,
+): Surface => ({
+  ...ground(x, y, 190, "tram", 0, 0, travel),
+  distance,
+});
+export const launchSpeed = (m: Device) =>
+  (m.direction ?? 1) * (m.kind === "reflector" ? 304 : 262);
+export const launchRise = 941,
+  gravity = 1470;
+export const carriage = (f: Surface | undefined) =>
+  f?.kind === "lift" || f?.kind === "tram";
 export const key = (x: number, y: number, duration = 120): Sensor => ({
   x,
   y,

@@ -2,7 +2,8 @@ import { Loop } from "../src/loop.ts";
 import { levels } from "../src/levels.ts";
 import { routes, input } from "./routes.mjs";
 for (const [i, r] of routes.entries()) {
-  if (process.argv[2] && !process.argv[2].includes(String(i + 1))) continue;
+  if (process.argv[2] && !process.argv.slice(2).includes(String(i + 1)))
+    continue;
   const l = new Loop(levels[i]);
   console.log(l.level.name);
   for (const path of r) {

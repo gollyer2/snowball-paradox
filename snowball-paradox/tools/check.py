@@ -21,12 +21,12 @@ for (let [i,lvl] of levels.entries()) {
 console.log(JSON.stringify(results))
 """
     data=json.loads(subprocess.check_output(['node','--input-type=module','-e',source],cwd=root))
-    assert len(data)==8 and len(set(d['lvl']['name'] for d in data))==8
+    assert len(data)==12 and len(set(d['lvl']['name'] for d in data))==12
     for d in data:
         level,runs=d['lvl'],d['runs']
         n=len(level['sensors'])
         assert all(0<=f.get('power',0)<n or f['power']==-1 for f in level['floors']+level['machines'])
-        assert all(f['x']>=0 and 0<f['w']<=1280-f['x'] for f in level['floors'])
+        assert all(f['x']>=0 and 0<f['w']<=1280-f['x']-f.get('distance',0) for f in level['floors'])
         for i,run in enumerate(runs):
             last=i==len(runs)-1
             assert run['state']==('won' if last else 'end')

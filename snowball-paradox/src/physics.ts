@@ -3,6 +3,10 @@ import {
   HZ,
   clamp,
   floorY,
+  launchSpeed,
+  launchRise,
+  gravity,
+  carriage,
   type Level,
   type Pulse,
   type Control,
@@ -42,8 +46,7 @@ export class Roller {
   step(t: number, input: Control, net: Circuit, events: Pulse[]) {
     const { floors, goal, machines } = net.level;
     const under = floors[this.ground];
-    const grounded =
-      under && (under.kind === "lift" || net.powered(under.power));
+    const grounded = under && (carriage(under) || net.powered(under.power));
     if (grounded) this.grace = 7;
     if (input.jump) this.buffer = 8;
     const dir = clamp(input.dir, -1, 1);
@@ -67,7 +70,7 @@ export class Roller {
     this.buffer--;
     this.grace--;
     this.boost--;
-    this.vy += 1470 / HZ;
+    this.vy += gravity / HZ;
     for (const m of machines) {
       if (!net.powered(m.power)) continue;
       if (m.kind === "wind") {
@@ -86,29 +89,39 @@ export class Roller {
         this.vy >= 0 &&
         this.boost <= 0
       ) {
-        this.vy = -941;
-        this.vx = m.kind === "reflector" ? 304 : 262;
+        this.vy = -launchRise;
+        this.vx = launchSpeed(m);
         this.boost = 39;
         this.grace = 0;
         events.push({ kind: "launch", at: m });
       }
     }
-    this.x = clamp(this.x + (this.vx + belt) / HZ, 30, 1250);
-    if (!net.open && this.x > goal.x - 56 && this.y + R <= goal.y + 42) {
-      this.x = goal.x - 56;
-      this.vx = Math.min(0, this.vx);
+    const carry =
+      grounded && under.kind === "tram" && this.ground >= 0
+        ? net.left(under, t + 1) - net.left(under, t)
+        : 0;
+    this.x = clamp(this.x + carry + (this.vx + belt) / HZ, 30, 1250);
+    const facing = goal.x < net.level.spawn.x ? -1 : 1;
+    if (
+      !net.open &&
+      (this.x - goal.x) * facing > -56 &&
+      this.y + R <= goal.y + 42
+    ) {
+      this.x = goal.x - facing * 56;
+      this.vx = facing * Math.min(0, this.vx * facing);
     }
-    this.spin += (this.x - prevX) / R;
+    this.spin += (this.x - prevX - carry) / R;
     this.y += this.vy / HZ;
     const before = this.ground;
     this.ground = -1;
     if (this.vy >= 0) {
       for (let i = 0; i < floors.length; i++) {
         const f = floors[i];
+        const left = net.left(f, t + 1);
         if (
-          this.x < f.x - 4 ||
-          this.x > f.x + f.w + 4 ||
-          (f.kind !== "lift" && !net.powered(f.power))
+          this.x < left - 4 ||
+          this.x > left + f.w + 4 ||
+          (!carriage(f) && !net.powered(f.power))
         )
           continue;
         const next = net.height(f, t + 1, this.x) - R,

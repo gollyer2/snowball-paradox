@@ -44,8 +44,13 @@ for (const [i, level] of levels.entries())
         l.net.seen.filter((t) => t > 0).length,
         level.sensors.length,
       );
-      if (i === 5) assert.equal(l.path[201].y, 304);
-      if (i === 7) assert.ok(copy.some(([t, k]) => k === "bloom"));
+      if (level.art === 6) assert.equal(l.path[201].y, 304);
+      if (level.art === 8) assert.ok(copy.some(([t, k]) => k === "bloom"));
+      if (level.art === 9 || level.art === 12) {
+        const t = l.net.departure + 60;
+        assert.ok(l.path[t + 124].x - l.path[t].x >= 320);
+        assert.ok(l.path[t + 124].y < l.path[t].y);
+      }
       l.clear();
       assert.deepEqual(l, new Loop(level));
     },
@@ -87,7 +92,7 @@ test("progress survives storage, handles bad input and stops at the ending", () 
     save(s, storage);
     assert.deepEqual(restore(storage, levels.length), s);
   }
-  assert.equal(s.cleared, 255);
+  assert.equal(s.cleared, (1 << levels.length) - 1);
   assert.deepEqual(restore({ getItem: () => "{broken" }, 8), defaults);
   assert.equal(
     save(s, {
@@ -103,6 +108,32 @@ test("progress survives storage, handles bad input and stops at the ending", () 
   );
 });
 
+test("previous eight-level saves keep the correct puzzles and unlock new chapters along the way", () => {
+  const old = restore(
+    {
+      getItem: () =>
+        JSON.stringify({
+          ...defaults,
+          cleared: 255,
+          unlocked: 7,
+          current: 4,
+          started: true,
+          slow: true,
+        }),
+    },
+    levels.length,
+  );
+  assert.equal(levels[old.current].name, "The Three Bells");
+  assert.equal(old.unlocked, 11);
+  assert.ok(old.slow);
+  assert.deepEqual(
+    levels.filter((_, i) => !(old.cleared & (1 << i))).map((l) => l.art),
+    [9, 10, 11, 12],
+  );
+  let value = "";
+  save(old, { setItem: (_, s) => (value = s) });
+  assert.deepEqual(restore({ getItem: () => value }, 12), old);
+});
 test("changing any one post-start input by five ticks still produces a solution", () => {
   let attempts = 0;
   for (const [i, takes] of routes.entries()) {

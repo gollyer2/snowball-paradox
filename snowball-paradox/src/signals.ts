@@ -1,5 +1,5 @@
 import type { Frame, Level, Pulse, Sensor } from "./world.ts";
-import { R, floorY, type Surface } from "./world.ts";
+import { R, clamp, floorY, type Surface } from "./world.ts";
 export function overlaps(p: Frame, s: Sensor) {
   const dx = Math.abs(p.x - s.x),
     dy = p.y + R - s.y;
@@ -15,6 +15,7 @@ export class Circuit {
   open = false;
   chordUntil = -1;
   lastBloom = -100;
+  departure = -1;
   constructor(level: Level) {
     this.level = level;
     for (const _ of level.sensors) {
@@ -26,7 +27,17 @@ export class Circuit {
   powered(id?: number) {
     return id === undefined || (id === -1 ? this.open : this.active[id]);
   }
+  // The trip is latched at the first push. Re-entering the plate can't reset a moving car.
+  position(t: number) {
+    if (this.departure < 0) return 0;
+    const u = clamp((t - this.departure - 60) / 124, 0, 1);
+    return u * u * (3 - 2 * u);
+  }
+  left(f: Surface, t: number) {
+    return f.x + (f.distance ?? 0) * this.position(t);
+  }
   height(f: Surface, t: number, x = f.x) {
+    if (f.kind === "tram") return f.y - this.position(t) * f.travel!;
     if (f.kind !== "lift") return floorY(f, t, x);
     if (!this.powered(f.power)) return f.y;
     return floorY(f, Math.max(0, t - this.seen[f.power!]), x);
@@ -56,6 +67,7 @@ export class Circuit {
     ) {
       this.chordUntil = t + chord.hold;
     }
+    if (this.active[0] && this.departure < 0) this.departure = t;
     const was = this.open;
     this.open =
       (!chord || t < this.chordUntil) &&
