@@ -3,9 +3,13 @@ import { SwingInput } from "../src/swing.ts";
 import { HZ, LIMIT, MAX, skillKeys, type Control, type Skill, type Track } from "../src/world.ts";
 import { sampler, demo, inputAt } from "./level.ts";
 import { coach, stageOf } from "./coach.ts";
-import { W, H, type Style, type View } from "./kit.ts";
+import { levels } from "../src/levels.ts";
+import { W, H, enter, type Style, type View } from "./kit.ts";
 import { styles } from "./styles.ts";
 
+const rooms = [sampler, ...levels];
+let place = 0;
+const guided = () => place === 0;
 const canvas = document.querySelector("canvas")!, ctx = canvas.getContext("2d")!;
 const tabs = document.querySelector("#tabs")!, show = document.querySelector<HTMLButtonElement>("#show")!, skip = document.querySelector<HTMLButtonElement>("#skip")!, slow = document.querySelector<HTMLButtonElement>("#slow")!, say = document.querySelector("#say")!;
 const loop = new Loop(sampler), swing = new SwingInput();
@@ -32,13 +36,20 @@ function solution() {
   }
   return (solved = l.tracks.slice());
 }
-function use(tracks: Track[]) { loop.tracks = tracks.slice(); loop.reset(); stage = stageOf(loop.tracks); reset(); label(); }
+function use(tracks: Track[]) { loop.tracks = tracks.slice(); loop.reset(); stage = guided() ? stageOf(loop.tracks) : 0; reset(); label(); }
+/** Same rules, another room. The style stays as it is. */
+function go(n: number) {
+  place = (n + rooms.length) % rooms.length; mine = null; watching = false; wasted = false; hold = 0;
+  loop.level = rooms[place]; enter(loop.level); use([]); picker.value = String(place);
+}
 function label() {
   show.textContent = watching ? "Back to playing (H)" : "Show me this step (H)";
-  skip.disabled = watching || stage >= demo.length - 1;
+  show.disabled = !guided();
+  skip.disabled = !guided() || watching || stage >= demo.length - 1;
 }
 function endShow() { const m = mine ?? []; mine = null; watching = false; wasted = false; use(m); }
 function showStep() {
+  if (!guided()) return;
   if (watching) return endShow();
   mine = loop.tracks.slice(); watching = true; take = stage;
   loop.tracks = solution().slice(0, stage); loop.reset(); reset(); label();
@@ -72,7 +83,7 @@ function step() {
   if (watching && loop.tick === plan.end) { loop.finish(); hold = 34; return; }
   last = watching ? inputAt(plan, loop.tick) : control();
   loop.advance(last);
-  if (!watching) { while (coach[stage][line][1]?.(loop, parked)) line++; lines[loop.tick] = line; }
+  if (!watching && guided()) { while (coach[stage][line][1]?.(loop, parked)) line++; lines[loop.tick] = line; }
   for (const m of marks) m.age++;
   for (const e of loop.events) if (e.kind !== "tick") marks.unshift({ kind: e.kind, id: e.id, x: e.at.x, y: e.at.y, age: 0 });
   marks = marks.filter((m) => m.age < 400).slice(0, 60);
@@ -81,16 +92,17 @@ function step() {
 function after() {
   const s = loop.state;
   if (mine) return endShow();
-  if (s === "won") { take = 0; wasted = false; use([]); return; }
+  if (s === "won") { take = 0; wasted = false; if (guided()) use([]); else go(place + 1); return; }
   if (s === "end" && loop.tracks.length < MAX) {
     loop.record();
     if (watching) take = Math.min(take + 1, demo.length - 1);
-    else { const next = stageOf(loop.tracks); wasted = next <= stage; stage = next; }
+    else if (guided()) { const next = stageOf(loop.tracks); wasted = next <= stage; stage = next; }
   } else loop.retry();
   reset(); label();
 }
 const words = () => {
   if (loop.state === "won") return "Everyone is home.";
+  if (!guided() && loop.state === "rolling") return !started && loop.tick ? "Paused. Press any key to go on." : loop.level.hint[Math.min(loop.tracks.length, loop.level.hint.length - 1)].replaceAll("\u2019", "'");
   if (watching) return "Watch. " + demo[take].title;
   if (loop.state === "lost") return "Missed. Your echoes stay. Z rewinds instead.";
   if (loop.state === "end") return "Saved. The clock turns back.";
@@ -119,7 +131,10 @@ async function choose(s: Style) {
   tabs.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.id === s.id)));
   try { history.replaceState(null, "", "#" + s.id); } catch {}
 }
-function setWatch(on: boolean) { mine = null; watching = on; take = 0; wasted = false; use([]); }
+function setWatch(on: boolean) { if (!guided()) go(0); mine = null; watching = on; take = 0; wasted = false; use([]); }
+const picker = document.querySelector<HTMLSelectElement>("#room")!;
+rooms.forEach((l, i) => picker.add(new Option(i ? i + "  " + l.name : "Test room with everything", String(i))));
+picker.onchange = () => { go(Number(picker.value)); picker.blur(); };
 styles.forEach((s, i) => {
   const b = document.createElement("button");
   b.dataset.id = s.id; b.textContent = i + 1 + "  " + s.name; b.onclick = () => { void choose(s); b.blur(); };
@@ -135,6 +150,8 @@ addEventListener("keydown", (e) => {
   if (e.code === "Tab" || (e.target as HTMLElement).tagName === "BUTTON" && (e.code === "Enter" || e.code === "Space")) return;
   if (["Space", "ArrowUp", "ArrowDown", "Backspace"].includes(e.code)) e.preventDefault();
   if (e.repeat) return;
+  if (e.code === "BracketRight") return go(place + 1);
+  if (e.code === "BracketLeft") return go(place - 1);
   if (e.code === "KeyH") return showStep();
   if (e.code === "KeyT") return setSpeed();
   if (watching) return;
@@ -155,7 +172,7 @@ let before = performance.now();
 function frame(now: number) {
   requestAnimationFrame(frame);
   if (!style || frozen) return;
-  const dt = Math.min(0.1, (now - before) / 1000); before = now; time += dt; clock += dt * speed;
+  const dt = Math.max(0, Math.min(0.1, (now - before) / 1000)); before = now; time += dt; clock += dt * speed;
   while (clock >= 1 / HZ) { clock -= 1 / HZ; step(); }
   draw(style);
 }
@@ -168,6 +185,7 @@ function frame(now: number) {
     time = 3.2; draw(style);
     return { take, tick: loop.tick, state: loop.state };
   },
+  async room(id: string, n: number, tick = 0, dir = 1) { frozen = true; await choose(styles.find((s) => s.id === id)!); go(n); while (loop.tick < tick && loop.state === "rolling") loop.advance({ dir, twin: true }); time = 6; draw(style); return { name: loop.level.name, tick: loop.tick }; },
   play() { frozen = false; before = performance.now(); setWatch(false); },
   resume() { frozen = false; before = performance.now(); },
   get state() { return { style: style?.id, take, tick: loop.tick, state: loop.state, echoes: loop.tracks.length, watching, stage, line, parked, started, speed, ready: ready.size, ground: loop.hero.ground, y: loop.hero.y, vy: loop.hero.vy, x: loop.hero.x }; },

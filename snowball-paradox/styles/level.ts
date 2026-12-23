@@ -37,7 +37,7 @@ export const sampler: Level = {
   ],
   sensors: [
     pad(90, 940),
-    S(110, 800, "star", 600),
+    S(110, 820, "star", 600),
     S(430, 940, "nest", 0, 1),
     S(640, 290, "nest", 0, 2),
     key(905, 670, 600),
