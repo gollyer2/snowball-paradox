@@ -4,15 +4,7 @@ import { Stage } from "./stage.ts";
 import { tones } from "./instruments.ts";
 import { Choir } from "./choir.ts";
 import { MAX, LIMIT, HZ, abilities } from "./world.ts";
-import {
-  save,
-  restore,
-  defaults,
-  complete,
-  MAIN,
-  marked,
-  available,
-} from "./save.ts";
+import { save, restore, defaults, complete, MAIN, marked } from "./save.ts";
 import { nearEcho } from "./physics.ts";
 import { overlaps } from "./signals.ts";
 type Page =
@@ -239,12 +231,7 @@ export class TheGame {
               img =
                 (window as any).embedded?.["winter" + l.art] ??
                 "./winter" + l.art + ".webp";
-            const locked = !available(s, i);
-            const status = marked(s, i)
-              ? "✓"
-              : locked
-                ? '<svg aria-label="Locked" viewBox="0 0 20 24"><path d="M5 10V7a5 5 0 0 1 10 0v3M3 10H17V21H3Z" stroke="currentColor" stroke-width="2" fill="none"/></svg>'
-                : "";
+            const status = marked(s, i) ? "✓" : "";
             return b(
               "level" + i,
               '<img alt="" src="' +
@@ -256,8 +243,6 @@ export class TheGame {
                 "</span><i>" +
                 status +
                 "</i>",
-              false,
-              locked,
             );
           })
           .join("");
@@ -286,7 +271,8 @@ export class TheGame {
               ? b("retry", "Retry loop") +
                 b("undo", "Undo echo", false, !this.world.tracks.length) +
                 b("restart", "Restart puzzle") +
-                b("hint", "Show hint")
+                b("hint", "Show hint") +
+                b("skipLevel", "Skip Level")
               : b("skip", "End replay")) +
             b("select", "Level Select") +
             b("settings", "Settings") +
@@ -313,6 +299,7 @@ export class TheGame {
             b("undo", "Undo echo", true) +
             b("retry", "Retry loop") +
             b("restart", "Restart puzzle") +
+            b("skipLevel", "Skip Level") +
             b("menu", "Main menu"),
         );
         break;
@@ -380,6 +367,7 @@ export class TheGame {
               (this.solo ? "" : b("finish", key("E", "Finish loop"))) +
               b("retry", key("R", "Retry")) +
               (this.solo ? "" : b("undo", key("⌫", "Undo echo"))) +
+              b("skipLevel", key("N", "Skip")) +
               b("pause", key("Esc", "Pause"))
             : b("skip", "Enter · End replay")) +
           "</div>";
@@ -495,6 +483,14 @@ export class TheGame {
         this.fraction = 0;
         this.show("replay");
         break;
+      case "skipLevel":
+        if (this.level + 1 < levels.length) this.start(this.level + 1);
+        else {
+          this.book = Math.floor(this.level / 5);
+          this.back = "menu";
+          this.show("select");
+        }
+        break;
       case "skip":
         this.world = this.solved!;
         this.win = 4;
@@ -538,6 +534,15 @@ export class TheGame {
       else if (["credits", "settings", "select"].includes(this.mode))
         this.action("back");
       else if (this.mode === "full") this.action("retry");
+      return;
+    }
+    if (
+      k === "KeyN" &&
+      (this.mode === "play" ||
+        this.mode === "full" ||
+        (this.mode === "pause" && this.pausedFrom === "play"))
+    ) {
+      this.action("skipLevel");
       return;
     }
     if (this.mode === "play") {

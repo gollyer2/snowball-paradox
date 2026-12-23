@@ -104,15 +104,47 @@ try {
   await tab
     .locator(".grid img")
     .evaluateAll((imgs) => Promise.all(imgs.map((img) => img.decode())));
-  await snap("locked");
-  for (let i = 0; i < 6; i++) {
+  await snap("fresh");
+  for (let i = 0; i <= 6; i++) {
     await click("book" + i);
     const playable = tab.locator(".grid button:not(:disabled)");
-    assert.equal(await playable.count(), 1);
-    assert.equal(await playable.getAttribute("data-action"), "level" + i * 5);
+    assert.equal(await playable.count(), i === 6 ? 2 : 5);
+    assert.equal(
+      await playable.first().getAttribute("data-action"),
+      "level" + i * 5,
+    );
   }
-  await click("back");
-  await press("Enter");
+  await click("book4");
+  await click("level23");
+  assert.match(await read(), /Mirror Ridge/);
+  await press("n");
+  assert.match(await read(), /The Twin Peaks/);
+  await press("Escape");
+  await snap("skip-pause");
+  const pause = await tab.locator(".stack").boundingBox();
+  assert.ok(pause.y >= 0 && pause.y + pause.height <= 721);
+  await tab.getByRole("button", { name: "Skip Level" }).click();
+  assert.match(await read(), /The Three Bells/);
+  await tab.reload();
+  await tab.waitForSelector(".title", { timeout: 14000 });
+  await click("continue");
+  assert.match(await read(), /The Three Bells/);
+  await press("Escape");
+  await click("select");
+  assert.match(await read(), /0\s*\/\s*30/);
+  await click("level29");
+  await press("n");
+  assert.match(await read(), /The Sky Harbor/);
+  await tab.locator('.controls [data-action="skipLevel"]').click();
+  assert.match(await read(), /The Paradox Garden/);
+  await press("n");
+  assert.equal(await tab.locator(".grid button").count(), 2);
+  assert.deepEqual(await tab.locator(".grid button i").allTextContents(), [
+    "",
+    "",
+  ]);
+  await click("book0");
+  await click("level0");
   await tab.evaluate(() => window.freeze());
   await step(10);
   await press("h");
@@ -251,7 +283,7 @@ try {
   await click("continue");
   assert.match(await read(), /The Final Snowfall/);
   console.log(
-    "Replays, timeout, retry, undo, pause, unlocks and continue passed.",
+    "Replays, timeout, retry, undo, pause, level selection, skipping and continue passed.",
   );
   assert.deepEqual(errors, []);
 } finally {

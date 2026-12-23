@@ -7,7 +7,6 @@ import { MAX, LIMIT } from "../src/world.ts";
 import {
   MAIN,
   marked,
-  available,
   defaults,
   restore,
   save,
@@ -117,7 +116,7 @@ test("progress survives storage, handles bad input and stops at the ending", () 
   );
 });
 
-test("previous eight-level saves keep the correct puzzles and unlock new chapters along the way", () => {
+test("previous eight-level saves keep the correct puzzles and checkmarks", () => {
   const old = restore(
     {
       getItem: () =>
@@ -182,7 +181,7 @@ test("six chapters, five levels apiece and two unnumbered archive puzzles", () =
     for (let offset = 0; offset < 5; offset++) {
       const i = chapter * 5 + offset;
       assert.equal(levels[i].skill, skill);
-      assert.equal(available(defaults, i), offset === 0);
+      assert.equal(marked(defaults, i), false);
     }
   }
   const s = restore(
@@ -203,7 +202,24 @@ test("six chapters, five levels apiece and two unnumbered archive puzzles", () =
     levels.filter((_, i) => marked(s, i)).map((l) => l.art),
     [1, 5, 2, 9, 3, 4, 6, 11, 12, 8, 10, 7],
   );
-  assert.equal(available(s, 12), false);
+  assert.equal(marked(s, 12), false);
+});
+test("resuming and solving out of order only marks the puzzle solved", () => {
+  const state = { ...defaults, started: true, current: 24 };
+  let raw;
+  const store = {
+    setItem: (_, value) => (raw = value),
+    getItem: () => raw,
+  };
+  save(state, store);
+  const resumed = restore(store, levels.length);
+  assert.equal(resumed.current, 24);
+  assert.equal(resumed.cleared, 0);
+  complete(resumed, resumed.current, levels.length);
+  save(resumed, store);
+  const solved = restore(store, levels.length);
+  assert.equal(solved.current, 25);
+  assert.equal(solved.cleared, 2 ** 24);
 });
 test("new mechanics have a physical effect on every solution", () => {
   for (const [i, lvl] of levels.slice(0, 30).entries()) {

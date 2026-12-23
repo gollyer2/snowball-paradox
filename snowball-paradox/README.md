@@ -19,6 +19,7 @@ In the first memory, stop on the diamond to the left. Wait for the loop to end o
 | E | Finish the loop with movement released |
 | Enter | Begin in place, confirm or advance |
 | R | Retry and keep echoes |
+| N | Skip to the next puzzle |
 | Backspace | Discard the newest echo and rewind |
 | H | Open a hint |
 | Escape | Pause, resume or go back |
@@ -27,7 +28,11 @@ Pause to switch chapters or start the puzzle over. A fall keeps the existing ech
 
 ## Six chapters
 
-Choose **Level Select** to try any chapter. Its first puzzle is always open. Each win opens the next puzzle in that chapter. **The Sky Harbor** and **The Paradox Garden** are playable in the Archive outside the 30 numbered puzzles. Both the original eight-puzzle save and the twelve-puzzle save carry over in the same browser and file location. Previously earned checkmarks stay with their locations even if the puzzle has changed.
+Choose **Level Select** to play any puzzle immediately. Press **N**, click **Skip** during play or choose **Skip Level** in the pause menu. Only solving a puzzle earns a checkmark. Skipping keeps all existing checkmarks.
+
+Skipping level 30 takes you through the two Archive puzzles, **The Sky Harbor** and **The Paradox Garden**. Skipping the last one returns you to Level Select. **Continue** remembers your place in the numbered campaign.
+
+Both the original eight-puzzle save and the twelve-puzzle save carry over in the same browser and file location. Previously earned checkmarks stay with their locations even if the puzzle has changed.
 
 | Levels | Chapter | What to try |
 | --- | --- | --- |

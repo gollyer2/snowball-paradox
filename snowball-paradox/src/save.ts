@@ -17,13 +17,6 @@ export const MAIN = 30;
 const earlier = [0, 1, 2, 3, 4, 30, 25, 26, 27, 31, 28, 29];
 const original = [0, 1, 2, 4, 6, 7, 9, 11].map((i) => earlier[i]);
 export const marked = (s: Data, i: number) => !!(s.cleared & (1 << i));
-export const available = (s: Data, i: number) =>
-  i >= MAIN ||
-  i % 5 === 0 ||
-  i <= s.unlocked ||
-  marked(s, i) ||
-  marked(s, i - 1) ||
-  s.current === i;
 export function restore(store: Pick<Storage, "getItem">, count: number): Data {
   const s = { ...defaults };
   try {

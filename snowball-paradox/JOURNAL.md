@@ -75,3 +75,9 @@ All 40 model tests pass, including the independent five-tick input variations. T
 Level Select opens the first puzzle in each chapter immediately. The next four unlock as you play. The controls show X for the main action and Shift for combinations. The final twin puzzle asks both balls to dash through violet walls together. The final snowfall combines three echoes, a vault, and one last dash.
 
 All 40 model tests passed, including 260 timing changes. Headless Chrome played all thirty numbered puzzles and two archive puzzles from a local extraction of the ZIP. Headless Edge completed the same routes in the standalone file with no network requests. Checks include one solution replay per chapter, hints, fresh and completed chapter access, individual archive completion marks and Continue after reload. Chrome also passed the real-time first crossing and audio and preferences checks. The ZIP has 44 files matching the production build. Its SHA-256 is 7AB5CA3C0B5DD7EF11D441200F6A1B517F8ED505688934570636F7A51E640DC8. No human difficulty study has been run. This update uses the isolated local Pylon profile.
+
+## Skip levels
+
+Every puzzle is available in Level Select from a fresh save. The N key, on-screen Skip button and pause menu advance through all thirty numbered levels and both archive puzzles. Skipping saves the new campaign position and preserves the existing completion marks.
+
+All 41 model tests passed. Chrome played through the ZIP and Edge played through the offline HTML. Both checked direct access, advancing between chapters, Continue after a reload, skipping through the archive, and completing all 32 puzzles. Real-time input, audio and preferences checks also passed. This update uses the isolated local Pylon profile.

@@ -326,19 +326,12 @@ input[type="checkbox"] {
     #051124
   );
 }
-.grid button:disabled {
-  opacity: 0.83;
-  border-color: #aec6df52;
-}
-.grid button:disabled img {
-  filter: saturate(0.7) brightness(0.8);
-}
-.grid button:not(:disabled):hover,
+.grid button:hover,
 .grid button:focus-visible {
   border-color: var(--gold);
   box-shadow: 0 0 1.3cqw #ecc06f63;
 }
-.grid button:not(:disabled):hover img,
+.grid button:hover img,
 .grid button:focus-visible img {
   transform: scale(1.09);
 }
@@ -365,10 +358,6 @@ input[type="checkbox"] {
 }
 .grid i {
   right: 0.93cqw;
-}
-.grid i svg {
-  width: 1.04cqw;
-  color: #e3efff;
 }
 .head,
 .controls {
