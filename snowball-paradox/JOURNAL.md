@@ -47,3 +47,7 @@ For the local record check, run tools/check-history.ps1 from a normal project Po
 ## Four journeys before the last snowfall
 
 The new chapters fit between existing memories. A latched carriage follows the first signal, with displacement applied to the rider at each fixed step. A reversed spring carries the player up and left beneath the whale. Chapter numbers and completion flags migrate from the eight-level save. All twelve routes pass the fixed-input, replay and individual five-tick variation tests. The Python trajectory checks pass.
+
+## A clearer workshop
+
+The belt and spring now occupy separate spaces. The spring has a moving plunger and a dotted trajectory derived from the simulation. The updated clock door, bell, mirror, vents and platform surfaces are animated from three transparent paintings. Four new scenes take the route from the train to the observatory. Level Select has a preview of every location. After correcting the menu image URLs, the ZIP finished all twelve puzzles and both replay checks in Chrome with no browser errors.

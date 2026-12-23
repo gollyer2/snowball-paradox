@@ -100,6 +100,12 @@ try {
   await tab.waitForSelector(".title", { timeout: 14000 });
   await tab.evaluate(() => document.fonts.ready);
   await snap("menu");
+  await click("select");
+  await tab
+    .locator(".grid img")
+    .evaluateAll((imgs) => Promise.all(imgs.map((img) => img.decode())));
+  await snap("locked");
+  await click("back");
   await press("Enter");
   await tab.evaluate(() => window.freeze());
   await step(10);
@@ -133,7 +139,7 @@ try {
       let held = null,
         now = 0;
       const advance = async (target) => {
-        const mid = [89, 88, 84, 89, 87, 172, 78, 112][i];
+        const mid = [89, 88, 78, 149, 89, 83, 87, 172, 78, 78, 199, 112][i];
         if (j === takes.length - 1 && now < mid && target >= mid) {
           await step(mid - now);
           now = mid;
@@ -157,8 +163,8 @@ try {
         assert.ok((await read()).includes(j + 1 + " echo"), await read());
       } else {
         await advance(355);
-        if (level === 8) await snap("dawn");
-        await step(level === 8 ? 200 : 78);
+        if (level === routes.length) await snap("dawn");
+        await step(level === routes.length ? 200 : 78);
       }
       if (held) await tab.keyboard.up(held);
     }
@@ -168,15 +174,18 @@ try {
       level,
       (await read()).slice(0, 105).replaceAll("\n", " "),
     );
-    assert.match(await read(), i === 7 ? /kingdom wakes/ : /Time flows again/);
-    if (i === 0 || i === 7) {
+    assert.match(
+      await read(),
+      i === routes.length - 1 ? /kingdom wakes/ : /Time flows again/,
+    );
+    if (i === 0 || i === routes.length - 1) {
       await click("replay");
       await step(125);
       await snap("replay" + level);
-      await step(i === 7 ? 420 : 190);
+      await step(i === routes.length - 1 ? 420 : 190);
       assert.match(
         await read(),
-        i === 7 ? /kingdom wakes/ : /Time flows again/,
+        i === routes.length - 1 ? /kingdom wakes/ : /Time flows again/,
       );
     }
     await press("Enter");
@@ -184,8 +193,15 @@ try {
   await tab.reload();
   await tab.waitForSelector(".title", { timeout: 14000 });
   await click("select");
+  await tab
+    .locator(".grid img")
+    .evaluateAll((imgs) => Promise.all(imgs.map((img) => img.decode())));
   await snap("select");
-  assert.equal(await tab.locator(".grid button:not(:disabled)").count(), 8);
+  assert.equal(await tab.locator(".grid img").count(), routes.length);
+  assert.equal(
+    await tab.locator(".grid button:not(:disabled)").count(),
+    routes.length,
+  );
   await click("back");
   await click("continue");
   assert.match(await read(), /The Final Snowfall/);

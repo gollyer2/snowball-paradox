@@ -1,3 +1,12 @@
+import {
+  carriage,
+  clamp,
+  gravity,
+  HZ,
+  launchRise,
+  launchSpeed,
+  R,
+} from "./world.ts";
 import type { Surface, Sensor, Device } from "./world.ts";
 import type { Loop } from "./loop.ts";
 export const tones = [
@@ -16,7 +25,13 @@ const brass = "#eac27d",
 const noise = (i: number) => Math.abs(Math.sin(i * 42.18) * 352.4) % 1;
 export class Instruments {
   c: CanvasRenderingContext2D;
-  constructor(c: CanvasRenderingContext2D) {
+  get: (k: string) => HTMLImageElement;
+  spring = 0;
+  constructor(
+    c: CanvasRenderingContext2D,
+    get: (k: string) => HTMLImageElement,
+  ) {
+    this.get = get;
     this.c = c;
   }
   line(color: string, w: number, ...pts: number[]) {
@@ -73,24 +88,6 @@ export class Instruments {
     this.path("M0 -10L0 0 -7 0Z", "#ffffff9c");
     c.restore();
   }
-  gear(x: number, y: number, r: number, angle: number, col = brass) {
-    const c = this.c;
-    c.save();
-    c.translate(x, y);
-    c.rotate(angle);
-    c.scale(r / 48, r / 48);
-    this.disk(0, 0, 39, col, 6);
-    this.disk(0, 0, 33, col, 1.5);
-    c.fillStyle = col;
-    for (let i = 0; i < 24; i++) {
-      c.rotate(tau / 24);
-      c.fillRect(-2.8, -46, 5.6, 6);
-      if (i % 4 === 0) this.line(col, 4, 0, -36, 0, -10);
-    }
-    this.disk(0, 0, 10, col, 4);
-    this.disk(0, 0, 4, col);
-    c.restore();
-  }
   dial(x: number, y: number, r: number, time: number, col: string) {
     const c = this.c;
     c.save();
@@ -115,309 +112,451 @@ export class Instruments {
     this.disk(0, 0, r * 0.08, col);
     c.restore();
   }
-  floor(f: Surface, l: Loop, time: number) {
-    const c = this.c,
-      w = f.w,
-      t = l.tick,
-      y = l.net.height(f, t),
-      on = l.net.powered(f.power),
-      bridge = f.kind === "bridge",
-      lift = f.kind === "lift";
+
+  // The atlas is downsampled once per size. Animation moves the painted pieces together.
+  pieces = new Map<string, HTMLCanvasElement>();
+  piece(
+    sheet: string,
+    rect: [number, number, number, number],
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+  ) {
+    const key = [sheet, ...rect, w, h].join("/");
+    let img = this.pieces.get(key);
+    if (!img) {
+      img = document.createElement("canvas");
+      img.width = Math.round(w * 1.5);
+      img.height = Math.round(h * 1.5);
+      const brush = img.getContext("2d")!;
+      brush.imageSmoothingQuality = "high";
+      brush.drawImage(this.get(sheet), ...rect, 0, 0, img.width, img.height);
+      this.pieces.set(key, img);
+    }
+    this.c.drawImage(img, x, y, w, h);
+  }
+  cog(x: number, y: number, r: number, a: number) {
+    const c = this.c;
     c.save();
-    c.translate(f.x, y);
-    c.transform(1, -f.rise / w, 0, 1, 0, 0);
-    if (lift) {
-      for (const x of [18, w - 18]) {
-        this.line(
-          "#162f4b",
-          9,
-          x,
-          -(f.travel ?? 0) + f.y - y - 12,
-          x,
-          f.y - y + 80,
-        );
-        this.line(
-          "#dac7a9",
-          2,
-          x,
-          -(f.travel ?? 0) + f.y - y - 12,
-          x,
-          f.y - y + 80,
-        );
-        this.gear(x, -(f.travel ?? 0) + f.y - y, 18, t / 60);
-      }
+    c.translate(x, y);
+    c.rotate(a);
+    this.piece("clockwork", [654, 649, 566, 562], -r, -r, r * 2, r * 2);
+    c.restore();
+  }
+  // Fade the piers into the valley, leaving the playable top edge in full light.
+  pier(x: number, y: number, h: number) {
+    const c = this.c;
+    c.save();
+    c.translate(x, y);
+    const stone = c.createLinearGradient(-24, 0, 24, 0);
+    ["#091732", "#234669", "#1a3457", "#0e2243", "#2c4a67", "#0b1936"].forEach(
+      (col, i) => stone.addColorStop(i / 5, col),
+    );
+    this.path(
+      "M-34 0L-34 14Q-20 21 -20 38L-23 " + h + "H23L20 38Q20 21 34 14V0Z",
+      stone,
+      "#0a1c30",
+      2,
+    );
+    for (const k of [14, 19, 46, h * 0.64]) {
+      const w = k < 20 ? 34 : 22;
+      this.line("#12243e", 7, -w, k, w, k);
+      this.line("#a67e48", 2, -w, k - 2, w, k - 2);
+      this.line("#ffe1a3", 1, -w + 1, k - 2, -w + 15, k - 2);
     }
-    if (bridge && !on) {
-      c.setLineDash([3, 10]);
-      this.line("#bcedffab", 2, 0, 2, w, 2);
-      c.setLineDash([]);
-      for (let j = 25; j < w; j += 39)
-        this.gem(j, 5 * Math.sin(time + j), 4, "#17385799", "#a1eeffb0");
-      c.restore();
-      return;
-    }
-    const dark = f.kind === "ice" ? "#216491" : "#101e33";
-    const suspended = f.y < 505 && f.x + w < 1250 && l.level.art !== 6;
-    if (suspended && !bridge && !lift && f.kind !== "belt") {
-      c.save();
-      c.translate(w / 2, 30);
-      c.scale((w - 10) / 200, 1);
-      this.path(
-        "M-100 0 Q-88 16 -59 17 Q-22 17 0 36 Q22 17 59 17 Q88 16 100 0Z",
-        "#122845",
-        "#a88758",
-        1.6,
-      );
-      for (const dir of [-1, 1]) {
-        c.save();
-        c.scale(dir, 1);
-        this.path(
-          "M4 28 C22 -11 54 26 89 4 Q80 12 55 11 C29 10 16 4 4 28Z",
-          "#627c8d",
-          "#edcf87",
-        );
-        this.line("#bf9c65", 1, 13, 16, 24, 4, 42, 10, 57, 3, 68, 8);
-        c.restore();
-      }
-      c.restore();
-      this.gem(w / 2, 57, 11, "#5986ac");
-      this.gem(w / 2, 74, 4, ice);
-    } else if (!bridge && !lift && f.kind !== "belt") {
-      const bays = Math.ceil(w / 218),
-        s = (w - 44) / bays;
-      for (let i = 0; i <= bays; i++) {
-        const x = 22 + s * i;
-        c.save();
-        c.translate(x, 12);
-        if (i < bays) {
-          c.beginPath();
-          c.moveTo(0, 138);
-          c.bezierCurveTo(1, -12, s - 1, -12, s, 138);
-          c.lineTo(s, 0);
-          c.lineTo(0, 0);
-          c.closePath();
-          c.fillStyle = "#102239";
-          c.fill();
-          c.strokeStyle = "#4b6980";
-          c.lineWidth = 3;
-          c.stroke();
-          this.line("#8e704d", 2, 5, 85, 5, 31, s - 5, 31, s - 5, 85);
-          this.gem(s / 2, 36, 6, "#519dad");
-          if (s > 145 && (i % 2 === 0 || f.x > 700)) {
-            c.save();
-            c.translate(s / 2, 77);
-            this.line("#90613b", 2, 0, -36, 0, -8);
-            this.glow(0, 0, 45, "#ffa331", 0.47);
-            this.path(
-              "M-10 -6L0 -15 10 -6 6 9 0 15 -6 9Z",
-              "#543b31",
-              brass,
-              1.3,
-            );
-            this.path("M-7 -5H7L4 7 0 10 -4 7Z", "#ffcb6b", "#ffedac");
-            this.line("#fff6d0", 3, 0, -3, 0, 5);
-            c.restore();
-          }
-        }
-        const g = c.createLinearGradient(-18, 0, 18, 0);
-        ["#08172c", "#254663", "#152c47", "#0c1a32", "#41617a"].forEach(
-          (col, k) => g.addColorStop(k / 4, col),
-        );
-        this.path("M-17 0H17L12 600H-12Z", g);
-        for (const dx of [-10, -6, 6, 10])
-          this.line("#628da433", 1.7, dx, 90, dx * 0.85, 582);
-        for (const h of [25, 31, 76, 80, 170, 175, 292, 297, 395, 400])
-          this.line(h % 2 ? "#9e7b5b" : "#3e5b72", 3, -18, h, 18, h);
-        this.gem(0, 55, 9, "#173350", "#907452");
-        c.restore();
-      }
-    }
-    const g = c.createLinearGradient(0, -2, 0, 35);
-    (bridge
-      ? ["#ffffff", "#9cf9ff", "#438fbd", "#36638d"]
-      : ["#7fa6b6", "#395574", dark, "#132137"]
-    ).forEach((col, i) => g.addColorStop(i / 3, col));
-    c.fillStyle = g;
+    this.gem(0, 30, 7, "#408793", "#cc9c58");
+    c.restore();
+  }
+  belt(w: number, t: number) {
+    const c = this.c;
+    c.save();
+    const rim = c.createLinearGradient(0, -4, 0, 35);
+    ["#936334", "#ffe494", "#af763a", "#482511", "#ddaa61", "#483035"].forEach(
+      (col, i) => rim.addColorStop(i / 5, col),
+    );
     c.beginPath();
-    c.roundRect(0, 1, w, 34, 8);
+    c.roundRect(-4, -4, w + 8, 37, 11);
+    c.fillStyle = rim;
     c.fill();
-    this.line(bridge ? ice : "#a07c4f", 2, 4, 28, w - 4, 28);
-    this.line("#688296", 1, 5, 32, w - 5, 32);
-    for (let x = 14; x < w - 7; x += 28) {
-      if (f.kind === "belt" || lift) this.gear(x, 19, 14, time * 2.7);
-      else
-        this.gem(
-          x,
-          21,
-          3.8,
-          bridge ? "#78d8fe" : "#7b583e",
-          bridge ? ice : "#e1b56c",
-        );
+    c.strokeStyle = "#131725";
+    c.lineWidth = 2;
+    c.stroke();
+    c.beginPath();
+    c.roundRect(0, -1, w, 29, 9);
+    c.fillStyle = "#101e38";
+    c.fill();
+    c.clip();
+    for (let i = -1; i < w / 16 + 1; i++) {
+      const x = i * 16 + ((t * 82) % 16);
+      this.line("#314465", 9, x, -1, x + 6, 10);
+      this.line("#a68556", 3, x + 4, 0, x + 10, 9);
+      this.line("#ffe19a", 1, x + 4, 0, x + 10, 9);
     }
-    if (f.kind === "belt") {
-      for (let x = (t * 1.35) % 27; x < w - 7; x += 27)
-        this.line(gold, 3, x, 1, x + 5, 6, x, 11);
-    } else {
-      for (let x = 6; x < w - 6;) {
-        const d = 4 + noise(x) * 10,
-          h = (bridge ? 19 : 8) + noise(x + 7) * 22;
-        c.beginPath();
-        c.moveTo(x - 3, 6);
-        c.lineTo(x + d / 2, 6 + h);
-        c.lineTo(x + d, 6);
-        c.fillStyle = bridge ? "#9ff4ff91" : "#83bfdf9a";
-        c.fill();
-        this.line("#e2ffff8a", 1, x, 7, x + d / 2, 5 + h);
-        x += d + noise(x) * 19;
-      }
-      const snow = c.createLinearGradient(0, -3, 0, 15);
-      snow.addColorStop(0, "#ffffff");
-      snow.addColorStop(0.4, f.kind === "ice" ? "#7fe4ff" : "#d4f4ff");
-      snow.addColorStop(1, "#699fc6");
-      c.fillStyle = snow;
-      c.beginPath();
-      c.moveTo(-2, 0);
-      for (let x = 0; x < w; x += 9) c.lineTo(x, -2 - noise(f.x + x) * 3);
-      c.lineTo(w + 2, -1);
-      c.quadraticCurveTo(w + 6, 10, w - 5, 11);
-      for (let x = w - 6; x > 0; x -= 10) c.lineTo(x, 7 + noise(f.x + x) * 6);
-      c.quadraticCurveTo(-6, 13, -2, 0);
-      c.fill();
-      for (let x = 3; x < w; x += 8)
-        this.disk(x, noise(x) * 7, noise(x + 5) + 0.2, "#ffffffac");
+    this.line("#071120", 4, 0, 12, w, 12);
+    this.line("#e3af5e", 1, 0, 13, w, 13);
+    for (const x of [10, w - 10]) {
+      this.disk(x, 20, 5, brass);
+      this.disk(x, 20, 3, "#376080");
+      this.disk(x - 1, 19, 1, ice);
     }
+    this.line("#295071", 3, 24, 20, w - 24, 20);
+    const glint = ((t * 80) % (w - 48)) + 24;
+    this.glow(glint, 20, 12, gold, 0.45);
+    this.disk(glint, 20, 2, gold);
     c.restore();
   }
-  sensor(s: Sensor, i: number, l: Loop, time: number) {
+  rail(f: Surface, l: Loop) {
     const c = this.c,
-      on = l.net.active[i],
-      col = tones[i],
-      age = l.tick - l.net.seen[i];
+      dx = f.distance ?? 0,
+      dy = -f.travel!,
+      len = Math.hypot(dx, dy);
+    const ax = f.x + f.w / 2,
+      ay = f.y + 45;
     c.save();
-    c.translate(s.x, s.y);
-    const hue = on ? gold : col;
-    this.glow(0, -22, on ? 82 : 55, hue, on ? 0.46 : 0.2);
-    this.path("M-49 3L-43 -6H43L49 3 39 15H-39Z", "#14263c", brass, 2);
-    this.line(hue, 4, -35, on ? 3 : -5, 35, on ? 3 : -5);
-    if (s.kind === "plate" && !on) this.line("#94c3e6", 1, -29, 3, 29, 3);
-    for (const x of [-39, 39]) this.disk(x, 4, 3, brass);
-    if (s.kind === "bell") {
-      c.translate(0, -92);
-      this.path("M-22 0Q-3 -17 22 0L17 4H-17Z", blue, brass, 2);
-      c.rotate(Math.sin(age * 0.22) * Math.exp(-age / 38) * 0.48);
-      this.disk(0, 43, 6, gold);
-      this.path(
-        "M0 5C-21 7 -10 29 -24 37Q0 45 24 37C10 29 21 7 0 5Z",
-        on ? "#ffc664" : "#885632",
-        "#ffde99",
-        2.5,
-      );
-      this.path("M-3 9Q-12 12 -14 33H-6Z", "#ffe3a2");
-      this.line("#ffdfa3", 2, -18, 33, 18, 33);
-      this.gem(0, -8, 7, hue);
-    } else {
-      c.translate(0, -57 + Math.sin(time * 2 + i) * 3);
-      if (s.kind === "switch") this.gear(0, 0, 22, time * 0.5, hue);
-      this.gem(0, 0, 13, on ? gold : blue, hue);
-      if (on) this.path("M-6 0L-1 5 7 -5 0 2Z", blue, blue, 1.5);
-      else this.gem(0, 0, 5, hue, hue);
+    c.translate(ax, ay);
+    c.rotate(Math.atan2(dy, dx));
+    const over = dx ? 80 : 0;
+    for (const offset of dx ? [-4, 4] : [-54, 54]) {
+      const pts = [-over, offset, len + over, offset];
+      this.line("#061733d9", 7, ...pts);
+      this.line("#956437", 3, ...pts);
+      this.line("#f9d793", 1, -over, offset - 1, len + over, offset - 1);
+      for (const x of [-over, len + over]) {
+        this.disk(x, offset, 9, blue);
+        this.disk(x, offset, 8, brass, 2);
+        this.disk(x, offset, 4, l.net.powered(f.power) ? gold : "#5193ac");
+      }
     }
-    if (s.duration && on)
-      this.disk(
-        0,
-        s.kind === "bell" ? 23 : 0,
-        32,
-        gold,
-        3,
-        -Math.PI / 2,
-        tau * (1 - age / s.duration) - Math.PI / 2,
-      );
     c.restore();
   }
-  device(m: Device, l: Loop, time: number) {
+  floor(f: Surface, l: Loop, time: number) {
+    const { w, kind } = f,
+      { net, tick } = l,
+      c = this.c,
+      art = l.level.art;
+    const on = net.powered(f.power);
+    c.save();
+    if (carriage(f)) this.rail(f, l);
+    c.translate(net.left(f, tick), net.height(f, tick));
+    c.transform(1, -f.rise / w, 0, 1, 0, 0);
+    if (kind === "belt") {
+      this.belt(w, time);
+    } else if (carriage(f)) {
+      for (const x of [38, w - 38]) {
+        const a =
+          kind === "tram"
+            ? net.position(tick) * 22
+            : (f.y - net.height(f, tick)) / 20;
+        this.cog(x, 43, 17, a);
+        this.line("#0c1a31", 5, x, 12, x, 40);
+        this.line(brass, 2, x, 12, x, 40);
+      }
+      this.piece("ledges", [16, 533, 1220, 273], -3, -6, w + 6, 50);
+      for (const x of [13, w - 13]) {
+        this.disk(x, 26, 8, "#101831");
+        this.disk(x, 26, 7, brass, 2);
+        this.disk(x, 26, 4, on ? "#fff1a7" : "#74aac4");
+        if (on) this.glow(x, 26, 29, "#ffad38", 0.8);
+      }
+    } else if (kind === "bridge") {
+      const last = art === 8;
+      if (on) {
+        this.piece(
+          "ledges",
+          last ? [16, 533, 1220, 273] : [17, 879, 1223, 280],
+          -3,
+          -4,
+          w + 6,
+          last ? 54 : 41,
+        );
+        this.line(last ? "#ffe998" : "#b9ffff", 3, 0, 0, w, 0);
+      } else {
+        this.line("#133355ab", 3, 0, 1, w, 1);
+        this.line("#c6eeff8a", 1, 0, 0, w, 0);
+      }
+      for (let j = 0; j < w / 15; j++) {
+        const d = (j * 15 + 11) % w,
+          phase = (time * 0.48 + noise(j)) % 1;
+        c.save();
+        c.globalAlpha *= on ? Math.sin(phase * Math.PI) : 0.58;
+        this.gem(d, on ? -1 - 26 * phase : -1, 1.8, on ? gold : ice, ice);
+        c.restore();
+      }
+    } else {
+      const primary = f.y >= 480 || (art === 9 && f.x === 0);
+      const icicle =
+        kind === "ice" ||
+        art === 11 ||
+        (art === 3 && f.x === 0) ||
+        (art === 5 && primary);
+      const stone = primary || f.x === 0 || f.x + w >= 1280;
+      const raised = stone && !icicle && w > 185;
+      const parts = Math.max(1, Math.round(w / (icicle ? 380 : 365)));
+      const width = w / parts;
+      const h = icicle
+        ? clamp(width * 0.2, 47, 83)
+        : raised
+          ? clamp(width * 0.19, 50, 73)
+          : clamp(width * 0.235, 36, 64);
+      const support = primary && w > 215 && !icicle;
+      if (support) {
+        const n = Math.max(2, Math.round(w / 212) + 1);
+        for (let i = 0; i < n; i++)
+          this.pier(39 + (i * (w - 78)) / (n - 1), h - 16, 720 - f.y);
+      }
+      for (let i = 0; i < parts; i++) {
+        c.save();
+        c.shadowColor = "#020e23b0";
+        c.shadowBlur = 10;
+        c.shadowOffsetY = 6;
+        this.piece(
+          "ledges",
+          icicle
+            ? [17, 879, 1223, 280]
+            : raised
+              ? [21, 174, 1211, 226]
+              : [16, 533, 1220, 273],
+          i * width - 4,
+          -6,
+          width + 8,
+          h,
+        );
+        c.restore();
+      }
+    }
+    c.restore();
+  }
+
+  // Sample the launcher's fixed-step path, up to the landing shelf.
+  arc(m: Device, t: number, on: boolean) {
     const c = this.c,
-      on = l.net.powered(m.power),
-      hue = on ? gold : tones[m.power];
+      dir = m.direction ?? 1;
+    const end = m.kind === "reflector" ? 49 : 50;
+    for (let i = 0; i < 15; i++) {
+      const n = 6 + ((end - 6) * (i + ((t * 1.7) % 1))) / 15;
+      const x = -dir * 25 + (n * launchSpeed(m)) / HZ;
+      const y =
+        -R + (-launchRise * n + (gravity * n * (n - 1)) / (2 * HZ)) / HZ;
+      const r = Math.sin(((n - 6) / (end - 6)) * Math.PI);
+      c.save();
+      c.globalAlpha *= r * (on ? 0.95 : 0.53);
+      this.disk(x, y, 3.8, "#1834548f");
+      if (on) this.glow(x, y, 12, "#ffbf63", 0.68);
+      this.disk(x, y, 2.4, on ? "#fff0a5" : "#e7fcff");
+      c.restore();
+    }
+  }
+  wind(height: number, t: number, on: boolean) {
+    const c = this.c;
+    c.save();
+    c.globalAlpha *= on ? 1 : 0.35;
+    const light = c.createLinearGradient(-74, 0, 74, 0);
+    light.addColorStop(0, "#8effff00");
+    light.addColorStop(0.24, "#79f8ff3b");
+    light.addColorStop(0.68, "#87faff4b");
+    light.addColorStop(1, "#86fdff00");
+    c.fillStyle = light;
+    c.fillRect(-74, -height, 148, height);
+    for (let i = 0; i < 36; i++) {
+      const phase =
+        (noise(31 + i) + t * (0.33 + 0.36 * noise(i)) * (on ? 1 : 0.17)) % 1;
+      const x = (noise(9 + i) - 0.5) * 116,
+        y = -height * phase;
+      c.save();
+      c.globalAlpha *= Math.sin(phase * Math.PI);
+      const curve = (u: number) => x + Math.sin(phase * 9 + i + u * 1.3) * 13;
+      if (i % 3 === 0) {
+        c.beginPath();
+        c.moveTo(curve(0), y);
+        c.bezierCurveTo(
+          curve(0.3),
+          y - 13,
+          curve(0.65),
+          y - 30,
+          curve(1),
+          y - 44,
+        );
+        c.lineWidth = 1.6;
+        c.strokeStyle = "#caffffbc";
+        c.stroke();
+      }
+      this.gem(curve(1), y - 44, noise(i + 9) * 2 + 1, ice, ice);
+      c.restore();
+    }
+    c.restore();
+  }
+  device(m: Device, l: Loop, t: number) {
+    const c = this.c,
+      on = l.net.powered(m.power);
     c.save();
     c.translate(m.x, m.y);
     if (m.kind === "wind") {
-      const h = m.y - m.top!;
-      for (let j = -2; j < 3; j++) {
-        c.beginPath();
-        for (let y = 0; y < h; y += 6)
-          c.lineTo(j * 30 + 6 * Math.sin(y * 0.04 + time * 3), -y);
-        c.strokeStyle = on ? "#acf8ffa8" : "#8de6ff59";
-        c.lineWidth = 2;
-        c.stroke();
-      }
-      for (let i = 0; i < 4; i++) {
-        const y = -15 - ((i * 67 + (on ? time * 150 : 0)) % (h - 15));
-        this.line(hue, 3, -14, y, 0, y - 9, 14, y);
-      }
-      this.path("M-76 6L-68 -6H68L76 6Z", blue, hue, 2);
-      for (let x = -56; x <= 56; x += 14) this.line(hue, 2, x, -4, x - 2, 4);
+      this.wind(m.y - m.top!, t, on);
+      this.piece("mechanisms", [25, 788, 579, 298], -67, -14, 134, 60);
+      if (on) this.glow(0, -10, 62, "#65fff5", 0.65);
     } else {
-      this.gear(0, 12, 41, on ? time * 2 : 0, brass);
-      c.rotate(m.kind === "reflector" ? (on ? 0.4 : -0.4) : 0.16);
-      this.path("M-45 0L-30 -15H30L45 0Z", blue, hue, 3);
-      this.line(hue, 3, -20, -35, 7, -54, 7, -40);
-      this.line(hue, 3, 6, -54, -9, -56);
+      this.arc(m, t, on);
+      const lift = on ? Math.sin(this.spring * 10) * this.spring * 14 : 0;
+      if (on) this.glow(0, 0, 75, "#ffcb5b", 0.45);
+      if (m.kind === "launcher") {
+        // Plunger, telescoping coil, and fixed footing.
+        c.save();
+        c.translate(0, 45);
+        c.scale(1, (32 - lift) / 32);
+        this.piece("mechanisms", [197, 280, 239, 164], -24, -32, 48, 33);
+        c.restore();
+        this.piece("mechanisms", [94, 431, 455, 153], -46, 41, 92, 27);
+        this.piece("mechanisms", [104, 155, 432, 126], -43, -7 + lift, 86, 23);
+        if (on) this.glow(0, lift - 2, 34, "#77feff", 0.85);
+      } else {
+        this.piece("mechanisms", [694, 389, 528, 195], -47, 21, 94, 34);
+        c.save();
+        c.translate(0, 23);
+        c.rotate(on ? 0.33 + lift * 0.012 : 0);
+        this.piece("mechanisms", [646, 188, 636, 200], -56, -31, 112, 35);
+        if (on) this.glow(0, -16, 48, "#ffbf45", 0.84);
+        c.restore();
+      }
     }
     c.restore();
   }
-  door(l: Loop, time: number) {
+  sensor(s: Sensor, i: number, l: Loop, t: number) {
     const c = this.c,
-      { x, y } = l.level.goal,
-      on = l.net.open;
+      net = l.net,
+      age = l.tick - net.seen[i];
+    const paired = l.level.chord?.ids.includes(i) && l.tick < net.chordUntil;
+    const on = net.active[i] || paired;
+    const col = on ? gold : tones[i],
+      isBell = s.kind === "bell",
+      plate = s.kind === "plate";
+    const hanging =
+      isBell && l.level.floors.some((f) => f.kind === "tram" && s.x > f.x);
+    const y = isBell ? -58 : -37;
     c.save();
-    c.translate(x, y);
-    if (on) this.glow(0, -60, 145, "#ffb647", 0.7);
-    this.path("M-50 0V-75A50 50 0 0 1 50 -75V0Z", "#10203ce3", brass, 4);
-    const g = c.createLinearGradient(0, -110, 0, 0);
-    g.addColorStop(0, on ? "#ffc46c" : "#293b5c");
-    g.addColorStop(1, on ? "#fffbd2" : "#0a1c38");
-    this.path("M-38 0V-73A38 38 0 0 1 38 -73V0Z", g, "#9b7955", 2);
-    if (!on)
-      for (let i = -2; i <= 2; i++)
-        this.line("#84674c", 3, 13 * i, -69, 13 * i, -4);
-    for (const e of [-1, 1]) {
-      const u = e * 48;
-      this.line("#6c5244", 10, u, -71, u, 0);
-      this.line(brass, 2, u - 2, -72, u - 2, -2);
-      this.gem(u, -73, 9, on ? gold : blue);
-      this.line(brass, 5, u - 7, -3, u + 7, -3);
-    }
-    this.disk(0, -92, 35, blue);
-    this.dial(0, -92, 35, on ? time * 2 : (l.tick * tau) / 600, brass);
-    const chord = l.level.chord;
-    if (on && chord && chord.hold < 600) {
-      this.disk(
-        0,
-        -92,
-        39,
-        ice,
-        3,
-        -Math.PI / 2,
-        (tau * (l.net.chordUntil - l.tick)) / chord.hold - Math.PI / 2,
+    c.translate(s.x, s.y);
+    if (!hanging) {
+      this.piece(
+        "mechanisms",
+        [630, 819, 670, 259],
+        -49,
+        net.active[i] ? -4 : -9,
+        98,
+        plate ? 35 : 25,
       );
     }
-    this.gem(0, -134, 10, on ? gold : blue);
-    if (on) {
-      this.line("#a56a2d", 3, -8, -38, 3, -29, -8, -20);
+    if (isBell) {
+      const swing =
+        age >= 0 ? Math.sin(age * 0.27) * Math.exp(-age / 25) * 0.64 : 0;
+      if (hanging) {
+        const line = c.createLinearGradient(0, -215, 0, -80);
+        line.addColorStop(0, "#dfb37c00");
+        line.addColorStop(1, "#f7d490");
+        c.strokeStyle = line;
+        c.lineWidth = 3;
+        c.beginPath();
+        c.moveTo(0, -215);
+        c.lineTo(0, -81);
+        c.stroke();
+        this.gem(0, -101, 5, blue);
+      }
+      c.save();
+      c.translate(0, y - 23);
+      c.rotate(swing);
+      this.piece("clockwork", [60, 633, 502, 594], -27, -7, 54, 64);
+      c.restore();
+      if (age >= 0 && age < 45) {
+        c.save();
+        c.globalAlpha *= 1 - age / 45;
+        this.disk(0, y, 28 + age, gold, 2);
+        c.restore();
+      }
+    } else if (plate) {
+      const d = on ? -57 : y + Math.sin(t * 2.6 + i) * 3;
+      this.glow(0, d, 33, col, 0.52);
+      this.gem(0, d, 14, on ? "#ffdb7f" : "#132e51", col);
+      if (on) this.line(blue, 2.8, -5, d, 0, d + 4, 6, d - 5);
+      else this.gem(0, d, 8, "#84eeff", ice);
     } else {
-      this.disk(0, -31, 13, blue);
-      this.disk(0, -31, 13, brass, 2);
-      this.gem(0, -31, 5, brass);
+      this.cog(0, y, 25, t * 0.43);
     }
-    l.net.active.forEach((v, i) =>
-      this.gem(
-        (i - (l.net.active.length - 1) / 2) * 21,
-        -7,
-        7,
-        v || on ? gold : blue,
-        tones[i],
-      ),
+    if (on) {
+      this.glow(0, 0, 46, "#ffbf58", 0.62);
+      if (!plate) this.glow(0, y, 49, "#ffad37", 0.7);
+      if (!plate && !paired && age >= 0 && age < s.duration) {
+        this.disk(0, y, 33, blue, 5);
+        this.disk(
+          0,
+          y,
+          33,
+          gold,
+          3,
+          -Math.PI / 2,
+          tau * (1 - age / s.duration) - Math.PI / 2,
+        );
+      }
+    }
+    c.restore();
+  }
+  door(l: Loop, t: number) {
+    const c = this.c,
+      { goal, chord } = l.level,
+      { open, active, chordUntil } = l.net;
+    c.save();
+    c.translate(goal.x, goal.y);
+    if (open) this.glow(0, -57, 124, "#ffbf52", 0.51);
+    c.save();
+    c.shadowColor = "#051633a6";
+    c.shadowBlur = 15;
+    c.shadowOffsetY = 3;
+    this.piece(
+      "clockwork",
+      open ? [670, 0, 541, 585] : [43, 0, 540, 585],
+      -65,
+      -135,
+      130,
+      141,
     );
+    c.restore();
+    if (open) {
+      this.glow(0, -51, 65, "#ffda79", 0.36);
+      for (let j = 0; j < 20; j++) {
+        const phase = (t * 0.49 + noise(j)) % 1;
+        this.gem(
+          Math.sin(j * 31 + phase * 2) * 38,
+          -6 - phase * 90,
+          2 * Math.sin(phase * Math.PI),
+          ice,
+          ice,
+        );
+      }
+      if (chord && chord.hold < 600)
+        this.disk(
+          0,
+          -114,
+          17,
+          gold,
+          3,
+          -Math.PI / 2,
+          ((chordUntil - l.tick) * tau) / chord.hold - Math.PI / 2,
+        );
+    } else {
+      const width = active.length * 17 + 10;
+      c.beginPath();
+      c.roundRect(-width / 2, -24, width, 19, 8);
+      c.fillStyle = "#091731ee";
+      c.fill();
+      c.strokeStyle = brass;
+      c.lineWidth = 1.3;
+      c.stroke();
+      active.forEach((lit, i) => {
+        const x = (i - (active.length - 1) / 2) * 17;
+        if (lit || (chord?.ids.includes(i) && l.tick < chordUntil)) {
+          this.gem(x, -14.5, 5.6, gold, "#fff9c7");
+          this.glow(x, -14, 13, "#ffbb36", 0.67);
+        } else this.gem(x, -14.5, 5.1, "#09172e", "#82d7ef");
+      });
+    }
     c.restore();
   }
 }

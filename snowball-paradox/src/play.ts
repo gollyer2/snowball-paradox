@@ -197,12 +197,18 @@ export class TheGame {
               .map((l, i) =>
                 b(
                   "level" + i,
-                  "<b>" +
+                  '<img alt="" src="' +
+                    ((window as any).embedded?.["winter" + l.art] ?? "./winter"+l.art+".webp") +
+                    '"><b>' +
                     num(i + 1) +
-                    "</b>" +
+                    "</b><span>" +
                     l.name +
-                    "<i>" +
-                    (s.cleared & (1 << i) ? "✓" : i > s.unlocked ? "◇" : "") +
+                    "</span><i>" +
+                    (s.cleared & (1 << i)
+                      ? "✓"
+                      : i > s.unlocked
+                        ? '<svg aria-label="Locked" viewBox="0 0 20 24"><path d="M5 10V7a5 5 0 0 1 10 0v3M3 10H17V21H3Z" stroke="currentColor" stroke-width="2" fill="none"/></svg>'
+                        : "") +
                     "</i>",
                   false,
                   i > s.unlocked,
@@ -314,6 +320,7 @@ export class TheGame {
     this.stage.sparks = [];
     this.stage.rewind = 0;
     this.stage.flare = 0;
+    this.stage.spring = 0;
     this.stage.bloom = 0;
     this.waiting = true;
     this.fraction = 0;
@@ -513,8 +520,19 @@ export class TheGame {
         msg =
           "Roll left to the diamond. In ten seconds, your path becomes an echo.";
     }
-    if (this.waiting && this.level !== 0 && this.data.hints)
-      msg += "  ·  Move or press Enter to start";
+    if (this.data.hints && l.level.art === 10 && !n)
+      msg = this.waiting
+        ? "Press Enter to start on the center diamond."
+        : "Stay on the center diamond and press E to leave an echo.";
+    if (this.data.hints && l.level.art === 2)
+      msg = !n
+        ? l.net.active[0]
+          ? "Press E to leave your echo on the diamond."
+          : "Roll left to power the spring. Leave your echo on the diamond."
+        : "Ride the spring to the cog, then jump to the clock.";
+    if (this.data.hints && l.level.art === 12 && n === 1 && !l.net.active[1])
+      msg =
+        "Wait on the small left ledge. Jump to the bell when the timer reads 7.5 s.";
     if (this.waiting && this.final && n >= 3 && this.data.hints)
       msg = "Press Enter to let the wind carry you.";
     if (!this.data.hints && !this.waiting) msg = "";

@@ -18,7 +18,7 @@ export class Stage extends Instruments {
     const layer = document.createElement("canvas");
     layer.width = 1280;
     layer.height = 720;
-    const brush = new Instruments(layer.getContext("2d")!);
+    const brush = new Instruments(layer.getContext("2d")!, this.get);
     brush.c.lineCap = "round";
     brush.c.lineJoin = "round";
     for (const f of [...l.level.floors].sort((a, b) => a.y - b.y)) {
@@ -41,13 +41,11 @@ export class Stage extends Instruments {
     life: number;
     col: string;
   }[] = [];
-  get: (k: string) => HTMLImageElement;
   constructor(
     c: CanvasRenderingContext2D,
     get: (k: string) => HTMLImageElement,
   ) {
-    super(c);
-    this.get = get;
+    super(c, get);
     c.lineCap = "round";
     c.lineJoin = "round";
   }
@@ -67,6 +65,7 @@ export class Stage extends Instruments {
   effect(e: Pulse) {
     if (e.kind === "bloom") this.bloom = 1;
     if (e.kind === "win") this.flare = 1;
+    if (e.kind === "launch") this.spring = 1;
     if (e.kind === "land") this.land = 0.22;
     if (["trip", "land", "launch", "jump", "win"].includes(e.kind))
       this.spark(
@@ -163,6 +162,7 @@ export class Stage extends Instruments {
     this.rewind = Math.max(0, this.rewind - dt * 2.45);
     if (!this.rewind && this.rewindTracks.length) this.rewindTracks = [];
     this.bloom = Math.max(0, this.bloom - dt * 0.9);
+    this.spring = Math.max(0, this.spring - dt * 2.35);
     this.land = Math.max(0, this.land - dt);
     this.flare = Math.max(0, this.flare - dt * 0.82);
     const view = still ? 0 : ((l?.actors.at(-1)?.x ?? 640) - 640) / 640;
@@ -188,22 +188,31 @@ export class Stage extends Instruments {
       g.addColorStop(1, "#0a1c39dc");
       c.fillStyle = g;
       c.fillRect(0, 0, 1280, 720);
-      if (art === 2 || final || art === 7) {
+      if (final) {
         c.save();
-        c.globalAlpha *= final
-          ? (0.19 + Math.min(win * 0.14, 0.38)) * (1 - dawn)
-          : 0.15;
-        this.gear(620 + view * 13, 344, 246, t * 0.06, "#fae2ad");
-        if (final)
-          this.dial(
-            620 + view * 13,
-            344,
-            200,
-            win ? t * 1.2 : (l.tick * tau) / LIMIT,
-            "#ffdf99",
-          );
-        else this.gear(277 + view * 15, 382, 121, -t * 0.12, "#ffc980");
+        c.globalAlpha *= (0.15 + Math.min(win * 0.14, 0.38)) * (1 - dawn);
+        this.dial(
+          620 + view * 13,
+          344,
+          222,
+          win ? t * 1.2 : (l.tick * tau) / LIMIT,
+          "#ffdf99",
+        );
         c.restore();
+      }
+      if (art >= 9) {
+        const warm = art === 12 || art === 9;
+        for (let i = 0; i < (low ? 14 : 40); i++) {
+          const phase = (rand(i + 156) + this.snow * 0.084) % 1;
+          const x = 1280 * rand(i + 99) + Math.sin(phase * 6 + i * 11) * 30;
+          const y = 610 - phase * (art === 11 ? 530 : 470);
+          c.save();
+          c.globalAlpha *=
+            Math.sin(phase * Math.PI) * (0.6 + 0.35 * Math.cos(i + t * 2));
+          this.glow(x, y, 11 + 9 * rand(i), warm ? "#ff9023" : "#53ebff", 0.73);
+          this.gem(x, y, 2, warm ? "#ffdf99" : "#edffff", "#fff7dc");
+          c.restore();
+        }
       }
       c.restore();
       if (final && win > 0) {
@@ -218,24 +227,7 @@ export class Stage extends Instruments {
       c.save();
       c.globalAlpha = 1 - dawn;
       if (!still) c.translate(0, dawn * dawn * 135);
-      const { level, net, tick } = l;
-      for (const [i, s] of level.sensors.entries()) {
-        const m =
-          level.machines.find((m) => m.power === i) ??
-          level.floors.find((f) => f.power === i) ??
-          level.goal;
-        c.save();
-        c.globalAlpha *= net.active[i] ? 0.85 : 0.48;
-        c.setLineDash([2, 8]);
-        c.lineDashOffset = -t * 16;
-        c.beginPath();
-        c.moveTo(s.x, s.y + 8);
-        c.bezierCurveTo(s.x, s.y + 110, m.x, m.y + 95, m.x, m.y + 12);
-        c.strokeStyle = net.active[i] ? "#ffda88" : tones[i];
-        c.lineWidth = 2;
-        c.stroke();
-        c.restore();
-      }
+      const { level, tick } = l;
       c.drawImage(this.sceneryFor(l), 0, 0);
       for (const f of level.floors)
         if (f.kind !== "snow" && f.kind !== "ice") this.floor(f, l, t);
@@ -292,7 +284,7 @@ export class Stage extends Instruments {
         c.save();
         c.translate(i ? 1280 : 0, 720);
         c.scale(i ? -1 : 1, 1);
-        c.drawImage(this.get("sprigs"), -82 + view * 19, -196, 350, 230);
+        c.drawImage(this.get("sprigs"), -88 + view * 19, -142, 314, 207);
         c.restore();
       }
       c.restore();
