@@ -1,4 +1,4 @@
-# blender -b --factory-startup -P styles/toy.py -- plate|atlas out.png [percent] [samples]
+# blender -b --factory-startup -P styles/toy.py -- plate|atlas|ground out.png [percent] [samples]
 import bpy, json, math, random, sys, os
 from mathutils import Vector
 mode, out, pct, spp = (sys.argv[sys.argv.index("--")+1:] + ["100", "96"])[:4]
@@ -45,7 +45,7 @@ def mat(name, col=None, kind="paint"):
         scuff = N.new("ShaderNodeMath"); scuff.operation = "MULTIPLY"; L.new(edge.outputs[0], scuff.inputs[0]); L.new(noise(9, (1, 1, 1), 8), scuff.inputs[1])
         f = ramp(scuff.outputs[0], [(.05, (0, 0, 0, 1)), (.12, (1, 1, 1, 1))]); L.new(mix(f, t2, wood), b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .62; bump(brush, .16)
     elif kind == "snow":
-        b.inputs["Base Color"].default_value = srgb("#f4f1ec"); b.inputs["Roughness"].default_value = .95; b.inputs["Subsurface Weight"].default_value = .25; b.inputs["Subsurface Radius"].default_value = (.12, .1, .1); b.inputs["Sheen Weight"].default_value = .4; bump(noise(26, detail=10, rough=.75), .75, .03)
+        b.inputs["Base Color"].default_value = srgb(col or "#f4f1ec"); b.inputs["Roughness"].default_value = .95; b.inputs["Subsurface Weight"].default_value = .25; b.inputs["Subsurface Radius"].default_value = (.12, .1, .1); b.inputs["Sheen Weight"].default_value = .4; bump(noise(26, detail=10, rough=.75), .75, .03)
     elif kind == "brass":
         b.inputs["Base Color"].default_value = srgb(col or "#d8a648"); b.inputs["Metallic"].default_value = 1; rr = ramp(noise(7, detail=8), [(.3, (.2, .2, .2, 1)), (.75, (.46, .46, .46, 1))]); L.new(rr, b.inputs["Roughness"])
     elif kind == "resin":
@@ -129,46 +129,47 @@ def plate():
     for x, y, s, c in ((800, 866, 1, OX), (862, 872, 1.15, MUST), (1092, 846, 1, NAVY), (1146, 852, .9, OX), (946, 880, .95, SAGE)):
         w, h = 46*s, 32*s; box(x, y-h, w, h, 1.05, 1.4, paint(c)); cut([(x-7, y-h+3), (x+w/2, y-h-26*s), (x+w+7, y-h+3), (x+w+7, y-h-5), (x+w/2, y-h-36*s), (x-7, y-h-5)], 1.2, .5, SNOW, .02); box(x+w*.3, y-h*.72, w*.2, h*.34, 1.0, 1.05, mat("lamp", "#ffcf73", "glow"), 0); box(x+w*.62, y-h*.72, w*.2, h*.34, 1.0, 1.05, mat("lamp", "#ffcf73", "glow"), 0)
     for x, y, h, d in ((792, 985, 185, .75), (1158, 972, 160, .8), (1036, 962, 120, 1.0), (1630, 852, 210, .7), (1578, 858, 140, .95)): lathe_tree(x, y, h, d)
-    box(740, 1000, 490, 120, -.2, 1.2, SNOW, .1)
-    # Cliffs are stacked birch ply, so the layers do the drawing.
-    for x, y, w, ice in ((-20, 940, 780, 0), (1206, 860, 344, 1), (1704, 690, 240, 0)):
-        yy, i = y+22, 0
-        while yy < 1110: h = [26, 17, 34, 21][i % 4]; j = R.uniform(-5, 5); box(x+3+j, yy, w-6, h-1.6, -.42+R.uniform(-.03, .03), .7, WOOD if i % 3 else mat("walnut", "#b98a63", "wood"), .012); yy += h; i += 1
-        if ice: box(x-4, y, w+8, 24, -.5, .72, mat("ice", None, "resin"), .03)
-        else: [drift(a, y, b-a, 30) for a, b in (((-20, 474), (616, 650), (730, 758)) if x < 0 else ((1708, 1716), (1914, 1944)))]
-    for x, y, w in ((300, 652, 230), (800, 670, 210), (1390, 690, 150), (1620, 410, 150), (1400, 460, 180), (1010, 240, 190), (440, 290, 440)):
-        box(x+4, y+18, w-8, 24, -.4, .7, WOOD); drift(x, y, w, 22)
-        for bx in ([x+34, x+w-34] if w < 300 else [x+40, x+w/2, x+w-40]): cut([(bx-7, y+42), (bx+7, y+42), (bx+7, y+84), (bx-7, y+74)], .15, .5, paint(OX)); cyl(bx, y+56, -.12, 4, .06, BRASS)
-    box(50, 658, 420, 34, -.45, .72, mat("ice", None, "resin"), .03)
-    for bx in (72, 448): box(bx-7, 648, 14, 54, -.52, .74, BRASS, .02)
-    # Belt housing, wind organ, thorns, ring post, abacus and the name.
-    box(478, 941, 134, 40, -.62, .7, paint(PLUM)); box(654, 962, 72, 60, -.62, .7, paint(PLUM)); box(1720, 712, 62, 50, -.62, .7, paint(PLUM)); [cyl(498+i*32, 956, -.64, 10, .08, BRASS) for i in range(4)]
-    box(1786, 684, 130, 26, -.6, .7, paint(NAVY)); [cyl(1800+i*20.5, 690, -.62, 6, .06, BRASS) for i in range(6)]
-    for i, h in ((-1, 44), (0, 62), (1, 46)): cyl(1385+i*17, 861-h/2, -.1, 9.5, h/100, paint("#c2332b"), "Z", .6)
-    for bx in (490, 1490): box(bx+34, bx == 490 and 546 or 354, 9, 107, -.04, .05, POST); box(bx-9, bx == 490 and 540 or 348, 54, 9, -.05, .06, POST)
-    wire([(1190, 282), (1190, 468)], .1, 2.4, BRASS)
     for bx in (1268, 1884): box(bx-9, 30, 18, 66, 0, .35, paint(OX)); ball(bx, 24, .17, 11, BRASS)
     wire([(1270, 62), (1882, 62)], .17, 3, BRASS)
-    for st in json.load(open(os.path.join(here, "title.json"))): wire(st, .1, 6.2, paint("#96302b"))
-    box(28, 206, 396, 11, -.1, .3, WOOD); [wire([(x, -40), (x, 208)], .32, 1.2, BRASS) for x in (36, 416)]
     for x, y, s in ((960, 96, 1), (600, 120, .8), (1720, 250, .9)): cut(ring(x-42*s, y, 24*s, 12, math.pi*.5, math.pi*1.55)+ring(x, y-14*s, 33*s, 14, math.pi*1.08, math.pi*1.92)+ring(x+44*s, y+2*s, 22*s, 12, math.pi*1.45, math.pi*2.5), 2.6, .14, paint(IVORY)); wire([(x, -40), (x, y-40*s)], 2.6, 1, BRASS)
     box(-30, 1036, 1980, 60, -1.1, -.7, mat("rail", "#8a5a3c", "wood"), .04)
+def lump(x, y, r, m, a=0, band=None):
+    """A hand-packed snowball: lumps that turn with it, and a wool band when somebody owns it."""
+    o = ball(x, y, 0, r, m); q = o.modifiers.new("l", "DISPLACE"); q.texture = lumps; q.texture_coords = "LOCAL"; q.strength = .085; q.mid_level = .5; kids = [o]
+    for u, v, s in ((-.45, -.5, .16), (.5, .35, .2), (-.35, .55, .13), (.55, -.45, .11)):
+        n = math.sqrt(max(0, 1-u*u-v*v)); p = ball(x+u*r, y+v*r, -n*r/100, r*s, mat("dent", "#8fb0cc", "snow"), .5); kids.append(p)
+    if band: t = torus(x, y, 0, r*.95, r*.15, band); t.rotation_euler = (math.pi/2, 0, 0); kids.append(t)
+    piv = bpy.data.objects.new("p", None); piv.location = at(x, y, 0); sc.collection.objects.link(piv); bpy.context.view_layer.update()
+    for q in kids: q.parent = piv; q.matrix_parent_inverse = piv.matrix_world.inverted()
+    piv.rotation_euler = (0, a, 0)
+lumps = bpy.data.textures.new("lumps", "CLOUDS"); lumps.noise_scale = .11
+# ---- lengths of scenery, cut to fit any room, and the pieces that stand on them
+def ground():
+    drift(10, 30, 1900, 30); box(14, 100, 1892, 24, -.4, .7, WOOD); box(6, 150, 1908, 24, -.5, .72, mat("ice", None, "resin"), .03); box(10, 210, 1900, 34, -.45, .72, mat("ice", None, "resin"), .03)
+    yy, i = 290, 0
+    while yy < 668: h = [26, 17, 34, 21][i % 4]; j = R.uniform(-5, 5); box(13+j, yy, 1894, h-1.6, -.42+R.uniform(-.03, .03), .7, WOOD if i % 3 else mat("walnut", "#b98a63", "wood"), .012); yy += h; i += 1
+    box(10, 720, 900, 38, -.62, .7, paint(PLUM)); [cyl(30+i*32, 736, -.64, 9, .08, BRASS) for i in range(28)]
+    box(940, 720, 130, 26, -.6, .7, paint(NAVY)); [cyl(954+i*20.5, 727, -.62, 6, .06, BRASS) for i in range(6)]
+    cut([(1103, 712), (1117, 712), (1117, 754), (1103, 744)], .15, .5, paint(OX)); cyl(1110, 726, -.12, 4, .06, BRASS); box(1150, 712, 14, 54, -.52, .74, BRASS, .02)
+    # Jack-in-the-box: a painted frame round a dark well. Coil and cushion are played inside it.
+    box(1196, 720, 88, 64, -.3, -.2, mat("dark", "#4a2b38", "paint")); [box(*q, -.62, -.4, paint(MUST), .03) for q in ((1188, 716, 13, 74), (1279, 716, 13, 74), (1188, 777, 104, 13))]
+    for sx, sy in ((1194.5, 784), (1285.5, 784), (1194.5, 726), (1285.5, 726)): cyl(sx, sy, -.72, 3.6, .05, BRASS)
+    for x, a, b in ((1380, OX, IVORY), (1500, "#8a7f86", "#c9bfb8")):
+        for i in range(7): o = cyl(x-42+i*14, 730, -.35, 9.5, .142, mat("cushion", a if i % 2 == 0 else b, "gloss"), "X")
+        box(x-50, 738, 100, 5, -.6, 0, BRASS)
+    cyl(1600, 765, 0, 15, .5, mat("spike", "#d81e26", "gloss"), "Z", 5.4); cyl(1600, 727.5, 0, 5.4, .25, mat("tip", "#fbf4e8", "gloss"), "Z", .3)
+    for x, m in ((1670, paint(OX)), (1720, paint("#5b7f9f"))): cut([(x-17, 742), (x, 726), (x+17, 742), (x+17, 753), (x, 737), (x-17, 753)], 0, .14, m, .02)
+    box(1834, 724, 9, 107, -.04, .05, POST); box(1791, 718, 54, 9, -.05, .06, POST)
+    for st in json.load(open(os.path.join(here, "title.json"))): wire([(x, y+820) for x, y in st], .1, 6.2, paint("#96302b"))
+    box(28, 1026, 396, 11, -.1, .3, WOOD)
+    for i in range(12): lump(500+i*60, 860, 19, SNOW, i/12*2*math.pi)
 # ---- loose parts, all in one sheet -----------------------------------------
 def atlas():
     J = lambda n: (100+(n % 9)*210, 120+(n//9)*150)
-    def spinball(x, y, a, base, band):
-        o = ball(x, y, 0, 19, base); stripe = torus(x, y, 0, 17.6, 2.7, band); dots = []
-        arc = lambda u, v: (x+u, y+v, -math.sqrt(max(0, 19.3**2-u*u-v*v))/100)
-        for k in range(6):
-            e = k*math.pi/3; dots.append(wire([arc(math.cos(e)*r, math.sin(e)*r) for r in (0, 4, 8, 12, 15)], 0, 1.35, band))
-            for f in (-.75, .75): dots.append(wire([arc(math.cos(e)*8+math.cos(e+f)*r, math.sin(e)*8+math.sin(e+f)*r) for r in (0, 2.5, 5)], 0, 1.1, band))
-        piv = bpy.data.objects.new("p", None); piv.location = at(x, y, 0); sc.collection.objects.link(piv); bpy.context.view_layer.update()
-        stripe.rotation_euler = (math.pi/2, 0, 0); stripe.scale = (1, 1, 1)
-        for q in dots: q.parent = piv; q.matrix_parent_inverse = piv.matrix_world.inverted()
-        piv.rotation_euler = (0, a, 0)
-    for i in range(24): spinball(40+i*78, 40, i/24*2*math.pi, mat("hero", "#f7f4ee", "gloss"), mat("band", "#b3322b", "gloss"))
-    for i in range(24): spinball(40+i*78, 100, i/24*2*math.pi, mat("twin", "#2f6ea8", "gloss"), mat("cream", "#f1e6cf", "gloss"))
-    for i, c in enumerate(("#c9584a", "#d9a23c", "#6f9a72", "#8b6aa0", "#d58a5a", "#8fb3cd")): ball(40+i*78, 170, 0, 19, mat("guest", c, "gloss"))
+    for i in range(24): lump(40+i*78, 40, 19, SNOW, i/24*2*math.pi, mat("wool", OX, "snow"))
+    for i in range(24): lump(40+i*78, 100, 19, mat("bluesnow", "#5f9bcc", "snow"), i/24*2*math.pi, mat("cream", "#f1e6cf", "snow"))
+    for i, c in enumerate(("#c9584a", "#d9a23c", "#4f9a63", "#8b6aa0", "#e07f35")): lump(40+i*78, 170, 19, SNOW, .5, mat("guest", c, "snow"))
+    lump(40+5*78, 170, 19, mat("ghost", "#bcd3e4", "snow"), .5)
     for i in range(3): cyl(560+i*60, 170, 0, 20, .22, paint([MUST, OX, SAGE][i]), "X")          # beads
     box(740, 164, 88, 13, -.35, .35, paint(OX)); box(860, 170, 88, 7, -.35, .35, BRASS)          # plate up, down
     for i, m in enumerate((WOOD, BRASS)):                                                         # nests, front lip only
@@ -189,7 +190,7 @@ def atlas():
     for i, m in enumerate((WOOD, BRASS)): x = 740+i*90; cut(gear(x, 290, 30, 9), 0, .16, m, .02, [ring(x, 290, 9)[::-1]]); cyl(x, 290, 0, 12, .24, paint(OX), "Y")
     for i, m in enumerate((WOOD, BRASS)): cut(star(940+i*100, 290, 38), 0, .16, m, .03); ball(940+i*100, 290, -.08, 7, paint(OX))
     torus(1150, 290, 0, 26, 5, BRASS); torus(1150, 257, 0, 6, 2, BRASS)
-    pts = [(1240+math.sin(i/12*2*math.pi)*20, 320-i*.72, -math.cos(i/12*2*math.pi)*.2) for i in range(72)]; wire(pts, 0, 2.6, BRASS)    # coil
+    pts = [(1240+math.sin(i/12*2*math.pi)*20, 320-i*.72, -math.cos(i/12*2*math.pi)*.2) for i in range(72)]; wire(pts, 0, 3.6, BRASS)    # coil
     box(1310, 280, 70, 12, -.38, .38, paint(OX)); box(1410, 280, 70, 12, -.38, .38, WOOD)
     box(1520, 250, 190, 44, -.45, .45, paint(OX)); box(1514, 248, 202, 9, -.5, .5, WOOD); [cyl(1552+i*42, 275, -.46, 11, .05, BRASS) for i in range(4)]; [cyl(1552+i*42, 275, -.49, 8, .03, mat("dial", "#f6efe0", "gloss")) for i in range(4)]
     cyl(1790, 275, 0, 16, .16, BRASS); cyl(1790, 275, -.05, 9, .16, paint(OX))                    # pulley
@@ -205,7 +206,7 @@ def atlas():
             a = i/6*math.pi/2+k*math.pi/2; p = lambda r, t: (cx+math.cos(a+t)*r, cy+math.sin(a+t)*r); cut([p(3, 0), p(42, .05), p(40, .75), p(14, .95)], -.05*(k % 2), .03, paint([OX, IVORY][k % 2]), .008)
         cyl(cx, cy, -.12, 6, .1, BRASS)
     cut([(1130, 424), (1156, 424), (1143, 442)], 0, .12, BRASS, .02)
-plate() if mode == "plate" else atlas()
+{"plate": plate, "atlas": atlas, "ground": ground}[mode]()
 # ---- light and camera ------------------------------------------------------
 def lamp(loc, target, size, power, col):
     d = bpy.data.lights.new("a", "AREA"); d.size = size; d.energy = power; d.color = col; o = bpy.data.objects.new("a", d); o.location = loc; o.rotation_euler = (Vector(target)-Vector(loc)).to_track_quat("-Z", "Y").to_euler(); sc.collection.objects.link(o)
@@ -216,4 +217,4 @@ sc.render.engine = "CYCLES"; pr = bpy.context.preferences.addons["cycles"].prefe
 for d in pr.devices: d.use = d.type == "OPTIX"
 sc.cycles.device = "GPU"; sc.cycles.samples = int(spp); sc.cycles.use_denoising = True; sc.cycles.max_bounces = 7
 sc.render.resolution_x, sc.render.resolution_y = 2560, 1440; sc.render.resolution_percentage = int(pct); sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = .35
-sc.render.film_transparent = mode == "atlas"; sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_mode = "RGBA" if mode == "atlas" else "RGB"; sc.render.filepath = os.path.abspath(out); bpy.ops.render.render(write_still=True)
+sc.render.film_transparent = mode != "plate"; sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_mode = "RGB" if mode == "plate" else "RGBA"; sc.render.filepath = os.path.abspath(out); bpy.ops.render.render(write_still=True)
