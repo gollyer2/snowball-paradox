@@ -1,5 +1,5 @@
 // Linocut. Three blocks: ice blue, vermilion and a Prussian key block. Everything pale is bare paper.
-import { W, H, R, rng, layer, put, fill, path, wobble, rect, ring, gear, starShape, ridge, heightAt, noise, scene, memo, takes, footing, FULL, FOOT, script, cliffs, ledges, roofs, room, ALL, spikes, sized, powder, hillside, launchPad, keyList, type Ctx, type Pt, type Rng, type Style, type View, type Frame } from "./kit.ts";
+import { routes, W, H, R, rng, layer, put, fill, path, wobble, rect, ring, gear, starShape, ridge, heightAt, noise, scene, memo, takes, footing, FULL, FOOT, script, cliffs, ledges, roofs, room, ALL, spikes, sized, powder, hillside, launchPad, racing, runner, dome, bowl, nestShape, ribbon, chevron, keyList, type Pad, type Ball, type Scene, type Ctx, type Pt, type Rng, type Style, type View, type Frame } from "./kit.ts";
 import { letters, measure } from "./lettering.ts";
 const PAPER = "#edf1f0", ICE = "#93bfd4", RED = "#d5412c", INK = "#1a2747";
 const MOON = { x: 1500, y: 176, r: 66 };
@@ -163,9 +163,9 @@ function ground(out: Ctx) {
 }
 // ---- moving blocks -------------------------------------------------------
 const outline = (c: Ctx, p: Pt[], w = 9) => { c.strokeStyle = PAPER; c.lineWidth = w; c.lineJoin = "round"; path(c, p); c.stroke(); };
-function ball(c: Ctx, f: Frame, tint: string | null, n: number, line = INK) {
+function ball(c: Ctx, f: Ball, tint: string | null, n: number, line = INK) {
   c.save(); c.translate(f.x, f.y);
-  if (f.dash) { c.fillStyle = PAPER; const q = rng(4); for (let i = -2; i < 3; i++) cut(c, -14, i * 8, Math.PI, 90 - Math.abs(i) * 18, 5, q); }
+  if (f.rush > 0.05) { c.fillStyle = PAPER; const q = rng(4); for (let i = -2; i < 3; i++) cut(c, -14 * f.go, i * 8, f.go > 0 ? Math.PI : 0, (96 - Math.abs(i) * 19) * f.rush, 5, q); }
   c.fillStyle = PAPER; c.beginPath(); c.arc(0, 0, R + 3.5, 0, 7); c.fill();
   if (tint) { c.fillStyle = tint; c.beginPath(); c.arc(1.5, -1, R - 1, 0, 7); c.fill(); }
   c.save(); c.rotate(f.spin);
@@ -176,19 +176,68 @@ function ball(c: Ctx, f: Frame, tint: string | null, n: number, line = INK) {
   if (n) script(c, String(n), 0, 7.5, 15, 3.6, line, 0.5);
   c.restore();
 }
-function spring(c: Ctx, m: { x: number; y: number; on: boolean; hit: number; direction?: number }, time: number) {
-  const { top, arrows } = launchPad(m, time), { x, y, on } = m, pit = rect(x - 45, y + 2, 90, 52);
-  // A window cut to bare paper, so the inked coil and the lid stand clear of the rock.
-  outline(c, pit, 10); fill(c, pit, PAPER); c.strokeStyle = INK; c.lineWidth = 4; path(c, pit); c.stroke();
-  c.save(); c.lineJoin = "bevel"; c.lineWidth = 5.5; c.strokeStyle = INK; path(c, Array.from({ length: 6 }, (_, i) => [x + (i % 2 ? 25 : -25), y + 48 - (i / 5) * (y + 38 - top)] as Pt), false); c.stroke(); c.restore();
-  const lid = wobble(rect(x - 48, top - 2, 96, 15), 0.8, 24, rng(3)); outline(c, lid, 11); fill(c, lid, on ? RED : ICE); c.strokeStyle = INK; c.lineWidth = 4; path(c, lid); c.stroke();
-  c.fillStyle = on ? PAPER : INK; for (let i = -2; i < 3; i++) c.fillRect(x + i * 18 - 2.5, top + 2, 5, 8);
-  for (const { p, a } of arrows) { if (a < 0.25) continue; outline(c, p, 8); fill(c, p, on ? RED : INK); }
+/** Flat colour inside a key line, with a margin of bare paper so it stands clear of whatever is behind. */
+function block(c: Ctx, p: Pt[], color: string, line = 4.5, halo = 9) { outline(c, p, line + halo); fill(c, p, color); c.strokeStyle = INK; c.lineWidth = line; c.lineJoin = "round"; path(c, p); c.stroke(); }
+/** Where a ball belongs, chipped out as a broken circle that turns slowly. */
+function wanted(c: Ctx, x: number, y: number, color: string, time: number, call: number) {
+  const hot = call < 84 && Math.floor(call / 14) % 2 === 0, r = 22 + (hot ? 3 : 0); c.fillStyle = hot ? RED : color;
+  for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + time * 0.35; cut(c, x + Math.cos(a) * r, y + Math.sin(a) * r, a + Math.PI / 2, 9.5, hot ? 6 : 4.6, rng(i + 3), 0.42); }
+}
+/** Pressure plate: a round-shouldered button standing on an inked block. A ball pushes it flat. */
+function plate(c: Ctx, p: Scene["plates"][number], time: number) {
+  const { x, y, on } = p, col = on ? RED : p.lane === 2 ? ICE : PAPER, h = on ? 8 : 19, q = rng(7);
+  if (!on) wanted(c, x, y - 43, p.lane === 2 ? ICE : PAPER, time, p.call);
+  const foot = wobble([[x - 47, y - 5], [x + 47, y - 5], [x + 52, y + 12], [x - 52, y + 12]], 0.6, 20, rng(3)), cap = wobble(dome(x, y - 3, 35, h, 11), 0.5, 13, rng(2));
+  outline(c, foot, 11); block(c, cap, col); fill(c, foot, INK);
+  c.fillStyle = on ? PAPER : INK; for (const [i, l] of (on ? [[-22, 14]] : [[17, 8], [23.5, 7], [29, 5]]) as Pt[]) on ? cut(c, x + i, y - 7, 0, l, 3, q) : cut(c, x + i, y - 5 - l, 1.45, l, 3.2, q, 0.2);
+  c.fillStyle = on ? RED : p.lane === 2 ? ICE : PAPER; for (let i = 0; i < 7; i++) cut(c, x - 40 + i * 12.6, y + 1.5, 0.9, 9, 4, q);
+  if (on) { c.fillStyle = PAPER; for (const d of [-1, 1]) for (let i = 0; i < 3; i++) { const a = [-0.18, -0.62, -1.02][i]; cut(c, x + d * (43 + i * -2), y - 12 - i * 5, d > 0 ? a : Math.PI - a, 13, 4.4, q); } }
+}
+/** The button inside a nest goes behind the ball, the woven cradle in front of it. */
+function nestBack(c: Ctx, n: Scene["nests"][number], time: number) {
+  const pale = n.lane === 2 ? ICE : PAPER; if (!n.on) wanted(c, n.x, n.y - 36, pale, time, 999);
+  block(c, wobble(dome(n.x, n.y + 2, 27, n.on ? 7 : 14, 9), 0.4, 12, rng(2)), n.on ? RED : pale);
+}
+function nestFront(c: Ctx, n: Scene["nests"][number]) {
+  const { x, y, on } = n, body = wobble(nestShape(x, y), 0.6, 12, rng(9)), q = rng(31), col = on ? RED : INK;
+  // Loose straw at both ends, then the bowl, then long pushes of the gouge that follow its curve and cross a little.
+  const straw: [number, number, number, number][] = [[-51, -21, -2.5, 13], [-53, -15, -3.02, 10], [-33, -10, -2.3, 13], [51, -21, -0.62, 12], [53, -15, -0.1, 10], [35, -11, -0.9, 12]];
+  c.lineCap = "round"; c.strokeStyle = PAPER; c.lineWidth = 9.5; for (const [a, b, t, l] of straw) { path(c, [[x + a, y + b], [x + a + Math.cos(t) * l, y + b + Math.sin(t) * l]], false); c.stroke(); } c.lineCap = "butt";
+  outline(c, body, 12); c.fillStyle = col; for (const [a, b, t, l] of straw) cut(c, x + a + Math.cos(t) * l, y + b + Math.sin(t) * l, t + Math.PI, l + 9, 5, q); fill(c, body, col);
+  c.save(); path(c, body); c.clip(); c.fillStyle = on || n.lane !== 2 ? PAPER : ICE;
+  for (const [row, t] of [0.17, 0.5, 0.81].entries()) for (let i = 0, u = 0.03 + (row % 2) * 0.09; u < 0.95; i++) {
+    const len = q.in(0.17, 0.27), p = bowl(x, y, t + (i % 2 ? 0.035 : -0.035), 9, u, Math.min(0.985, u + len)), L: Pt[] = [], Q: Pt[] = [];
+    p.forEach(([a, b], j) => { const k = j / 8, w = 2.1 * Math.min(1, k * 3 + 0.06) * (1 - 0.35 * k), lean = (k - 0.5) * (i % 2 ? 5.6 : -5.6); L.push([a, b + lean - w]); Q.unshift([a, b + lean + w]); }); fill(c, [...L, ...Q]); u += len + 0.028;
+  }
+  c.restore();
+}
+/** Speed strip: one long arrow set into the snow, with chevrons racing through it and wind above. */
+function strip(c: Ctx, b: { x: number; y: number; w: number }, time: number) {
+  const p = ribbon(b, 25); outline(c, p, 13); fill(c, p, RED); c.strokeStyle = INK; c.lineWidth = 4.5; c.lineJoin = "round"; path(c, p); c.stroke();
+  c.save(); path(c, ribbon(b, 25, 3)); c.clip(); c.fillStyle = PAPER; for (const m of racing(b, time, 27)) if (m.a > 0.1) fill(c, runner(m, b.y + 12.5)); c.restore();
+  c.fillStyle = PAPER; for (const [i, m] of racing(b, time, 44, 330).entries()) if (m.a > 0.4) cut(c, m.x - 20, b.y - 9 - ((i * 17) % 27), 0, 36 * m.a, 3.4, rng(i + 2));
+}
+function spring(c: Ctx, m: Pad, time: number) {
+  const { top, jolt, arrows } = launchPad(m, time), { x, y, on } = m, pit = wobble(rect(x - 45, y + 5, 90, 45), 0.6, 24, rng(4));
+  block(c, pit, on ? PAPER : INK, 4.5, 9);
+  if (on) {
+    // Fat turns of wire: the near side red with a key line, the far side a plain dark stroke behind.
+    const n = 4, foot = y + 46, step = (foot - top - 13) / n; c.lineCap = "round";
+    for (const near of [false, true]) for (let i = 0; i < n; i++) { const yy = foot - i * step - 2, a: Pt[] = near ? [[x - 27, yy], [x + 27, yy - step * 0.55]] : [[x + 27, yy - step * 0.55], [x - 27, yy - step]]; for (const [w, col] of (near ? [[11, INK], [5.5, RED]] : [[4.5, INK]]) as [number, string][]) { c.strokeStyle = col; c.lineWidth = w; path(c, a, false); c.stroke(); } }
+    c.lineCap = "butt";
+  } else { c.fillStyle = ICE; const q = rng(6); for (const s of [-1, 1]) for (let i = 0; i < 2; i++) cut(c, x, y + 19 + i * 13, s > 0 ? 0.62 : Math.PI - 0.62, 25, 7, q); c.fillStyle = PAPER; for (const s of [-1, 1]) { c.beginPath(); c.arc(x + s * 36, y + 40, 2.6, 0, 7); c.fill(); } }
+  const lid = wobble(rect(x - 50, top - 3 + jolt, 100, 14), 0.7, 24, rng(3)); block(c, lid, on ? RED : ICE); c.fillStyle = on ? PAPER : INK; cut(c, x - 43, top + 1.5 + jolt, 0, 52, 3.6, rng(2)); cut(c, x + 18, top + 1.5 + jolt, 0, 14, 3, rng(5));
+  for (const { p, a } of arrows) if (a > 0.3) { outline(c, p, 9); fill(c, p, RED); }
+}
+/** Paper lanterns on a string run from a plate to what it switches on. */
+function lanterns(c: Ctx, g: Scene["garlands"][number]) {
+  for (const [w, col] of [[6, INK], [2.6, PAPER]] as const) { c.strokeStyle = col; c.lineWidth = w; c.lineJoin = "round"; path(c, g.wire, false); c.stroke(); }
+  for (const b of g.bulbs) { const on = g.lit(b.u), p: Pt[] = [[b.x - 3, b.y], [b.x + 3, b.y], [b.x + 7, b.y + 7], [b.x + 4, b.y + 14], [b.x - 4, b.y + 14], [b.x - 7, b.y + 7]]; outline(c, p, on > 0.45 ? 8 : 4.5); fill(c, p, on > 0.45 ? RED : INK); }
 }
 function draw(c: Ctx, v: View) {
   const s = scene(v), q = rng(Math.floor(v.time * 8)), still = rng(8);
   memo(c, "lino", 0, FULL, (c) => put(c, (plates[String(room.z === 1)] ??= build(room.z === 1))));
-  for (const b of hillside(v.time, (x) => 812 + Math.sin(x * 0.005) * 14)) { c.save(); c.globalAlpha = 0.42; sized(c, b, () => ball(c, b, "#a9cbdc", 0)); c.restore(); }
+  for (const b of hillside(v.time, (x) => 776 + Math.sin(x * 0.005) * 10, s.hero)) { c.save(); c.globalAlpha = 0.5 * b.dim; sized(c, b, () => ball(c, b, "#a9cbdc", 0)); c.restore(); }
   // The moon is the clock. Every second presses one red cut beside it.
   for (let i = 0; i < 10; i++) {
     const a = -Math.PI / 2 + ((i + 0.5) / 10) * Math.PI * 2, done = v.tick / 60 >= i + 1, now = Math.floor(v.tick / 60) === i;
@@ -198,7 +247,7 @@ function draw(c: Ctx, v: View) {
   script(c, (Math.max(0, 600 - v.tick) / 60).toFixed(1), MOON.x, MOON.y + 18, 36, 7.5, INK, 0.5);
   c.save(); c.scale(room.z, room.z); memo(c, "lino-ground", 0, ALL, ground);
   // Paths the echoes will take, as chips along the way.
-  memo(c, "lino-routes", takes(v), ALL, (c) => {
+  memo(c, "lino-routes", takes(v), routes(v), (c) => {
     const still = rng(8);
   v.loop.tracks.forEach((t, i) => {
     c.fillStyle = i % 2 ? RED : PAPER;
@@ -214,9 +263,8 @@ function draw(c: Ctx, v: View) {
     const vent = rect(w.x - 62, w.y - 12, 124, 14); outline(c, vent, 6); fill(c, wobble(vent, 1, 20, still), INK);
     c.fillStyle = w.on ? RED : PAPER; for (let i = 0; i < 6; i++) c.fillRect(w.x - 52 + i * 19, w.y - 8, 10, 5);
   }
-  // Belt.
-  for (const b of s.belts) { c.fillStyle = PAPER; c.fillRect(b.x, b.y - 2, b.w, 34); fill(c, wobble(rect(b.x + 2, b.y + 1, b.w - 4, 27), 1.5, 22, still), INK);
-  c.fillStyle = PAPER; for (let i = 0; i < b.w / 22; i++) { const x = b.x + 4 + ((i * 24 + v.time * 82) % (b.w - 16)), y = b.y + 6; path(c, [[x, y], [x + 8, y + 8], [x, y + 17], [x + 5, y + 17], [x + 13, y + 8], [x + 5, y]]); c.fill(); } }
+  for (const g of s.garlands) lanterns(c, g);
+  for (const b of s.belts) strip(c, b, v.time);
   for (const m of s.springs) spring(c, m, v.time);
   // Tram on its cable, and the lift on its chain.
   for (const tm of s.trams) { const { mid, cy } = tm; for (const [w, col] of [[7, PAPER], [3, INK]] as const) { c.strokeStyle = col; c.lineWidth = w; path(c, tm.cable, false); c.stroke(); }
@@ -243,12 +291,8 @@ function draw(c: Ctx, v: View) {
     c.fillStyle = PAPER; c.beginPath(); c.arc(d.x, top + 32, 15, 0, 7); c.fill(); c.strokeStyle = INK; c.lineWidth = 3; c.stroke();
     path(c, [[d.x, top + 22], [d.x, top + 32], [d.x + 7, top + 36]], false); c.stroke();
   }
-  // Plate and nests.
-  for (const pl of s.plates) { const pad = wobble(rect(pl.x - 43, pl.y - (pl.on ? 5 : 12), 86, pl.on ? 7 : 14), 0.8, 16, rng(1)); outline(c, pad, 5); fill(c, pad, pl.on ? RED : INK); }
-  for (const n of s.nests) { const col = INK;
-    c.fillStyle = PAPER; c.beginPath(); c.ellipse(n.x, n.y - 2, 53, 15, 0, 0, Math.PI); c.fill();
-    const z = rng(n.x); c.fillStyle = n.on ? RED : col; for (let i = 0; i < 15; i++) { const u = (i % 5) / 4 - 0.5, row = Math.floor(i / 5); cut(c, n.x + u * (84 - row * 20) - 13, n.y - 4 + row * 6 - Math.abs(u) * 14, u * -0.8 + z.near(0, 0.24), 28, 4.6, z); }
-  }
+  for (const p of s.plates) plate(c, p, v.time);
+  for (const n of s.nests) nestBack(c, n, v.time);
   // Star: needs a ball above and one below.
   for (const t of s.stars) { c.strokeStyle = PAPER; c.lineWidth = 3.5; c.setLineDash([3, 11]); path(c, [[t.x, t.y - 78], [t.x, t.y + 80]], false); c.stroke(); c.setLineDash([]);
   const st = starShape(t.x, t.y - 2, t.on ? 36 : 27, 6, 0.4, 0.26); outline(c, st, 10); fill(c, st, t.on ? RED : INK); if (!t.on) { c.fillStyle = PAPER; c.beginPath(); c.arc(t.x, t.y - 2, 6, 0, 7); c.fill(); } }
@@ -274,6 +318,7 @@ function draw(c: Ctx, v: View) {
   c.fillStyle = PAPER; for (const [x, y, z] of powder(v)) { c.beginPath(); c.arc(x, y, z * 1.15, 0, 7); c.fill(); }
   s.blues.forEach((f) => ball(c, f, "#c4dbe4", 0)); s.echoes.forEach((f, i) => sized(c, f, () => ball(c, f, i % 2 ? "#f0c3b8" : "#cfe1e9", i + 1)));
   if (s.twin) ball(c, s.twin, ICE, 0); sized(c, s.hero, () => ball(c, s.hero, null, 0));
+  for (const n of s.nests) nestFront(c, n);
   c.fillStyle = PAPER; const you = s.hero.y - 56 + Math.sin(v.time * 4) * 3; path(c, [[s.hero.x - 13, you - 3], [s.hero.x + 13, you - 3], [s.hero.x, you + 15]]); c.fill(); c.fillStyle = RED; path(c, [[s.hero.x - 8, you], [s.hero.x + 8, you], [s.hero.x, you + 10]]); c.fill();
   c.restore();
   // Falling snow, cut fresh a few times a second.
