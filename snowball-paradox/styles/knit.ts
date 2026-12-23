@@ -1,17 +1,17 @@
 // Knitwear. The valley is a jumper: a stitch chart worked in wool. Whatever moves is sewn on top.
-import { W, H, R, rng, layer, put, fill, path, rect, ring, gear, starShape, scene, memo, takes, footing, FULL, FOOT, script, cliffs, ledges, roof, keyList, SCALE, type Ctx, type Pt, type Rng, type Style, type View, type Frame } from "./kit.ts";
+import { W, H, R, rng, layer, put, fill, path, rect, ring, gear, starShape, scene, memo, takes, footing, FULL, FOOT, script, cliffs, ledges, roofs, room, ALL, spikes, sized, powder, hillside, launchPad, keyList, SCALE, type Ball, type Ctx, type Pt, type Rng, type Style, type View, type Frame } from "./kit.ts";
 import { letters, measure } from "./lettering.ts";
 const WOOL = { ground: [31, 82, 76], white: [240, 238, 230], mustard: [222, 164, 48], berry: [172, 42, 58], sky: [142, 190, 204], deep: [19, 55, 52], moss: [70, 128, 104], rose: [226, 150, 146] };
 const rgb = (c: number[], k = 1, a = 1) => `rgba(${c.map((n) => Math.min(255, Math.round(n * k))).join()},${a})`;
 const FELT = "#5b2f35", CREAM = "#f0eee6", BERRY = "#ac2a3a", MUST = "#dea430", SKY = "#8ebecc", OAK = "#c08a52";
 const COLS = 200, ROWS = 135, CW = W / COLS, CH = H / ROWS;
-let base: Ctx, pom: Record<string, HTMLCanvasElement> = {}, feltTex: HTMLCanvasElement;
+const cloth: Record<string, Ctx> = {}; let pom: Record<string, HTMLCanvasElement> = {}, feltTex: HTMLCanvasElement;
 const FONT: Record<string, string> = {
   S: "01110100011000001110000011000101110", N: "10001110011010110011100011000110001", O: "01110100011000110001100011000101110", W: "10001100011000110101101011101110001",
   B: "11110100011000111110100011000111110", A: "01110100011000111111100011000110001", L: "10000100001000010000100001000011111", P: "11110100011000111110100001000010000",
   R: "11110100011000111110101001001010001", D: "11110100011000110001100011000111110", X: "10001100010101000100010101000110001",
 };
-function chart() {
+function chart(named: boolean) {
   const g: number[][][] = Array.from({ length: ROWS }, () => Array(COLS).fill(WOOL.ground));
   const set = (x: number, y: number, c: number[]) => { if (x >= 0 && y >= 0 && x < COLS && y < ROWS) g[y][x] = c; };
   // Lice: the single white stitches of a Setesdal jumper, standing in for snowfall.
@@ -45,6 +45,7 @@ function chart() {
     else set(x, y, y < 123 ? WOOL.mustard : WOOL.ground);
   }
   const word = (s: string, cx: number, cy: number, c: number[]) => { [...s].forEach((l, i) => { for (let k = 0; k < 35; k++) if (FONT[l][k] === "1") { const x = cx + i * 6 + (k % 5), y = cy + Math.floor(k / 5); set(x, y, c); } }); };
+  if (!named) return g;
   for (let y = 2; y < 23; y++) for (let x = 2; x < 54; x++) set(x, y, y === 2 || y === 22 || x === 2 || x === 53 ? (x + y) % 2 ? WOOL.white : WOOL.berry : WOOL.berry);
   word("SNOWBALL", 4, 4, WOOL.white); word("PARADOX", 7, 13, WOOL.white);
   return g;
@@ -105,8 +106,12 @@ function pompom(color: number[], seed: number, dark = 0.62) {
     const t = 1 - i / 1500, a = r.in(0, 6.283), d = 39 * Math.sqrt(t) * r.in(0.9, 1.02), l = r.in(4, 8); const light = dark + (1 - t) * 0.3 + r.in(0, 0.22);
     const x = Math.cos(a) * d, y = Math.sin(a) * d; c.strokeStyle = rgb(color, light); c.lineWidth = r.in(1.3, 2.4); c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a + r.near(0, 0.8)) * l, y + Math.sin(a + r.near(0, 0.8)) * l); c.stroke();
   }
+  // Packed snow: a brighter crown, blue hollows and a few glints, all turning with the ball.
+  for (const [a, d, s] of [[0.5, 17, 11], [2.7, 21, 9], [4.4, 13, 10], [5.6, 25, 7]]) { c.save(); c.translate(Math.cos(a) * d, Math.sin(a) * d); c.rotate(a + 1.2); c.strokeStyle = rgb([92, 134, 170], 1, 0.62); c.lineWidth = 4.6; c.beginPath(); c.arc(0, 0, s, 0.2, 2.6); c.stroke(); c.strokeStyle = "rgba(255,255,255,.9)"; c.lineWidth = 2.6; c.beginPath(); c.arc(0, 2.8, s, 0.3, 2.5); c.stroke(); c.restore(); }
   return el;
 }
+const tint = (c: number[], a = 0.5) => c.map((n) => n * (1 - a) + 250 * a);
+const THREADS = ["#c9566a", "#d8952f", "#4f9a6c", "#7f62b8", "#d9683a"];
 function fleece(c: Ctx, x: number, y: number, w: number, r: Rng, drop: number) {
   c.save(); shadow(c, true, 6, 5); const p: Pt[] = []; for (let i = 0; i <= w / 14; i++) p.push([x + (i / (w / 14)) * w, y + 1]); for (let i = Math.ceil(w / 17); i >= 0; i--) p.push([x + (i / Math.ceil(w / 17)) * w, y + drop + r.near(0, 7)]); fill(c, p, "#dcd9d0"); shadow(c, false);
   c.lineCap = "round"; for (let i = 0; i < w * 1.7; i++) { const q = r(), a = r.in(0, 6.3), xx = x + r.in(-3, w + 3), yy = y + 3 + q * drop * 1.05, k = r.in(0.84, 1.06) - q * 0.06; c.strokeStyle = rgb([240, 238, 231], k, 0.92); c.lineWidth = r.in(1.4, 2.8); c.beginPath(); c.arc(xx, yy, r.in(2.2, 5), a, a + r.in(1.5, 4)); c.stroke(); }
@@ -119,19 +124,22 @@ function stitchText(c: Ctx, s: string, x: number, y: number, size: number, w: nu
 async function load() {
   const r = rng(12); feltTex = document.createElement("canvas"); feltTex.width = feltTex.height = 512; const t = feltTex.getContext("2d")!;
   for (let i = 0; i < 16000; i++) { const x = r.in(0, 512), y = r.in(0, 512), a = r.in(0, 6.3), l = r.in(3, 9); t.strokeStyle = r() < 0.5 ? "rgba(255,255,255,.16)" : "rgba(0,0,0,.2)"; t.lineWidth = r.in(0.5, 1.2); t.beginPath(); t.moveTo(x, y); t.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); t.stroke(); }
-  pom = { hero: pompom([250, 249, 245], 1, 0.7), blue: pompom([64, 128, 178], 2), g0: pompom([222, 150, 158], 3), g1: pompom([226, 178, 92], 4), g2: pompom([150, 196, 160], 5), g3: pompom([176, 158, 206], 6), g4: pompom([230, 146, 108], 7), pale: pompom([150, 186, 206], 8) };
-  base = knitUp(chart()); const c = base;
-  for (const f of cliffs) { felt(c, [[f.x, f.y], [f.x + f.w, f.y], [f.x + f.w, H + 30], [f.x, H + 30]], FELT, "#e3b7a8");
+  pom = { pure: pompom([246, 249, 252], 9, 0.72), hero: pompom([252, 252, 252], 1, 0.76), blue: pompom([64, 128, 178], 2), g0: pompom(tint([222, 150, 158]), 3, 0.72), g1: pompom(tint([226, 178, 92]), 4, 0.72), g2: pompom(tint([150, 196, 160]), 5, 0.72), g3: pompom(tint([176, 158, 206]), 6, 0.72), g4: pompom(tint([230, 146, 108]), 7, 0.72), pale: pompom([150, 186, 206], 8) };
+}
+const backdrop = () => { const named = room.z === 1; return (cloth[String(named)] ??= knitUp(chart(named))); };
+function ground(c: Ctx) {
+  const r = rng(12);
+  for (const f of cliffs) { felt(c, [[f.x, f.y], [f.x + f.w, f.y], [f.x + f.w, room.h + 30], [f.x, room.h + 30]], FELT, "#e3b7a8");
     // Little running stitches quilt the cloth.
     c.save(); path(c, rect(f.x + 14, f.y + 44, f.w - 28, 160)); c.clip(); c.strokeStyle = "rgba(240,205,190,.42)"; c.lineWidth = 2; c.lineCap = "round"; c.setLineDash([8, 9]); for (let x = f.x - 200; x < f.x + f.w; x += 58) { path(c, [[x, f.y + 30], [x + 230, f.y + 260]], false); c.stroke(); path(c, [[x + 230, f.y + 30], [x, f.y + 260]], false); c.stroke(); } c.restore();
-    if (f.y !== 860) fleece(c, f.x - 4, f.y, f.w + 8, r, 25); }
+    if (!f.ice) fleece(c, f.x - 4, f.y, f.w + 8, r, 25); }
   const ribbon = (x: number, y: number, w: number, h: number) => { c.save(); shadow(c, true, 6, 5); const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, "#dff1f5"); g.addColorStop(0.35, "#8cc3d6"); g.addColorStop(0.6, "#a9d6e3"); g.addColorStop(1, "#6fa9c0"); c.fillStyle = g; c.fillRect(x, y, w, h); shadow(c, false); c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 1; for (let i = 0; i < w; i += 3) { c.globalAlpha = r.in(0.1, 0.7); c.beginPath(); c.moveTo(x + i, y); c.lineTo(x + i, y + h); c.stroke(); } c.restore(); c.strokeStyle = "#fff"; c.lineWidth = 2; c.setLineDash([6, 6]); path(c, [[x + 4, y + 5], [x + w - 4, y + 5]], false); c.stroke(); path(c, [[x + 4, y + h - 5], [x + w - 4, y + h - 5]], false); c.stroke(); c.setLineDash([]); };
-  ribbon(1202, 860, 352, 30);
-  for (const f of ledges) { felt(c, soft(f.x, f.y, f.w, 50, 24), FELT, "#e3b7a8"); fleece(c, f.x - 4, f.y, f.w + 8, r, 20); }
-  ribbon(roof.x, roof.y - 34, roof.w, 34);
-  for (let x = roof.x + 24; x < roof.x + roof.w; x += 46) button(c, x, roof.y - 17, 6, "#fff", "#6fa9c0", 0.3, 2);
+  for (const f of cliffs) if (f.ice) ribbon(f.x - 4, f.y, f.w + 8, 30);
+  for (const f of ledges) { felt(c, soft(f.x, f.y, f.w, 50, 24), FELT, "#e3b7a8"); if (f.ice) ribbon(f.x - 4, f.y, f.w + 8, 26); else fleece(c, f.x - 4, f.y, f.w + 8, r, 20); }
+  for (const roof of roofs) ribbon(roof.x, roof.y - 34, roof.w, 34);
+  for (const roof of roofs) for (let x = roof.x + 24; x < roof.x + roof.w; x += 46) button(c, x, roof.y - 17, 6, "#fff", "#6fa9c0", 0.3, 2);
   // Felt firs with a running stitch down the middle.
-  for (const [x, y, h] of [[815, 962, 150], [1120, 968, 175], [1052, 985, 120], [1630, 842, 170]]) { for (let i = 0; i < 3; i++) { const yy = y - h * 0.28 * i, w = h * (0.34 - i * 0.075); felt(c, [[x, yy - h * 0.46], [x + w, yy], [x - w, yy]], ["#2f6a50", "#37785a", "#408766"][i], "#d8e6cf", 4); } button(c, x, y - h * 1.03, 8, MUST, CREAM, 0, 2); }
+  if (room.z === 1) for (const [x, y, h] of [[815, 962, 150], [1120, 968, 175], [1052, 985, 120], [1630, 842, 170]]) { for (let i = 0; i < 3; i++) { const yy = y - h * 0.28 * i, w = h * (0.34 - i * 0.075); felt(c, [[x, yy - h * 0.46], [x + w, yy], [x - w, yy]], ["#2f6a50", "#37785a", "#408766"][i], "#d8e6cf", 4); } button(c, x, y - h * 1.03, 8, MUST, CREAM, 0, 2); }
 }
 function ball(c: Ctx, f: Frame, k: string, n: number) {
   const z = R * 2.62;
@@ -139,15 +147,16 @@ function ball(c: Ctx, f: Frame, k: string, n: number) {
   c.save(); c.translate(f.x, f.y); c.fillStyle = "rgba(4,24,24,.4)"; c.beginPath(); c.ellipse(4, 7, R + 2, R + 1, 0, 0, 7); c.fill(); c.save(); c.rotate(f.spin); c.drawImage(pom[k], -z / 2, -z / 2, z, z); c.restore();
   const g = c.createRadialGradient(-7, -9, 2, 0, 0, R + 4); g.addColorStop(0, "rgba(255,255,255,.35)"); g.addColorStop(0.5, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(30,20,40,.32)"); c.fillStyle = g; c.beginPath(); c.arc(0, 0, R + 3, 0, 7); c.fill();
   // A knitted scarf stays level while the pompom rolls behind it. The tails lift with speed.
-  if (k === "hero") { c.restore(); const up = f.ground >= 0 ? 0 : Math.max(-10, Math.min(12, f.vy * 0.02)); for (const [dx, dy] of [[-15, 24], [-4, 27]]) yarn(c, [[f.x - 12, f.y + 8], [f.x - 17 + dx * 0.4, f.y + 15 - up * 0.5], [f.x - 14 + dx, f.y + dy - up * 1.6]], BERRY, 7); yarn(c, [[f.x - 19, f.y + 3], [f.x - 10, f.y + 8], [f.x + 1, f.y + 10], [f.x + 12, f.y + 8], [f.x + 20, f.y + 2]], BERRY, 8); c.save(); c.translate(f.x, f.y); }
-  if (n) { c.fillStyle = CREAM; c.beginPath(); c.arc(0, 0, 11, 0, 7); c.fill(); stitchText(c, String(n), 0, 6, 12, 2.8, "#7a2230", 0.5); } c.restore();
+  if (k === "hero" || n) { const BERRY = n ? THREADS[(n - 1) % 5] : "#c4202f"; c.restore(); const up = f.ground >= 0 ? 0 : Math.max(-10, Math.min(12, f.vy * 0.02)); for (const [dx, dy] of [[-15, 24], [-4, 27]]) yarn(c, [[f.x - 12, f.y + 8], [f.x - 17 + dx * 0.4, f.y + 15 - up * 0.5], [f.x - 14 + dx, f.y + dy - up * 1.6]], BERRY, 7); yarn(c, [[f.x - 19, f.y + 3], [f.x - 10, f.y + 8], [f.x + 1, f.y + 10], [f.x + 12, f.y + 8], [f.x + 20, f.y + 2]], BERRY, 8); c.save(); c.translate(f.x, f.y); }
+  if (n) { c.fillStyle = CREAM; c.beginPath(); c.arc(0, -4, 10, 0, 7); c.fill(); stitchText(c, String(n), 0, 2, 12, 2.8, "#4a1f27", 0.5); } c.restore();
 }
 function spring(c: Ctx, x: number, y: number, on: boolean, hit: number) {
   const h = on ? 30 + 24 * Math.exp(-hit / 6) * Math.cos(hit * 0.7) : 14, p: Pt[] = []; for (let i = 0; i <= 60; i++) p.push([x + Math.sin((i / 60) * Math.PI * 9) * 21, y + 44 - (i / 60) * h]);
   yarn(c, p, on ? MUST : "#9a8f86", 6); felt(c, soft(x - 34, y + 32 - h, 68, 13, 6), on ? BERRY : "#6d5a57", CREAM, 3);
 }
 function draw(c: Ctx, v: View) {
-  const s = scene(v); memo(c, "knit", 0, FULL, (c) => put(c, base));
+  const s = scene(v); memo(c, "knit", 0, FULL, (c) => put(c, backdrop()));
+  for (const b of hillside(v.time, (x) => 772 + Math.sin(x * 0.004) * 6)) { c.save(); c.globalAlpha = 0.6; sized(c, b, () => ball(c, b, "pure", 0)); c.restore(); }
   // Ten buttons down the placket. One comes undone each second.
   const sec = Math.floor(v.tick / 60);
   memo(c, "knit-buttons", sec, [1240, 10, 670, 110], (c) => {
@@ -155,35 +164,43 @@ function draw(c: Ctx, v: View) {
   });
   if (sec < 10) button(c, 1296 + sec * 47, 65, 17, MUST, BERRY, (v.tick % 60) * 0.1);
   stitchText(c, (Math.max(0, 600 - v.tick) / 60).toFixed(1), 1866, 77, 25, 4.4, CREAM, 1);
+  c.save(); c.scale(room.z, room.z); memo(c, "knit-ground", 0, ALL, ground);
   // Basting thread marks where each echo will go.
-  memo(c, "knit-routes", takes(v), FULL, (c) => {
+  memo(c, "knit-routes", takes(v), ALL, (c) => {
   const thread = ["#de969e", "#e2b25c", "#a9d0ae", "#c0aee0", "#ee9f78"]; c.lineCap = "round"; c.lineWidth = 2.6; c.setLineDash([8, 10]); v.loop.tracks.forEach((t, i) => { c.strokeStyle = thread[i % 5]; c.beginPath(); for (let j = 0; j < 601; j += 4) { const a = t[j]; if (j) c.lineTo(a.x, a.y); else c.moveTo(a.x, a.y); } c.stroke(); }); c.setLineDash([]);
   });
-  if (s.wind.on) for (let i = 0; i < 5; i++) { const p: Pt[] = []; for (let j = 0; j < 22; j++) p.push([1800 + i * 26 + Math.sin(j * 0.55 + v.time * 5 + i) * 9, 684 - ((j * 13 + v.time * 160 + i * 70) % 300)]); const cutAt = p.findIndex((q, j) => j && q[1] > p[j - 1][1]); yarn(c, cutAt > 1 ? p.slice(0, cutAt) : p, CREAM, 3.6); }
-  felt(c, soft(1786, 677, 126, 14, 6), s.wind.on ? SKY : "#6d5a57", CREAM, 3);
+  for (const w of s.winds) { if (w.on) for (let i = 0; i < 5; i++) { const p: Pt[] = [], tall = w.y - w.top; for (let j = 0; j < 22; j++) p.push([w.x - 53 + i * 26 + Math.sin(j * 0.55 + v.time * 5 + i) * 9, w.y - 6 - ((j * 13 + v.time * 160 + i * 70) % tall)]); const cutAt = p.findIndex((q, j) => j && q[1] > p[j - 1][1]); yarn(c, cutAt > 1 ? p.slice(0, cutAt) : p, CREAM, 3.6); }
+  felt(c, soft(w.x - 67, w.y - 13, 134, 14, 6), w.on ? SKY : "#6d5a57", CREAM, 3); }
   // The belt is a zip, always closing to the right.
-  c.fillStyle = "#e9dfcf"; c.fillRect(480, 936, 130, 36); for (let i = 0; i < 13; i++) { const x = 482 + ((i * 10 + v.time * 82) % 124); c.fillStyle = "#b98d3a"; c.fillRect(x, 942, 5, 12); c.fillStyle = "#e6c06a"; c.fillRect(x + 4, 951, 5, 12); } c.strokeStyle = BERRY; c.lineWidth = 2; c.setLineDash([6, 5]); path(c, [[483, 938], [607, 938]], false); c.stroke(); path(c, [[483, 968], [607, 968]], false); c.stroke(); c.setLineDash([]);
-  spring(c, 690, 940, s.spring.on, s.spring.hit); spring(c, 1752, 690, s.kicker.on, s.kicker.hit);
-  const t = s.tram, mid = t.x + 95, cy = 800 - ((mid - 760) * 148) / 450; yarn(c, [[740, 807], [1000, 726], [1232, 645]], CREAM, 5); yarn(c, [[t.x + 14, t.y + 4], [mid, cy], [t.x + 176, t.y + 4]], MUST, 4); button(c, mid, cy, 14, OAK); felt(c, soft(t.x, t.y, 190, 44, 16), BERRY); for (let i = 0; i < 4; i++) button(c, t.x + 34 + i * 41, t.y + 23, 9, MUST, BERRY, 0, 2);
-  const l = s.lift; for (const x of [l.x + 12, l.x + l.w - 12]) yarn(c, [[x, 470], [x, l.y + 6]], "#c9b9ae", 4); felt(c, soft(l.x, l.y, l.w, 26, 8), l.on ? MUST : "#6d5a57", CREAM, 4); c.fillStyle = CREAM; c.beginPath(); c.moveTo(1615, l.y + 19); c.lineTo(1627, l.y + 7); c.lineTo(1639, l.y + 19); c.fill();
-  if (s.bridge.on) { for (let i = 0; i < 7; i++) felt(c, soft(1238 + i * 23.2, 460, 20, 18, 4), i % 2 ? MUST : BERRY, null, 3); yarn(c, [[1236, 469], [1402, 469]], CREAM, 3); } else { c.strokeStyle = CREAM; c.lineWidth = 2.4; c.setLineDash([7, 7]); path(c, rect(1239, 462, 158, 15)); c.stroke(); c.setLineDash([]); }
-  memo(c, "knit-props", [s.door, s.blueDoor].map((d) => d.open).join() + [s.plate, s.nest, s.blueNest, s.star].map((q) => q.on).join(), FULL, (c) => {
-  for (const [d, col] of [[s.door, BERRY], [s.blueDoor, "#3f7fae"]] as const) { const arch = (w: number, h: number): Pt[] => [[d.x - w, d.y - 1], ...ring(d.x, d.y - h + w, w, w, 13, Math.PI, Math.PI * 2), [d.x + w, d.y - 1]]; felt(c, arch(40, 108), CREAM, col); if (d.open) { felt(c, arch(27, 90), "#f6c64f", null, 1); const g = c.createRadialGradient(d.x, d.y - 40, 4, d.x, d.y - 40, 90); g.addColorStop(0, "rgba(255,226,130,.65)"); g.addColorStop(1, "rgba(255,226,130,0)"); c.fillStyle = g; c.fillRect(d.x - 90, d.y - 130, 180, 130); } else { felt(c, arch(27, 90), col, CREAM, 2); button(c, d.x + 15, d.y - 26, 5, MUST, CREAM, 0, 2); }
+  for (const b of s.belts) { c.fillStyle = "#e9dfcf"; c.fillRect(b.x, b.y - 4, b.w, 36); for (let i = 0; i < b.w / 10; i++) { const x = b.x + 2 + ((i * 10 + v.time * 82) % (b.w - 6)); c.fillStyle = "#b98d3a"; c.fillRect(x, b.y + 2, 5, 12); c.fillStyle = "#e6c06a"; c.fillRect(x + 4, b.y + 11, 5, 12); } c.strokeStyle = BERRY; c.lineWidth = 2; c.setLineDash([6, 5]); for (const y of [b.y - 2, b.y + 28]) { path(c, [[b.x + 3, y], [b.x + b.w - 3, y]], false); c.stroke(); } c.setLineDash([]); }
+  for (const m of s.springs) { spring(c, m.x, m.y, m.on, m.hit); for (const a of launchPad(m, v.time).arrows) { c.globalAlpha = a.a; felt(c, a.p, m.on ? MUST : "#8c9a96", "#2a1418", 1); c.globalAlpha = 1; } }
+  for (const t of s.trams) { const { mid, cy } = t; yarn(c, t.cable, CREAM, 5); yarn(c, [[t.x + 14, t.y + 4], [mid, cy], [t.x + 176, t.y + 4]], MUST, 4); button(c, mid, cy, 14, OAK); felt(c, soft(t.x, t.y, 190, 44, 16), BERRY); for (let i = 0; i < 4; i++) button(c, t.x + 34 + i * 41, t.y + 23, 9, MUST, BERRY, 0, 2); }
+  for (const l of s.lifts) { const m = l.x + l.w / 2; for (const x of [l.x + 12, l.x + l.w - 12]) yarn(c, [[x, l.head], [x, l.y + 6]], "#c9b9ae", 4); felt(c, soft(l.x, l.y, l.w, 26, 8), l.on ? MUST : "#6d5a57", CREAM, 4); c.fillStyle = CREAM; c.beginPath(); c.moveTo(m - 12, l.y + 19); c.lineTo(m, l.y + 7); c.lineTo(m + 12, l.y + 19); c.fill(); }
+  for (const b of s.planks) if (b.on) felt(c, soft(b.x, b.y, b.w, 18, 4), b.i % 2 ? MUST : BERRY, null, 3); else { c.strokeStyle = CREAM; c.lineWidth = 2.4; c.setLineDash([5, 5]); path(c, rect(b.x + 1, b.y + 2, b.w - 2, 13)); c.stroke(); c.setLineDash([]); }
+  memo(c, "knit-props", [...s.doors, ].map((d) => d.open).join() + [...s.plates, ...s.nests, ...s.stars].map((q) => q.on).join(), ALL, (c) => {
+  for (const d of s.doors) { const col = d.blue ? "#3f7fae" : BERRY; const arch = (w: number, h: number): Pt[] => [[d.x - w, d.y - 1], ...ring(d.x, d.y - h + w, w, w, 13, Math.PI, Math.PI * 2), [d.x + w, d.y - 1]]; felt(c, arch(40, 108), CREAM, col); if (d.open) { felt(c, arch(27, 90), "#f6c64f", null, 1); const g = c.createRadialGradient(d.x, d.y - 40, 4, d.x, d.y - 40, 90); g.addColorStop(0, "rgba(255,226,130,.65)"); g.addColorStop(1, "rgba(255,226,130,0)"); c.fillStyle = g; c.fillRect(d.x - 90, d.y - 130, 180, 130); } else { felt(c, arch(27, 90), col, CREAM, 2); button(c, d.x + 15, d.y - 26, 5, MUST, CREAM, 0, 2); }
     button(c, d.x, d.y - 84, 17, "#fbfaf5", "transparent"); c.fillStyle = "#fbfaf5"; c.beginPath(); c.arc(d.x, d.y - 84, 12, 0, 7); c.fill(); c.strokeStyle = "#35201f"; c.lineWidth = 2.6; path(c, [[d.x, d.y - 93], [d.x, d.y - 84], [d.x + 6, d.y - 80]], false); c.stroke(); }
-  const p = s.plate; felt(c, soft(p.x - 45, p.y - (p.on ? 5 : 11), 90, p.on ? 9 : 14, 5), p.on ? MUST : BERRY, CREAM, 2);
-  for (const n of [s.nest, s.blueNest]) { for (let i = 0; i < 4; i++) { const w = 54 - i * 3; yarn(c, Array.from({ length: 13 }, (_, j) => { const a = (j / 12) * Math.PI; return [n.x - Math.cos(a) * w, n.y - 7 + i * 6 + Math.sin(a) * 3] as Pt; }), i === 0 && n.on ? MUST : ["#8c6a50", "#77543d", "#8c6a50", "#6b4933"][i], 7); } }
-  c.strokeStyle = CREAM; c.lineWidth = 2.6; c.setLineDash([2, 10]); path(c, [[110, 744], [110, 896]], false); c.stroke(); c.setLineDash([]); felt(c, starShape(110, 820, s.star.on ? 40 : 32, 5, 0.52), s.star.on ? MUST : "#7d9c92", CREAM, s.star.on ? 7 : 3); button(c, 110, 820, 8, s.star.on ? BERRY : "#cfd8d2", CREAM, 0, 2);
+  for (const p of s.plates) felt(c, soft(p.x - 45, p.y - (p.on ? 5 : 11), 90, p.on ? 9 : 14, 5), p.on ? MUST : BERRY, CREAM, 2);
+  for (const n of s.nests) { for (let i = 0; i < 4; i++) { const w = 54 - i * 3; yarn(c, Array.from({ length: 13 }, (_, j) => { const a = (j / 12) * Math.PI; return [n.x - Math.cos(a) * w, n.y - 7 + i * 6 + Math.sin(a) * 3] as Pt; }), i === 0 && n.on ? MUST : ["#8c6a50", "#77543d", "#8c6a50", "#6b4933"][i], 7); } }
+  for (const t of s.stars) { c.strokeStyle = CREAM; c.lineWidth = 2.6; c.setLineDash([2, 10]); path(c, [[t.x, t.y - 76], [t.x, t.y + 76]], false); c.stroke(); c.setLineDash([]); felt(c, starShape(t.x, t.y, t.on ? 40 : 32, 5, 0.52), t.on ? MUST : "#7d9c92", CREAM, t.on ? 7 : 3); button(c, t.x, t.y, 8, t.on ? BERRY : "#cfd8d2", CREAM, 0, 2); }
   });
   for (const g of s.cogs) { yarn(c, [[g.x, g.y - 60], [g.x, g.y - 2]], "#d6c3a8", 5); felt(c, gear(g.x, g.y - 62, 29, 9, g.on ? v.time * 1.6 : 0.2), g.on ? MUST : "#8b7a72", CREAM, 4); button(c, g.x, g.y - 62, 12, OAK, CREAM, g.on ? v.time * 1.6 : 0.2); }
   for (const b of s.bells) { const a = b.age < 80 ? Math.sin(b.age * 0.32) * 0.5 * Math.exp(-b.age / 38) : 0; yarn(c, [[b.x + 37, b.y], [b.x + 37, b.y - 104], [b.x + 26, b.y - 113], [b.x, b.y - 110]], "#d6c3a8", 6); c.save(); c.translate(b.x, b.y - 108); c.rotate(a); yarn(c, [[0, 0], [0, 14]], BERRY, 4); shadow(c, true, 6, 5); const g = c.createRadialGradient(-8, 26, 3, 0, 36, 27); g.addColorStop(0, "#fff6cf"); g.addColorStop(0.3, "#eec254"); g.addColorStop(1, "#8a5d17"); c.fillStyle = g; c.beginPath(); c.arc(0, 35, 23, 0, 7); c.fill(); shadow(c, false); c.strokeStyle = "#5b3b0c"; c.lineWidth = 3; path(c, [[-22, 38], [22, 38]], false); c.stroke(); c.lineWidth = 5; path(c, [[0, 42], [0, 55]], false); c.stroke(); c.fillStyle = "#5b3b0c"; c.beginPath(); c.arc(0, 43, 4, 0, 7); c.fill(); c.restore(); if (b.on) { c.strokeStyle = CREAM; c.lineWidth = 3; for (const k of [-1, 1]) { c.beginPath(); c.arc(b.x, b.y - 72, 34, k > 0 ? -0.5 : Math.PI - 0.5, k > 0 ? 0.5 : Math.PI + 0.5); c.stroke(); } } }
   // Organza strip to dash through, knitting needles to keep away from.
-  const g = s.glass; if (!g.broken) { c.save(); shadow(c, true, 6, 4); c.fillStyle = "rgba(170,222,238,.86)"; c.fillRect(g.x - 12, g.top, 24, 205); shadow(c, false); c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 1; for (let y = g.top; y < g.bottom; y += 4) { path(c, [[g.x - 12, y], [g.x + 12, y]], false); c.stroke(); } c.strokeStyle = "#fff"; c.lineWidth = 3; for (let y = g.top + 28; y < g.bottom; y += 40) { path(c, [[g.x + 6, y - 7], [g.x - 5, y], [g.x + 6, y + 7]], false); c.stroke(); } c.restore(); } else { const z = rng(6); for (let i = 0; i < 12; i++) { const a = Math.min(g.age, 44), x = g.x - z.in(0, 7) * a * 0.45, y = Math.min(g.bottom - 4, g.top + z.in(10, 200) + a * a * 0.12); c.save(); c.translate(x, y); c.rotate(z() * 3 + a * 0.03); c.fillStyle = "rgba(180,228,242,.9)"; c.fillRect(-7, -5, z.in(8, 16), 9); c.restore(); } }
-  for (let i = -1; i < 2; i++) { const x = s.thorn.x + i * 17, h = i ? 46 : 60; c.save(); shadow(c, true, 4, 4); fill(c, [[x - 4.5, 862], [x - 3.4, 862 - h + 14], [x, 862 - h], [x + 3.4, 862 - h + 14], [x + 4.5, 862]], "#cfd6d8"); shadow(c, false); c.fillStyle = "#fff"; c.fillRect(x - 2, 862 - h + 14, 1.8, h - 16); c.restore(); button(c, x, 860, 7, BERRY, "transparent"); }
-  const h = s.halo; yarn(c, [[h.x, 296], [h.x, h.y - 27]], "#d6c3a8", 5); if (h.pinned) { c.save(); shadow(c, true, 6, 5); c.lineWidth = 9; c.strokeStyle = "#d9a86a"; c.beginPath(); c.arc(h.x, h.y, 27, 0, 7); c.stroke(); shadow(c, false); c.lineWidth = 1.4; c.strokeStyle = "#8b5b2b"; c.beginPath(); c.arc(h.x, h.y, 26, 0, 7); c.stroke(); c.fillStyle = "#c9a23e"; c.fillRect(h.x - 6, h.y - 37, 12, 9); c.restore(); } else { c.strokeStyle = h.near ? "#ffd76a" : CREAM; c.lineWidth = h.near ? 5 : 3.4; c.setLineDash([11, 11]); c.beginPath(); c.arc(h.x, h.y, 112, 0, 7); c.stroke(); c.setLineDash([]); }
-  for (const f of [...s.echoes, s.hero]) if (f.rope) yarn(c, [[f.rope.x, f.rope.y + 26], [f.x, f.y]], MUST, 5.5);
+  for (const g of s.glass) if (!g.broken) { c.save(); shadow(c, true, 6, 4); c.fillStyle = "rgba(170,222,238,.86)"; c.fillRect(g.x - 12, g.top, 24, g.bottom - g.top); shadow(c, false); c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 1; for (let y = g.top; y < g.bottom; y += 4) { path(c, [[g.x - 12, y], [g.x + 12, y]], false); c.stroke(); } c.strokeStyle = "#fff"; c.lineWidth = 3; for (let y = g.top + 28; y < g.bottom; y += 40) { path(c, [[g.x + 6, y - 7], [g.x - 5, y], [g.x + 6, y + 7]], false); c.stroke(); } c.restore(); } else { const z = rng(6); for (let i = 0; i < 12; i++) { const a = Math.min(g.age, 44), x = g.x - z.in(0, 7) * a * 0.45, y = Math.min(g.bottom - 4, g.top + z.in(10, 200) + a * a * 0.12); c.save(); c.translate(x, y); c.rotate(z() * 3 + a * 0.03); c.fillStyle = "rgba(180,228,242,.9)"; c.fillRect(-7, -5, z.in(8, 16), 9); c.restore(); } }
+  // Spikes: scarlet felt on a dark backing, tips bleached white. Nothing friendly is this shape or this red.
+  if (s.thorns.length) memo(c, "knit-spikes", 0, ALL, (c) => { for (const b of s.thorns) for (const p of spikes(b)) {
+    c.save(); shadow(c, true, 6, 5); c.lineJoin = "miter"; c.miterLimit = 6; c.strokeStyle = c.fillStyle = "#1d0a10"; c.lineWidth = 8; path(c, p); c.stroke(); c.fill(); shadow(c, false); c.restore();
+    felt(c, p, "#ee2b33", null, 1); c.fillStyle = "#fff"; c.strokeStyle = "rgba(255,190,180,.9)"; c.lineWidth = 2;
+    p.forEach((q, i) => { const a = p[(i + p.length - 1) % p.length], b2 = p[(i + 1) % p.length]; if (p.length > 3 && (Math.abs(q[0] - b.x) < 12 && q[1] > b.top && q[1] < b.bottom)) return; if (p.length === 3 && i !== 1) return; const t = 0.36; fill(c, [q, [q[0] + (a[0] - q[0]) * t, q[1] + (a[1] - q[1]) * t], [q[0] + (b2[0] - q[0]) * t, q[1] + (b2[1] - q[1]) * t]], "#fff"); });
+  } });
+  for (const h of s.halos) { yarn(c, [[h.x, h.head], [h.x, h.y - 27]], "#d6c3a8", 5); if (h.pinned) { c.save(); shadow(c, true, 6, 5); c.lineWidth = 9; c.strokeStyle = "#d9a86a"; c.beginPath(); c.arc(h.x, h.y, 27, 0, 7); c.stroke(); shadow(c, false); c.lineWidth = 1.4; c.strokeStyle = "#8b5b2b"; c.beginPath(); c.arc(h.x, h.y, 26, 0, 7); c.stroke(); c.fillStyle = "#c9a23e"; c.fillRect(h.x - 6, h.y - 37, 12, 9); c.restore(); } else { c.strokeStyle = h.near ? "#ffd76a" : CREAM; c.lineWidth = h.near ? 5 : 3.4; c.setLineDash([11, 11]); c.beginPath(); c.arc(h.x, h.y, 112, 0, 7); c.stroke(); c.setLineDash([]); } }
+  for (const f of s.balls) if (f.rope) yarn(c, [[f.rope.x, f.rope.y + 26], [f.x, f.y]], MUST, 5.5);
   for (const f of s.shelves) { felt(c, soft(f.x, f.y, f.w, 22, 9), CREAM, SKY); }
-  s.blues.forEach((f) => ball(c, f, "pale", 0)); s.echoes.forEach((f, i) => ball(c, f, "g" + (i % 5), i + 1)); ball(c, s.twin, "blue", 0); ball(c, s.hero, "hero", 0);
-  const y = s.hero.y - 50 + Math.sin(v.time * 4) * 3; felt(c, [[s.hero.x - 12, y - 4], [s.hero.x + 12, y - 4], [s.hero.x, y + 12]], MUST, null, 3);
+  c.fillStyle = "#fff"; for (const [x, y, z] of powder(v)) { c.beginPath(); c.arc(x, y, z, 0, 7); c.fill(); }
+  s.blues.forEach((f) => ball(c, f, "pale", 0)); s.echoes.forEach((f, i) => sized(c, f, () => ball(c, f, "g" + (i % 5), i + 1))); if (s.twin) ball(c, s.twin, "blue", 0); sized(c, s.hero, () => ball(c, s.hero, "hero", 0));
+  const y = s.hero.y - 58 + Math.sin(v.time * 4) * 3; felt(c, [[s.hero.x - 12, y - 4], [s.hero.x + 12, y - 4], [s.hero.x, y + 12]], MUST, null, 3);
+  c.restore();
   memo(c, "knit-foot", footing(v), FOOT, (c) => {
   const cw = measure(v.caption, 18) + 56; felt(c, soft(W / 2 - cw / 2, 984, cw, 44, 10), CREAM, BERRY); stitchText(c, v.caption, W / 2, 1013, 18, 2.9, "#7a2230", 0.5);
   let total = 0; const size = 14, cell = keyList.map(([k, n]) => { const a = measure(k, size) + 22, at = total; total += a + measure(n, size) + 38; return { a, at }; }), x0 = (W - total + 26) / 2; keyList.forEach(([k, n, id], i) => { const x = x0 + cell[i].at, on = id === "dir" ? !!v.keys.dir : id === "save" ? v.saved : !!(v.keys as any)[id]; felt(c, soft(x, 1043, cell[i].a, 28, 6), on ? MUST : CREAM, null, 2); stitchText(c, k, x + cell[i].a / 2, 1064, size, 2.5, "#4a1f27", 0.5); stitchText(c, n, x + cell[i].a + 8, 1064, size, 2.4, "#fffdf6"); });
