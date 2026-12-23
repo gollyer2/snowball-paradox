@@ -1,0 +1,11 @@
+// Plays the packed page in the installed Firefox (headless, throwaway profile) and reports frame rate, errors and a picture per style.
+import { createServer } from "node:http"; import { spawn } from "node:child_process"; import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs"; import { tmpdir } from "node:os"; import { join } from "node:path";
+const exe = "C:/Program Files/Mozilla Firefox/firefox.exe", out = process.argv[2], dir = mkdtempSync(join(tmpdir(), "ff-"));
+const probe = `<script>window.errs=[];addEventListener("error",e=>errs.push(e.message));addEventListener("unhandledrejection",e=>errs.push(String(e.reason)))</script><script type="module">
+while(!window.preview?.state.style)await new Promise(r=>setTimeout(r,50));const wait=(ms)=>new Promise(ok=>{const t=performance.now();let k=0;const f=()=>performance.now()-t>ms?ok(Math.round(k/ms*1000)):(k++,requestAnimationFrame(f));f()});
+for(const id of preview.ids){const t=performance.now();const s=await preview.show(id,5,172);const load=Math.round(performance.now()-t);const png=document.querySelector("canvas").toDataURL("image/jpeg",.9);preview.resume();const fps=await wait(2000);await fetch("/r",{method:"POST",body:JSON.stringify({id,s,load,fps,size:document.querySelector("canvas").width,errs,png})})}await fetch("/done")</script>`;
+const page = readFileSync("STYLE-PREVIEWS.html", "utf8").replace("<body>", () => "<body>" + probe);
+const kid = {}, end = (c) => { kid.p?.kill(); server.close(); setTimeout(() => { try { rmSync(dir, { recursive: true, force: true }); } catch {} process.exit(c); }, 800); };
+const server = createServer((q, r) => { if (q.url === "/done") { r.end(); return end(0); } if (q.method !== "POST") { r.setHeader("content-type", "text/html"); return r.end(q.url === "/" ? page : ""); } let b = ""; q.on("data", (d) => (b += d)); q.on("end", () => { const j = JSON.parse(b); writeFileSync(`${out}/ff-${j.id}.jpg`, Buffer.from(j.png.split(",")[1], "base64")); delete j.png; console.log(JSON.stringify(j)); r.end(); }); });
+server.listen(0, "127.0.0.1", () => { kid.p = spawn(exe, ["-headless", "-no-remote", "-profile", dir, "--width", "2560", "--height", "1488", `http://127.0.0.1:${server.address().port}/`]); kid.p.on("error", (e) => { console.log(e.message); end(1); }); });
+setTimeout(() => { console.log("timed out"); end(1); }, 55000);

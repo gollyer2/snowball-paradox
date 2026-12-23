@@ -5,3 +5,5 @@ dist/
 *.zip
 SNOWBALL-PARADOX.html
 __pycache__/
+STYLE-PREVIEWS.html
+styles/art/*.png

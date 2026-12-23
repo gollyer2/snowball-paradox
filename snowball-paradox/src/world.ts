@@ -84,6 +84,8 @@ export type Level = {
   hint: string[];
   spawn: Point;
   goal: Point;
+  // Room size. Every campaign board uses the default 1280 by 720.
+  size?: { w: number; h: number };
   floors: Surface[];
   sensors: Sensor[];
   machines: Device[];

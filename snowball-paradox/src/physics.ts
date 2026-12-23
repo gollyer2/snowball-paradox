@@ -157,10 +157,10 @@ export class Roller {
       !this.rope &&
       this.steps.length < (level.charges ?? 1) &&
       this.y > 110 &&
-      this.y < 570
+      this.y < (level.size?.h ?? 720) - 150
     ) {
       const step: Surface = {
-        x: clamp(this.x - 110, 0, 1060),
+        x: clamp(this.x - 110, 0, (level.size?.w ?? 1280) - 220),
         y: this.y + R,
         w: 220,
         rise: 0,
@@ -275,7 +275,7 @@ export class Roller {
       grounded && under.kind === "tram" && this.ground >= 0
         ? net.left(under, t + 1) - net.left(under, t)
         : 0;
-    this.x = clamp(this.x + carry + (this.vx + belt) / HZ, 30, 1250);
+    this.x = clamp(this.x + carry + (this.vx + belt) / HZ, 30, (level.size?.w ?? 1280) - 30);
     const facing = goal.x < level.spawn.x ? -1 : 1;
     if (
       !net.open &&

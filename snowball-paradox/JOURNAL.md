@@ -113,3 +113,11 @@ The menu and pause screen explain the clock door, ten-second loops, echoes and c
 Practice opens on first encounters with new rules and can be reopened with T on all 32 boards. It highlights the next input, draws the path with the actual physics and waits at each decision. A tap plays the move with assisted timing. The panel explains the controls for live play. Esc goes back to the puzzle. A separate simulation keeps attempts and checkmarks intact.
 
 All 126 automated tests passed, including all 32 lessons, rejection of incorrect inputs, control assignments, saved progress, 378 timing variations and swing tests. Chrome played through the packaged ZIP and Edge completed the standalone HTML. Both completed the 30 campaign levels and two archive puzzles and checked the fixed control bar, opening practice, the level 13 practice swing, pause and continuing a saved run. Real-time tests passed for levels 1, 11 and 13. The ZIP matched all 44 files in dist. Its SHA-256 is BC5603AD363A5DF34C13EBE8272EDC436B0D1B29FABCD222CB1B0142C3B02221. Clarity for first-time human players still needs feedback. Registration stays local.
+
+## Five looks for one room
+
+The generated paintings are to be replaced. Before choosing a direction, one new room holds every rule in the game and is drawn five ways: linocut, knitwear, pencil test, ski poster and toy theatre. It runs on the game's own simulation. Levels gained an optional size, and the campaign boards keep the old limits. The demonstration records five echoes and wins at tick 461.
+
+No image generator was used. Four looks are drawn by code in styles/, including a stroke alphabet inked differently by each. The toy theatre is modelled and rendered in Blender by styles/toy.py. Run `node styles/build.mjs` for STYLE-PREVIEWS.html and `node styles/check.mjs` to play it.
+
+All 127 tests pass. Chrome solved the room and took keyboard control in every look. The installed Firefox, headless at about 2400 pixels wide, drew each look without errors. The released game files were not rebuilt. Pylon registration stays local with its network access blocked.

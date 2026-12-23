@@ -142,6 +142,7 @@ export class Loop {
     this.net.update(this.tick, this.actors, this.events);
     if (this.tick % 60 === 0) this.events.push({ kind: "tick", at: p });
     const goal = this.level.goal;
+    const floor = (this.level.size?.h ?? 720) + 30;
     if (
       this.net.open &&
       !this.hero.dead &&
@@ -158,9 +159,9 @@ export class Loop {
     } else if (
       this.hero.dead ||
       this.twin?.dead ||
-      p.y > 750 ||
+      p.y > floor ||
       p.y < 35 ||
-      (p.twin && p.twin.y > 750)
+      (p.twin && p.twin.y > floor)
     ) {
       this.state = "lost";
       this.events.push({ kind: "fail", at: p });
