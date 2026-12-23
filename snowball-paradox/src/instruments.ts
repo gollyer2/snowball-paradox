@@ -212,20 +212,25 @@ export class Instruments {
       dy = -f.travel!,
       len = Math.hypot(dx, dy);
     const ax = f.x + f.w / 2,
-      ay = f.y + 45;
+      ay = f.y + (dx ? 51 : 45);
     c.save();
     c.translate(ax, ay);
     c.rotate(Math.atan2(dy, dx));
-    const over = dx ? 80 : 0;
-    for (const offset of dx ? [-4, 4] : [-54, 54]) {
+    const over = dx ? 60 : 0;
+    for (const offset of dx ? [-3, 3] : [-54, 54]) {
       const pts = [-over, offset, len + over, offset];
       this.line("#061733d9", 7, ...pts);
       this.line("#956437", 3, ...pts);
       this.line("#f9d793", 1, -over, offset - 1, len + over, offset - 1);
+      if (dx && offset < 0) continue;
       for (const x of [-over, len + over]) {
+        c.save();
+        if (dx) c.translate(0, -offset);
+
         this.disk(x, offset, 9, blue);
         this.disk(x, offset, 8, brass, 2);
         this.disk(x, offset, 4, l.net.powered(f.power) ? gold : "#5193ac");
+        c.restore();
       }
     }
     c.restore();
@@ -241,16 +246,23 @@ export class Instruments {
     c.translate(net.left(f, tick), net.height(f, tick));
     c.transform(1, -f.rise / w, 0, 1, 0, 0);
     if (kind === "belt") {
+      this.piece("ledges", [27, 247, 1188, 147], -12, 25, w + 89, 40);
       this.belt(w, time);
     } else if (carriage(f)) {
-      for (const x of [38, w - 38]) {
-        const a =
-          kind === "tram"
-            ? net.position(tick) * 22
-            : (f.y - net.height(f, tick)) / 20;
-        this.cog(x, 43, 17, a);
-        this.line("#0c1a31", 5, x, 12, x, 40);
-        this.line(brass, 2, x, 12, x, 40);
+      // The deck stays level while both pinions ride the line of the rail.
+      const tilt = kind === "tram" ? Math.atan2(-f.travel!, f.distance!) : 0;
+      const angle =
+        kind === "tram"
+          ? (net.position(tick) * Math.hypot(f.distance!, f.travel!)) / 15
+          : (f.y - net.height(f, tick)) / 15;
+      for (const side of [-1, 1]) {
+        const d = side * (kind === "tram" ? 40 : 54);
+        const x = w / 2 + Math.cos(tilt) * d,
+          y = (kind === "tram" ? 51 : 45) + Math.sin(tilt) * d;
+        this.line("#05142e", 10, x, 8, x, y);
+        this.line("#bc924e", 5, x, 12, x, y);
+        this.line("#ffe7b0", 1, x - 1, 12, x - 1, y);
+        this.cog(x, y, 15, angle);
       }
       this.piece("ledges", [16, 533, 1220, 273], -3, -6, w + 6, 50);
       for (const x of [13, w - 13]) {
@@ -284,6 +296,42 @@ export class Instruments {
         c.restore();
       }
     } else {
+      // Leave a socket in the snow for the plunger. Its footing bolts onto the stonework.
+      const spring = l.level.machines.find(
+        (m) =>
+          m.kind === "launcher" && m.y === f.y && m.x > f.x && m.x < f.x + w,
+      );
+      if (spring) {
+        const x = spring.x - f.x;
+        const base =
+          art === 11
+            ? ([17, 879, 1223, 280] as const)
+            : ([21, 174, 1211, 226] as const);
+        for (const [a, b] of [
+          [-4, x - 34],
+          [x + 34, w + 4],
+        ]) {
+          const width = b - a,
+            ux = width / 240;
+          this.piece(
+            "ledges",
+            [
+              base[0] + (a < 0 ? 0 : base[2] * (1 - ux)),
+              base[1],
+              base[2] * ux,
+              base[3],
+            ],
+            a,
+            -6,
+            width,
+            68,
+          );
+        }
+        this.line("#0c1a31", 8, x - 45, 64, x + 45, 64);
+        this.line(brass, 2, x - 45, 66, x + 45, 66);
+        c.restore();
+        return;
+      }
       const primary = f.y >= 480 || (art === 9 && f.x === 0);
       const icicle =
         kind === "ice" ||
@@ -330,19 +378,18 @@ export class Instruments {
 
   // Sample the launcher's fixed-step path, up to the landing shelf.
   arc(m: Device, t: number, on: boolean) {
-    const c = this.c,
-      dir = m.direction ?? 1;
-    const end = m.kind === "reflector" ? 49 : 50;
+    const c = this.c;
+    const end = 57;
     for (let i = 0; i < 15; i++) {
       const n = 6 + ((end - 6) * (i + ((t * 1.7) % 1))) / 15;
-      const x = -dir * 25 + (n * launchSpeed(m)) / HZ;
+      const x = -29 + (n * launchSpeed(m)) / HZ;
       const y =
         -R + (-launchRise * n + (gravity * n * (n - 1)) / (2 * HZ)) / HZ;
       const r = Math.sin(((n - 6) / (end - 6)) * Math.PI);
       c.save();
       c.globalAlpha *= r * (on ? 0.95 : 0.53);
       this.disk(x, y, 3.8, "#1834548f");
-      if (on) this.glow(x, y, 12, "#ffbf63", 0.68);
+      if (on) this.glow(x, y, 10, "#ffbf63", 0.49);
       this.disk(x, y, 2.4, on ? "#fff0a5" : "#e7fcff");
       c.restore();
     }
@@ -432,7 +479,10 @@ export class Instruments {
       plate = s.kind === "plate";
     const hanging =
       isBell && l.level.floors.some((f) => f.kind === "tram" && s.x > f.x);
-    const y = isBell ? -58 : -37;
+    const updraft = l.level.machines.some(
+      (m) => m.kind === "wind" && Math.abs(m.x - s.x) < 75,
+    );
+    const y = isBell ? (updraft ? -79 : -64) : -42;
     c.save();
     c.translate(s.x, s.y);
     if (!hanging) {
@@ -472,7 +522,7 @@ export class Instruments {
         c.restore();
       }
     } else if (plate) {
-      const d = on ? -57 : y + Math.sin(t * 2.6 + i) * 3;
+      const d = on ? -61 : y + Math.sin(t * 2.6 + i) * 3;
       this.glow(0, d, 33, col, 0.52);
       this.gem(0, d, 14, on ? "#ffdb7f" : "#132e51", col);
       if (on) this.line(blue, 2.8, -5, d, 0, d + 4, 6, d - 5);
@@ -482,7 +532,7 @@ export class Instruments {
     }
     if (on) {
       this.glow(0, 0, 46, "#ffbf58", 0.62);
-      if (!plate) this.glow(0, y, 49, "#ffad37", 0.7);
+      if (!plate) this.glow(0, y, 49, "#ffad37", 0.38);
       if (!plate && !paired && age >= 0 && age < s.duration) {
         this.disk(0, y, 33, blue, 5);
         this.disk(

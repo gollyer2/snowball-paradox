@@ -198,7 +198,8 @@ export class TheGame {
                 b(
                   "level" + i,
                   '<img alt="" src="' +
-                    ((window as any).embedded?.["winter" + l.art] ?? "./winter"+l.art+".webp") +
+                    ((window as any).embedded?.["winter" + l.art] ??
+                      "./winter" + l.art + ".webp") +
                     '"><b>' +
                     num(i + 1) +
                     "</b><span>" +
@@ -520,10 +521,27 @@ export class TheGame {
         msg =
           "Roll left to the diamond. In ten seconds, your path becomes an echo.";
     }
+    if (this.data.hints && (l.level.art === 9 || l.level.art === 12) && !n)
+      msg = l.net.active[0]
+        ? "Press E to leave your echo at the signal."
+        : "Stop on the left diamond to send the carriage across.";
+    if (
+      this.data.hints &&
+      (l.level.art === 9 || l.level.art === 12) &&
+      n &&
+      l.net.position(l.tick) === 1
+    )
+      msg = l.net.open ? "Jump from the carriage to the clock." : l.level.task;
+    if (this.data.hints && l.level.art === 11 && n === 1)
+      msg = l.net.active[1]
+        ? "Press E to hold the ice bridge open."
+        : "Roll right. Let go as the spring throws you toward the high diamond.";
     if (this.data.hints && l.level.art === 10 && !n)
       msg = this.waiting
         ? "Press Enter to start on the center diamond."
         : "Stay on the center diamond and press E to leave an echo.";
+    if (this.data.hints && l.level.art === 10 && l.net.open)
+      msg = "Drift left out of the wind. Jump from the ledge to the clock.";
     if (this.data.hints && l.level.art === 2)
       msg = !n
         ? l.net.active[0]

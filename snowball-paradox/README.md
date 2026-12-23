@@ -2,7 +2,7 @@
 
 *Yesterday is your greatest ally.*
 
-Open **SNOWBALL-PARADOX.html** in a desktop browser for a standalone game. The entire eight-level campaign runs offline. **SNOWBALL-PARADOX.zip** is the web upload. Its index.html is at the archive root. The press folder has the cover, five captures and suggested copy.
+Open **SNOWBALL-PARADOX.html** in a desktop browser for a standalone game. The entire twelve-level campaign runs offline. **SNOWBALL-PARADOX.zip** is the web upload. Its index.html is at the archive root. The press folder has the cover, game screenshots and suggested copy.
 
 ## Playing
 
@@ -22,6 +22,17 @@ In the first memory, stop on the diamond to the left. Wait for the loop to end o
 | Escape | Pause, resume or go back |
 
 Pause to start the puzzle over. A fall keeps the existing echoes and discards the fallen attempt. At six echoes, the clock asks which action to take. Relaxed pace runs the simulation at 70% speed. The settings also control particles, motion, music, effects and on-screen guidance. Save data contains progression and preferences. Loops are kept in memory per puzzle. Browser storage permissions, file location and origin can affect whether a save is available.
+
+## Expanded campaign
+
+Returning players can use **Level Select** to find the four new puzzles. Existing progress follows the original puzzles when you use the same browser and file location. Previously completed puzzles keep their checkmarks. The four additions stay unmarked until you solve them.
+
+| Memory | Setting | Puzzle |
+| --- | --- | --- |
+| 04 · The Lantern Line | Railway at dusk | Send a carriage through a bell over the valley. |
+| 06 · The Sky Harbor | Airships above the snow | Ride the two updrafts together and exit on the left. |
+| 09 · Below the Ice | Whale beneath a frozen sea | Use a return spring to reach the sloping ice bridge. |
+| 11 · The Orrery | Mountains in eclipse | Match a jump to the arrival of the carriage. |
 
 ## Building locally
 
@@ -45,11 +56,11 @@ The build produces a static site in dist. The package script runs the simulation
 | Real-time input, audio and preferences | `node tests/realtime.mjs` |
 | Cover from the title scene | `node tools/cover.mjs` |
 
-Browser checks use playwright-core with installed desktop browsers. Each run of tests/browser.mjs uses the controls and a controlled animation clock. The real-time check uses the native frame clock. The tests use temporary browser profiles. Chrome and Edge both completed all eight levels in the tested builds. Human first-play time and low-end device performance remain unmeasured.
+Browser checks use playwright-core with installed desktop browsers. Each run of tests/browser.mjs uses the controls and a controlled animation clock. The real-time check uses the native frame clock. The tests use temporary browser profiles. Chrome and Edge both completed all twelve levels in the tested builds. Human first-play time and low-end device performance remain unmeasured.
 
 ## Source and attribution
 
-The fixed-step model lives in src/world.ts, physics.ts, signals.ts and loop.ts. Sensor times are integers and playback reads the original positions. Staging and illustration live in stage.ts and instruments.ts. The score is synthesized in choir.ts. The level data, interface and storage modules are levels.ts, play.ts and save.ts. ART.md lists the original image prompts and texture pipeline. The environment paintings were made using the built-in OpenAI image generator. The public folder contains the font and library licenses.
+The fixed-step model lives in src/world.ts, physics.ts, signals.ts and loop.ts. Sensor times are integers and playback reads the original positions. Staging and illustration live in stage.ts and instruments.ts. The score is synthesized in choir.ts. The level data, interface and storage modules are levels.ts, play.ts and save.ts. ART.md lists the original image prompts and texture pipeline. The environment, clockwork and platform paintings were made using the built-in OpenAI image generator. The public folder contains the font and library licenses.
 
 ## Local development history
 

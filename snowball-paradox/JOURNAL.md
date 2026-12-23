@@ -51,3 +51,11 @@ The new chapters fit between existing memories. A latched carriage follows the f
 ## A clearer workshop
 
 The belt and spring now occupy separate spaces. The spring has a moving plunger and a dotted trajectory derived from the simulation. The updated clock door, bell, mirror, vents and platform surfaces are animated from three transparent paintings. Four new scenes take the route from the train to the observatory. Level Select has a preview of every location. After correcting the menu image URLs, the ZIP finished all twelve puzzles and both replay checks in Chrome with no browser errors.
+
+## Expanded release checks
+
+The wheel mounts follow the rail slope, the snowball has a shadow against bright skies and its wake fades with distance. The workshop spring is recessed into the ledge. Releasing the controls during the return spring jump now carries the ball to the high plate. The gallery in press includes all twelve puzzles and Level Select.
+
+All 18 automated tests passed. Headless Chrome completed the extracted ZIP and headless Edge completed the standalone HTML, including replays of the opening and closing puzzles, pause, undo, retry, unlocks and Continue. No page errors or external requests were reported. The real-time Chrome check covered the first crossing, audio, mute, slower clock and settings after reload. Reviewed the game at 1280 by 720 and checked the smaller 800 by 450 layout. Human play time remains unmeasured.
+
+The ZIP contains 40 files matching the production build byte for byte. Its SHA-256 is 2126C41B80911686BEDAD4CDDE1BC2DFFB0DC5C87A6C96EC29BC2668F5C8E1F4. All expansion records were made with the isolated local Pylon profile.

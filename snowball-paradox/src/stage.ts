@@ -95,6 +95,14 @@ export class Stage extends Instruments {
         Math.sin(t * 3) * 0.016;
     c.scale(1 + squash, 1 - squash);
     c.rotate(spin);
+    if (rad < 30) {
+      c.save();
+      c.shadowColor = "#001131d6";
+      c.shadowBlur = 9;
+      c.shadowOffsetY = 2;
+      this.disk(0, 0, rad + 1.6, "#13274dae");
+      c.restore();
+    }
     c.drawImage(
       this.get("orb" + k),
       -rad * 1.07,
@@ -120,16 +128,32 @@ export class Stage extends Instruments {
       end = Math.min(tick, track.length - 1);
     const from = full ? 0 : Math.max(0, end - (this.rewind ? 102 : 26));
     c.save();
-    c.beginPath();
-    for (let k = from; k <= end; k += 2) c.lineTo(track[k].x, track[k].y);
-    c.strokeStyle = col;
+
     const opacity = c.globalAlpha;
-    c.globalAlpha = opacity * (full ? 0.7 : this.bloom ? 0.66 : 0.35);
-    c.lineWidth = full ? 2 : 6;
-    c.stroke();
+    if (full || this.rewind) {
+      c.beginPath();
+      for (let k = from; k <= end; k += 2) c.lineTo(track[k].x, track[k].y);
+      c.strokeStyle = col;
+      c.globalAlpha = opacity * (full ? 0.62 : 0.5);
+      c.lineWidth = 2;
+      c.stroke();
+    } else {
+      // Taper by age so the wake fades even when it doubles back.
+      for (let k = from; k < end; k += 2) {
+        const p = track[k],
+          q = track[Math.min(k + 2, end)];
+        const v = 1 - (end - k) / 27;
+        if (Math.hypot(p.x - q.x, p.y - q.y) < 0.2) continue;
+        c.globalAlpha = opacity * v * v * 0.24;
+        this.line(col, v * 14, p.x, p.y, q.x, q.y);
+        c.globalAlpha = opacity * v * 0.74;
+        this.line(col, v * 3.2, p.x, p.y, q.x, q.y);
+      }
+    }
     for (let k = from; k < end; k += 4) {
       const p = track[k];
-      c.globalAlpha = opacity * 0.76;
+      c.globalAlpha =
+        opacity * (full || this.rewind ? 0.76 : 0.85 * (1 - (end - k) / 35));
       this.disk(
         p.x + rand(k) * 8,
         p.y + Math.sin(k * 57 + this.clock) * 10,
@@ -209,7 +233,7 @@ export class Stage extends Instruments {
           c.save();
           c.globalAlpha *=
             Math.sin(phase * Math.PI) * (0.6 + 0.35 * Math.cos(i + t * 2));
-          this.glow(x, y, 11 + 9 * rand(i), warm ? "#ff9023" : "#53ebff", 0.73);
+          this.glow(x, y, 9 + 7 * rand(i), warm ? "#ff9023" : "#53ebff", 0.5);
           this.gem(x, y, 2, warm ? "#ffdf99" : "#edffff", "#fff7dc");
           c.restore();
         }
@@ -327,9 +351,9 @@ export class Stage extends Instruments {
       const u = Math.max(this.rewind, this.bloom, this.flare),
         hue = this.rewind ? "#a1eeff" : "#ffdf97";
       c.save();
-      c.globalAlpha = u * 0.44;
+      c.globalAlpha = u * (this.rewind || this.flare ? 0.44 : 0.21);
       const r = still ? 210 : 65 + (1 - u) * 760;
-      this.dial(640, 342, r, u * tau, hue);
+      if (this.rewind || this.flare) this.dial(640, 342, r, u * tau, hue);
       this.glow(640, 342, 780, hue, 0.45);
       if (this.rewind && !still)
         this.glow(u * 1500 - 100, 350, 430, "#a5eaff", 0.75);

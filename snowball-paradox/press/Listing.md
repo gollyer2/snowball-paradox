@@ -6,7 +6,7 @@ The clock resets every ten seconds. Your snowball returns to the start, and a cr
 
 Leave one version of yourself on a switch. Let another catch the lift. Then listen as three snowballs ring three bells together. Each echo adds a voice to the music, and every puzzle ends with a chance to watch the whole performance again.
 
-Roll through eight hand-built puzzles, from the frozen bridge to the last clock above the kingdom.
+Ride a lantern carriage through a hanging bell, catch the wind beneath the airships and launch across the ice beneath a whale. Twelve puzzles lead from the frozen bridge to the last clock above the kingdom.
 
 ## How to play
 
@@ -16,6 +16,6 @@ A desktop keyboard is required. The game saves level progress in your browser. R
 
 ## Credits and AI disclosure
 
-Created for Winter GenJam 2026 with Codex, Phaser 4, TypeScript, Python and Web Audio. AI assistance covered design, programming, art direction, original synthesized music and testing. OpenAI image generation produced the environment paintings. The snowballs, instruments, animated effects and interface are rendered separately.
+Created for Winter GenJam 2026 with Codex, Phaser 4, TypeScript, Python and Web Audio. AI assistance covered design, programming, art direction, original synthesized music and testing. OpenAI image generation produced the painted scenery, clockwork and platform artwork. The snowballs, instruments, animated effects and interface are rendered separately.
 
 Typefaces by the Cormorant Garamond and Manrope projects.

@@ -91,7 +91,8 @@ export class Roller {
       ) {
         this.vy = -launchRise;
         this.vx = launchSpeed(m);
-        this.boost = 39;
+        // The return spring carries the ball almost to the upper plate before steering resumes.
+        this.boost = m.direction === -1 ? 53 : 39;
         this.grace = 0;
         events.push({ kind: "launch", at: m });
       }
