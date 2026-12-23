@@ -31,3 +31,7 @@ The first automated playthrough found that the third jump in Three Bells was too
 ## Screen review
 
 Automated Chrome walks of the extracted build exposed columns stopping in midair and vertical supports crossing the floor below. Reworked the higher ledges as filigree shelves, extended the river supports, lit the low arches and cached the still geometry. Rewind now reads the outgoing path before reset. Reduced motion skips the reverse path. The final group now drifts into the sunrise while the platforms fade. Encoded all nine full-size painted textures as WebP. Inspected the revised first bridge, bell terraces, four simultaneous balls and closing panorama. Both scripted campaign runs finished after the changes.
+
+## Timing pass
+
+A sweep moved each post-start input by five ticks in either direction. Three cases failed. Late reversal in Three Bells left the ball short of the high exit. In Paradox Garden the ball came to rest two pixels outside bell range. Extended the final terrace and brought the bell closer to its landing. All 88 changes now work independently. Added fifth and sixth choir parts, plus a closing arc on the timed gate. A real-time headless Chrome run measured the game mix and checked muting, slower clock speed, smaller viewports and stored settings.

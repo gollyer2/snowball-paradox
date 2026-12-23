@@ -389,6 +389,18 @@ export class Instruments {
     }
     this.disk(0, -92, 35, blue);
     this.dial(0, -92, 35, on ? time * 2 : (l.tick * tau) / 600, brass);
+    const chord = l.level.chord;
+    if (on && chord && chord.hold < 600) {
+      this.disk(
+        0,
+        -92,
+        39,
+        ice,
+        3,
+        -Math.PI / 2,
+        (tau * (l.net.chordUntil - l.tick)) / chord.hold - Math.PI / 2,
+      );
+    }
     this.gem(0, -134, 10, on ? gold : blue);
     if (on) {
       this.line("#a56a2d", 3, -8, -38, 3, -29, -8, -20);

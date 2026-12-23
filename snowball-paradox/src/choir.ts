@@ -166,5 +166,17 @@ export class Choir {
     if (echoes >= 3) this.tone(p[2 + (j % 3)] + 12, d, 0.37, 0.025 * vol, true);
     if (echoes >= 4 && j === 0)
       this.tone(p[0] - 12, d, 3.4, 0.09 * vol, true, "triangle", 0, 0.37);
+    if (echoes >= 5 && (j === 2 || j === 6))
+      this.tone(
+        p[j === 2 ? 3 : 2],
+        d + 0.135,
+        1,
+        0.036 * vol,
+        true,
+        "triangle",
+        0,
+        0.14,
+      );
+    if (echoes >= 6 && j === 7) this.tone(p[5] + 12, d, 0.6, 0.019 * vol, true);
   }
 }

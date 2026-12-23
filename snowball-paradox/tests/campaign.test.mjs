@@ -102,3 +102,29 @@ test("progress survives storage, handles bad input and stops at the ending", () 
     0,
   );
 });
+
+test("changing any one post-start input by five ticks still produces a solution", () => {
+  let attempts = 0;
+  for (const [i, takes] of routes.entries()) {
+    for (let j = 0; j < takes.length; j++) {
+      for (let k = 1; k < takes[j].length; k++) {
+        for (const delta of [-5, 5]) {
+          const paths = structuredClone(takes);
+          paths[j][k][0] += delta;
+          const l = new Loop(levels[i]);
+          for (const path of paths) {
+            while (l.state === "rolling") l.advance(input(path, l.tick));
+            if (!l.record()) break;
+          }
+          attempts++;
+          assert.equal(
+            l.state,
+            "won",
+            levels[i].name + " take " + j + " input " + k + " delta " + delta,
+          );
+        }
+      }
+    }
+  }
+  console.log(attempts, "timing variations cleared");
+});
