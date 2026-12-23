@@ -1,4 +1,5 @@
-# blender -b --factory-startup -P styles/toy.py -- plate|atlas|ground out.png [percent] [samples]
+# blender -b --factory-startup -P styles/toy.py -- plate|atlas|ground|props out.png [percent] [samples]
+# props renders only the machines on the ground sheet, which is quicker while shaping them
 import bpy, json, math, random, sys, os
 from mathutils import Vector
 mode, out, pct, spp = (sys.argv[sys.argv.index("--")+1:] + ["100", "96"])[:4]
@@ -52,6 +53,10 @@ def mat(name, col=None, kind="paint"):
         b.inputs["Base Color"].default_value = srgb(col or "#bfe6f0"); b.inputs["Transmission Weight"].default_value = .3; b.inputs["Subsurface Weight"].default_value = .5; b.inputs["Subsurface Radius"].default_value = (.1, .2, .25); b.inputs["Roughness"].default_value = .16; b.inputs["IOR"].default_value = 1.35; bump(noise(6), .25)
     elif kind == "gloss":
         b.inputs["Base Color"].default_value = srgb(col); b.inputs["Roughness"].default_value = .22; b.inputs["Coat Weight"].default_value = .6; bump(noise(4, detail=3), .06)
+    elif kind == "enamel":
+        b.inputs["Base Color"].default_value = srgb(col); b.inputs["Roughness"].default_value = .38; b.inputs["Coat Weight"].default_value = .18; b.inputs["Coat Roughness"].default_value = .12
+    elif kind == "bulb":
+        b.inputs["Base Color"].default_value = srgb(col); b.inputs["Roughness"].default_value = .2; b.inputs["Emission Color"].default_value = srgb(col); b.inputs["Emission Strength"].default_value = .9
     elif kind == "glow":
         b.inputs["Base Color"].default_value = srgb(col); b.inputs["Emission Color"].default_value = srgb(col); b.inputs["Emission Strength"].default_value = 3.2
     mats[key] = m; return m
@@ -148,21 +153,59 @@ def ground():
     drift(10, 30, 1900, 30); box(14, 100, 1892, 24, -.4, .7, WOOD); box(6, 150, 1908, 24, -.5, .72, mat("ice", None, "resin"), .03); box(10, 210, 1900, 34, -.45, .72, mat("ice", None, "resin"), .03)
     yy, i = 290, 0
     while yy < 668: h = [26, 17, 34, 21][i % 4]; j = R.uniform(-5, 5); box(13+j, yy, 1894, h-1.6, -.42+R.uniform(-.03, .03), .7, WOOD if i % 3 else mat("walnut", "#b98a63", "wood"), .012); yy += h; i += 1
-    box(10, 720, 900, 38, -.62, .7, paint(PLUM)); [cyl(30+i*32, 736, -.64, 9, .08, BRASS) for i in range(28)]
     box(940, 720, 130, 26, -.6, .7, paint(NAVY)); [cyl(954+i*20.5, 727, -.62, 6, .06, BRASS) for i in range(6)]
     cut([(1103, 712), (1117, 712), (1117, 754), (1103, 744)], .15, .5, paint(OX)); cyl(1110, 726, -.12, 4, .06, BRASS); box(1150, 712, 14, 54, -.52, .74, BRASS, .02)
-    # Jack-in-the-box: a painted frame round a dark well. Coil and cushion are played inside it.
-    box(1196, 720, 88, 64, -.3, -.2, mat("dark", "#4a2b38", "paint")); [box(*q, -.62, -.4, paint(MUST), .03) for q in ((1188, 716, 13, 74), (1279, 716, 13, 74), (1188, 777, 104, 13))]
-    for sx, sy in ((1194.5, 784), (1285.5, 784), (1194.5, 726), (1285.5, 726)): cyl(sx, sy, -.72, 3.6, .05, BRASS)
-    for x, a, b in ((1380, OX, IVORY), (1500, "#8a7f86", "#c9bfb8")):
-        for i in range(7): o = cyl(x-42+i*14, 730, -.35, 9.5, .142, mat("cushion", a if i % 2 == 0 else b, "gloss"), "X")
-        box(x-50, 738, 100, 5, -.6, 0, BRASS)
     cyl(1600, 765, 0, 15, .5, mat("spike", "#d81e26", "gloss"), "Z", 5.4); cyl(1600, 727.5, 0, 5.4, .25, mat("tip", "#fbf4e8", "gloss"), "Z", .3)
-    for x, m in ((1670, paint(OX)), (1720, paint("#5b7f9f"))): cut([(x-17, 742), (x, 726), (x+17, 742), (x+17, 753), (x, 737), (x-17, 753)], 0, .14, m, .02)
     box(1834, 724, 9, 107, -.04, .05, POST); box(1791, 718, 54, 9, -.05, .06, POST)
     for st in json.load(open(os.path.join(here, "title.json"))): wire([(x, y+820) for x, y in st], .1, 6.2, paint("#96302b"))
     box(28, 1026, 396, 11, -.1, .3, WOOD)
     for i in range(12): lump(500+i*60, 860, 19, SNOW, i/12*2*math.pi)
+    props()
+# ---- the machines ----------------------------------------------------------
+IVO, GOLD, GREY = mat("ivory", "#f3e8d2", "gloss"), mat("gold", "#e39200", "enamel"), "#8d8390"
+def push(x, y, col, on):
+    """A pressure plate is a big enamel button in a brass collar on a turned foot. A ball pushes it down and lights it."""
+    foot = mat("foot", "#6b4231", "wood"); cyl(x, y+4, 0, 53, .1, foot, "Z"); cyl(x, y-3, 0, 48, .06, foot, "Z"); torus(x, y-1, 0, 50, 2.2, BRASS, True); torus(x, y-6.5, 0, 41, 3.4, BRASS, True)
+    up = 8 if on else 21; o = cyl(x, y-6-up/2, 0, 37, up/100, mat("gold", "#e39200", "enamel") if on else mat("enamel", col, "enamel"), "Z"); o.modifiers[0].width = .055; o.modifiers[0].segments = 6
+    if not on: torus(x, y-13, 0, 37, 1.5, IVO, True)
+def basket(x, y, col, front, lit=False):
+    """A nest: canes woven in and out of stakes, a rope of two colours for a rim, wool inside. Both halves are apart so a ball fits between."""
+    cx, _, cz = at(x, y-17, 0); main = GOLD if lit else mat("enamel", col, "enamel"); n, rows = 26, 7; a0, a1 = (math.pi-.05, 2*math.pi+.05) if front else (-.05, math.pi+.05); wall = lambda t: .55*math.sqrt(1-(t*.9)**2)
+    def P(a, t, off=0, up=0): r = wall(t)+off; return (cx+r*math.cos(a), r*math.sin(a), cz+.13*math.cos(a)**2*(1-t)**1.5-.37*t+up)
+    def cane(pts, r, m):
+        cu = bpy.data.curves.new("cane", "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = r; cu.bevel_resolution = 3; cu.use_fill_caps = True; sp = cu.splines.new("POLY"); sp.points.add(len(pts)-1)
+        for p, q in zip(sp.points, pts): p.co = (*q, 1)
+        o = bpy.data.objects.new("cane", cu); sc.collection.objects.link(o); cu.materials.append(m)
+    arc = [a0+(a1-a0)*i/120 for i in range(121)]
+    for k in range(rows): cane([P(a, (k+.9)/rows, .021*math.cos(n/2*a+k*math.pi)) for a in arc], .031, IVO if k % 3 == 1 else main)
+    for j in range(n+1):
+        a = 2*math.pi*j/n
+        if a0 <= a <= a1: cane([P(a, i/12) for i in range(13)], .017, mat("stake", "#b98a55", "wood"))
+    for h, m in ((0, main), (math.pi, IVO)): cane([P(a, 0, .032*math.cos(15*a+h), .032*math.sin(15*a+h)+.02) for a in arc], .036, m)
+    vs = [P(a, i/10, -.03 if front else .035, -.01) for a in arc for i in range(11)]; me = bpy.data.meshes.new("lining"); me.from_pydata(vs, [], [(i*11+j, i*11+j+1, i*11+j+12, i*11+j+11) for i in range(120) for j in range(10)]); o = bpy.data.objects.new("lining", me); sc.collection.objects.link(o); done(o, paint("#3a1c1c"), True)
+    if not front:
+        o = ball(x, y-9, 0, 45, SNOW, .3); q = o.modifiers.new("d", "DISPLACE"); q.texture = cloud; q.texture_coords = "GLOBAL"; q.strength = .1
+def chest(x, y, on):
+    """A launch pad is a jack-in-the-box. Its two little doors stay shut until the plate sends power."""
+    body = paint(MUST) if on else paint(PLUM)
+    if on:
+        box(x-41, y+4, 82, 44, .1, .2, paint("#2a1620"), 0); cut([(x-47, y+7), (x-38, y+7), (x-38, y+52), (x+38, y+52), (x+38, y+7), (x+47, y+7), (x+47, y+60), (x-47, y+60)], -.4, .1, body, .025); box(x-39, y+45, 78, 3, -.4, .15, body, 0)
+        for k in (-1, 1): cut([(x+k*47, y+15), (x+k*61, y+10), (x+k*61, y+63), (x+k*47, y+58)][::k], -.52, .05, paint(OX), .014); [cyl(x+k*47, y+h, -.5, 2.6, .07, BRASS, "Z") for h in (24, 49)]
+    else:
+        box(x-47, y+6, 94, 47, -.42, .3, body, .04)
+        for k in (-1, 1): box(x-41 if k < 0 else x+1, y+11.5, 40, 36, -.47, -.4, paint(GREY), .03); [box(x+k*41-5, y+h, 10, 4, -.5, -.44, BRASS, .01) for h in (17, 38)]
+        for k in (-1, 1): cut([(x+k*1.5, y+21), (x+k*25, y+41), (x+k*25, y+52), (x+k*1.5, y+33)][::k], -.5, .05, paint("#efe4cf"), .012); ball(x+k*6.5, y+45, -.52, 3.2, BRASS)
+def lid(x, y, on):
+    a = mat("enamel", "#b3261e", "enamel") if on else paint(GREY); o = box(x-51, y-4, 102, 12, -.44, .32, a, .055); o.modifiers[0].width = .05; o.modifiers[0].segments = 5
+    for k in ((-34, 0, 34) if on else (-40, 40)): q = box(x+k-(6 if on else 2.5), y-4.5, 12 if on else 5, 13, -.448, .328, IVO if on else BRASS, 0); q.modifiers.new("b", "BEVEL").width = .05; q.modifiers[0].segments = 5
+def props():
+    for i, (c, on) in enumerate(((OX, 0), ("#3a78b4", 0), (MUST, 1))): push(80+i*140, 760, "#c2261f" if i == 0 else c, on); basket(530+i*145, 750, "#c2261f" if i == 0 else c, True, on); basket(530+i*145, 960, "#c2261f" if i == 0 else c, False, on)
+    chest(985, 940, 0); chest(1135, 940, 1); lid(1290, 950, 0); lid(1420, 950, 1)
+    wire([(1545+math.sin(i/12*2*math.pi)*27, 985-i*.9, -math.cos(i/12*2*math.pi)*.2) for i in range(49)], 0, 4.4, BRASS)
+    cut([(1613, 962), (1630, 946), (1647, 962), (1647, 974), (1630, 958), (1613, 974)], 0, .16, mat("enamel", "#c2261f", "enamel"), .03); cut([(1680, 950), (1690, 950), (1700, 959), (1690, 968), (1680, 968), (1690, 959)], 0, .1, mat("gold", "#e39200", "enamel"), .02)
+    for i, m in enumerate((mat("glass", "#d9e2e2", "resin"), mat("bulb", "#ffc02a", "bulb"))): ball(1750+i*50, 960, 0, 7.4, m, 1.08); cyl(1750+i*50, 951, 0, 3.8, .07, BRASS, "Z")
+    # The speed strip is a tray cut like an arrow. Its darts are played inside.
+    a, b, y = 500, 720, 1030; cut([(a, y), (b-14, y), (b, y+13), (b-14, y+26), (a, y+26), (a+12, y+13)], .02, .06, paint("#46303f"), .01); cut([(a, y), (b-14, y), (b, y+13), (b-14, y+26), (a, y+26), (a+12, y+13)], -.04, .12, BRASS, .02, [[(a+6.5, y+3.6), (a+16.5, y+13), (a+6.5, y+22.4), (b-15.6, y+22.4), (b-5, y+13), (b-15.6, y+3.6)]])
 # ---- loose parts, all in one sheet -----------------------------------------
 def atlas():
     J = lambda n: (100+(n % 9)*210, 120+(n//9)*150)
@@ -171,9 +214,6 @@ def atlas():
     for i, c in enumerate(("#c9584a", "#d9a23c", "#4f9a63", "#8b6aa0", "#e07f35")): lump(40+i*78, 170, 19, SNOW, .5, mat("guest", c, "snow"))
     lump(40+5*78, 170, 19, mat("ghost", "#bcd3e4", "snow"), .5)
     for i in range(3): cyl(560+i*60, 170, 0, 20, .22, paint([MUST, OX, SAGE][i]), "X")          # beads
-    box(740, 164, 88, 13, -.35, .35, paint(OX)); box(860, 170, 88, 7, -.35, .35, BRASS)          # plate up, down
-    for i, m in enumerate((WOOD, BRASS)):                                                         # nests, front lip only
-        x = 1030+i*150; o = cyl(x, 176, -.1, 40, .17, m, "Z", 56)
     for i, (c, op) in enumerate(((OX, 0), (OX, 1), (NAVY, 0), (NAVY, 1))):                        # doors
         x, y = 80+i*130, 340; cut(arch(x, y, 42, 114), .1, .34, WOOD, .03, [arch(x, y-1, 28, 94)[::-1]])
         if op: cut(arch(x, y, 28, 94), .25, .04, mat("lamp", "#ffcf73", "glow"), .005); cut([(x+28, y), (x+52, y+8), (x+52, y-70), (x+28, y-76)], -.1, .06, paint(c))
@@ -190,8 +230,6 @@ def atlas():
     for i, m in enumerate((WOOD, BRASS)): x = 740+i*90; cut(gear(x, 290, 30, 9), 0, .16, m, .02, [ring(x, 290, 9)[::-1]]); cyl(x, 290, 0, 12, .24, paint(OX), "Y")
     for i, m in enumerate((WOOD, BRASS)): cut(star(940+i*100, 290, 38), 0, .16, m, .03); ball(940+i*100, 290, -.08, 7, paint(OX))
     torus(1150, 290, 0, 26, 5, BRASS); torus(1150, 257, 0, 6, 2, BRASS)
-    pts = [(1240+math.sin(i/12*2*math.pi)*20, 320-i*.72, -math.cos(i/12*2*math.pi)*.2) for i in range(72)]; wire(pts, 0, 3.6, BRASS)    # coil
-    box(1310, 280, 70, 12, -.38, .38, paint(OX)); box(1410, 280, 70, 12, -.38, .38, WOOD)
     box(1520, 250, 190, 44, -.45, .45, paint(OX)); box(1514, 248, 202, 9, -.5, .5, WOOD); [cyl(1552+i*42, 275, -.46, 11, .05, BRASS) for i in range(4)]; [cyl(1552+i*42, 275, -.49, 8, .03, mat("dial", "#f6efe0", "gloss")) for i in range(4)]
     cyl(1790, 275, 0, 16, .16, BRASS); cyl(1790, 275, -.05, 9, .16, paint(OX))                    # pulley
     box(60, 420, 146, 22, -.5, .5, BRASS); box(240, 420, 146, 22, -.5, .5, WOOD)                 # lift on, off
@@ -206,7 +244,7 @@ def atlas():
             a = i/6*math.pi/2+k*math.pi/2; p = lambda r, t: (cx+math.cos(a+t)*r, cy+math.sin(a+t)*r); cut([p(3, 0), p(42, .05), p(40, .75), p(14, .95)], -.05*(k % 2), .03, paint([OX, IVORY][k % 2]), .008)
         cyl(cx, cy, -.12, 6, .1, BRASS)
     cut([(1130, 424), (1156, 424), (1143, 442)], 0, .12, BRASS, .02)
-{"plate": plate, "atlas": atlas, "ground": ground}[mode]()
+{"plate": plate, "atlas": atlas, "ground": ground, "props": props}[mode]()
 # ---- light and camera ------------------------------------------------------
 def lamp(loc, target, size, power, col):
     d = bpy.data.lights.new("a", "AREA"); d.size = size; d.energy = power; d.color = col; o = bpy.data.objects.new("a", d); o.location = loc; o.rotation_euler = (Vector(target)-Vector(loc)).to_track_quat("-Z", "Y").to_euler(); sc.collection.objects.link(o)
@@ -217,4 +255,5 @@ sc.render.engine = "CYCLES"; pr = bpy.context.preferences.addons["cycles"].prefe
 for d in pr.devices: d.use = d.type == "OPTIX"
 sc.cycles.device = "GPU"; sc.cycles.samples = int(spp); sc.cycles.use_denoising = True; sc.cycles.max_bounces = 7
 sc.render.resolution_x, sc.render.resolution_y = 2560, 1440; sc.render.resolution_percentage = int(pct); sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.view_settings.exposure = .35
+if mode == "props": sc.render.use_border = True; sc.render.border_min_x, sc.render.border_max_x, sc.render.border_min_y, sc.render.border_max_y = 0, 1, 1-1070/1080, 1-700/1080
 sc.render.film_transparent = mode != "plate"; sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_mode = "RGB" if mode == "plate" else "RGBA"; sc.render.filepath = os.path.abspath(out); bpy.ops.render.render(write_still=True)
