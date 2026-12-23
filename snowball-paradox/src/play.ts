@@ -506,7 +506,9 @@ export class TheGame {
           "Roll left to the diamond. In ten seconds, your path becomes an echo.";
     }
     if (this.waiting && this.level !== 0 && this.data.hints)
-      msg += "  ·  Move to start";
+      msg += "  ·  Move or press Enter to start";
+    if (this.waiting && this.final && n >= 3 && this.data.hints)
+      msg = "Press Enter to let the wind carry you.";
     if (!this.data.hints && !this.waiting) msg = "";
     if (this.ttl > 0) msg = this.banner;
     if (this.mode === "replay") msg = "";
@@ -545,7 +547,7 @@ export class TheGame {
     } else {
       l.record();
       this.notice(
-        "Echo " + l.tracks.length + " recorded. Move to start the next loop.",
+        "Echo " + l.tracks.length + " recorded. Move or press Enter to start.",
       );
     }
     this.audio.rewind();

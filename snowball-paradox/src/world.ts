@@ -64,8 +64,8 @@ export const bell = (x: number, y: number): Sensor => ({
 export const clamp = (n: number, a: number, b: number) =>
   Math.max(a, Math.min(n, b));
 export const floorY = (f: Surface, t: number, x = f.x) => {
-  const phase = (t + 180) % 280;
-  const u = clamp((phase - 32) / 92, 0, 1) - clamp((phase - 168) / 92, 0, 1);
+  const phase = t % 410;
+  const u = clamp((phase - 60) / 92, 0, 1) - clamp((phase - 270) / 92, 0, 1);
   return (
     f.y -
     f.rise * clamp((x - f.x) / f.w, 0, 1) -

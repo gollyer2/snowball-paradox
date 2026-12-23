@@ -42,7 +42,8 @@ export class Roller {
   step(t: number, input: Control, net: Circuit, events: Pulse[]) {
     const { floors, goal, machines } = net.level;
     const under = floors[this.ground];
-    const grounded = under && net.powered(under.power);
+    const grounded =
+      under && (under.kind === "lift" || net.powered(under.power));
     if (grounded) this.grace = 7;
     if (input.jump) this.buffer = 8;
     const dir = clamp(input.dir, -1, 1);
@@ -104,10 +105,14 @@ export class Roller {
     if (this.vy >= 0) {
       for (let i = 0; i < floors.length; i++) {
         const f = floors[i];
-        if (this.x < f.x - 4 || this.x > f.x + f.w + 4 || !net.powered(f.power))
+        if (
+          this.x < f.x - 4 ||
+          this.x > f.x + f.w + 4 ||
+          (f.kind !== "lift" && !net.powered(f.power))
+        )
           continue;
-        const next = floorY(f, t + 1, this.x) - R,
-          old = floorY(f, t, prevX) - R;
+        const next = net.height(f, t + 1, this.x) - R,
+          old = net.height(f, t, prevX) - R;
         if (prevY <= old + 1.25 && (this.y >= next || before === i)) {
           if (this.vy > 185) events.push({ kind: "land", at: this.sample() });
           this.y = next;

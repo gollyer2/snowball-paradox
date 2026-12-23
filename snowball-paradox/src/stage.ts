@@ -162,7 +162,7 @@ export class Stage extends Instruments {
       c.fillRect(0, 0, 1280, 720);
       if (art === 2 || final || art === 7) {
         c.save();
-        c.globalAlpha = final ? 0.52 : 0.32;
+        c.globalAlpha = final ? 0.19 + Math.min(win * 0.14, 0.38) : 0.15;
         this.gear(620 + view * 13, 344, 246, t * 0.06, "#fae2ad");
         if (final)
           this.dial(

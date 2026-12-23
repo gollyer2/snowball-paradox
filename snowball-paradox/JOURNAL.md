@@ -23,3 +23,7 @@ Built eight environments with the built-in generator. Chose cool shadows for int
 ## Vertical slice
 
 Launched the actual Phaser game in headless Chrome. Keyboard movement reached the diamond. Sealing the path and moving right produced a visible glowing echo, the lit bridge and the open clock. Reviewed the title, duet, pause and settings. The single test level currently gets the finale clock treatment because it is also the last level. Reserve that large clock for the real finale and reduce its opacity. The opening controls need to explain that movement starts time.
+
+## Campaign and route tests
+
+The first automated playthrough found that the third jump in Three Bells was too early and that the Clockwork River lift left without the player. Delayed the jump until the right edge of the terrace. The lift now waits at rest, boards the player and starts its motion relative to the pressure plate. The approach to the first gap is longer. Added an Enter prompt for starting without rolling. All twelve Node tests and the Python path audit pass. Recorded solutions use one to three echoes. No human playtime estimate has been verified.

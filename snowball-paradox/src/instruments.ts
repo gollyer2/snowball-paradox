@@ -120,7 +120,7 @@ export class Instruments {
     const c = this.c,
       w = f.w,
       t = l.tick,
-      y = floorY(f, t),
+      y = l.net.height(f, t),
       on = l.net.powered(f.power),
       bridge = f.kind === "bridge",
       lift = f.kind === "lift";

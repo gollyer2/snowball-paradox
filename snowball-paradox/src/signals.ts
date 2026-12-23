@@ -1,5 +1,5 @@
 import type { Frame, Level, Pulse, Sensor } from "./world.ts";
-import { R } from "./world.ts";
+import { R, floorY, type Surface } from "./world.ts";
 export function overlaps(p: Frame, s: Sensor) {
   const dx = Math.abs(p.x - s.x),
     dy = p.y + R - s.y;
@@ -25,6 +25,11 @@ export class Circuit {
   }
   powered(id?: number) {
     return id === undefined || (id === -1 ? this.open : this.active[id]);
+  }
+  height(f: Surface, t: number, x = f.x) {
+    if (f.kind !== "lift") return floorY(f, t, x);
+    if (!this.powered(f.power)) return f.y;
+    return floorY(f, Math.max(0, t - this.seen[f.power!]), x);
   }
   update(t: number, balls: Frame[], events: Pulse[]) {
     let newHit = false;
