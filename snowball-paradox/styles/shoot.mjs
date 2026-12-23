@@ -2,7 +2,7 @@
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
 const [out, k, ...shots] = process.argv.slice(2);
-const s = await createServer({ root: "styles", configFile: false, logLevel: "error", server: { host: "127.0.0.1", port: 0, fs: { allow: [".."] } } });
+const s = await createServer({ root: "styles", configFile: false, logLevel: "error", server: { hmr: false, watch: null, host: "127.0.0.1", port: 0, fs: { allow: [".."] } } });
 await s.listen();
 const b = await chromium.launch({ channel: "chrome" }), by = Map.groupBy(shots, (x) => x.split(":")[0]);
 const pages = [];

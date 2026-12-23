@@ -2,16 +2,21 @@
 // Opens the packed page from disk, one page per style: solve it live, then take over by keyboard.
 import { chromium } from "playwright-core";
 import { pathToFileURL } from "node:url";
+import { Loop } from "../src/loop.ts";
+import { sampler, demo, inputAt } from "./level.ts";
 const url = pathToFileURL("STYLE-PREVIEWS.html").href, ids = ["linocut", "knitwear", "pencil-test", "ski-poster", "toy-theatre"];
 const b = await chromium.launch({ channel: process.argv[2] ?? "chrome" });
 let bad = 0;
+// The moment the demonstration wins, worked out from the rules so that retiming it cannot leave this check behind.
+const run = new Loop(sampler); for (const [i, take] of demo.entries()) { while (run.state === "rolling") { if (run.tick === take.end) { run.finish(); break; } run.advance(inputAt(take, run.tick)); } if (i < demo.length - 1) run.record(); }
+const end = run.tick; if (run.state !== "won") { bad++; console.log("the demonstration does not win"); }
 const part = process.argv[3] ?? "";
 if (part !== "play") await Promise.all(ids.map(async (id) => {
   const p = await b.newPage({ viewport: { width: 1920, height: 1128 } }), errs = [];
   p.on("pageerror", (e) => errs.push(e.message)); p.on("request", (r) => /^https?:/.test(r.url()) && errs.push("network " + r.url()));
   await p.goto(url + "#" + id); await p.waitForFunction(() => window.preview?.state.ready === 5, null, { timeout: 60000 });
   // Draw every take at many moments so each part of each renderer runs.
-  const won = await p.evaluate(async (i) => { let w = false; for (let t = 0; t < 6; t++) for (const at of [5, 24, 60, 125, 170, 300, 461]) { const s = await window.preview.show(i, t, at); w ||= s.state === "won"; } return w; }, id);
+  const won = await p.evaluate(async ([i, end]) => { let w = false; for (let t = 0; t < 6; t++) for (const at of [5, 24, 60, 125, 170, 300, end]) { const s = await window.preview.show(i, t, at); w ||= s.state === "won"; } return w; }, [id, end]);
   const cost = await p.evaluate(async (i) => { await window.preview.show(i, 5, 100); window.preview.resume(); const t = performance.now(), n = await new Promise((ok) => { let k = 0; const f = () => (performance.now() - t > 2500 ? ok(k) : (k++, requestAnimationFrame(f))); f(); }); return Math.round(n / 2.5); }, id);
   await p.evaluate(() => window.preview.play()); const x0 = await p.evaluate(() => window.preview.state.x);
   await p.keyboard.down("a"); await p.waitForTimeout(500); await p.keyboard.up("a"); const x1 = await p.evaluate(() => window.preview.state.x);
