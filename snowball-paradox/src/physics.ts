@@ -11,6 +11,9 @@ import {
   type Pulse,
   type Control,
   type Frame,
+  type Surface,
+  type Point,
+  type Skill,
 } from "./world.ts";
 import type { Circuit } from "./signals.ts";
 const approach = (a: number, b: number, k: number) => a + clamp(b - a, -k, k);
@@ -24,14 +27,35 @@ export class Roller {
   grace = 6;
   buffer = 0;
   boost = 0;
-  constructor(level: Level) {
-    this.x = level.spawn.x;
-    this.y = level.spawn.y - R;
+  lane: number;
+  flipped = false;
+  dash = 0;
+  ready = true;
+  facing = 1;
+  broken = 0;
+  dead = false;
+  rope?: Point;
+  ropeLength = 0;
+  angle = 0;
+  speed = 0;
+  coast = 0;
+  steps: Surface[] = [];
+  vaulted = false;
+  parked = false;
+  constructor(level: Level, lane = 1) {
+    this.lane = lane;
+    const start = lane === 2 ? level.twin!.spawn : level.spawn;
+    this.x = start.x;
+    this.y = start.y - R;
+    this.facing =
+      (lane === 2 ? level.twin!.goal : level.goal).x < this.x ? -1 : 1;
     this.ground = level.floors.findIndex(
       (f) =>
+        (!f.lane || f.lane === lane) &&
+        !f.ceiling &&
         this.x >= f.x &&
         this.x <= f.x + f.w &&
-        floorY(f, 0, this.x) === level.spawn.y,
+        floorY(f, 0, this.x) === start.y,
     );
   }
   sample(): Frame {
@@ -41,27 +65,166 @@ export class Roller {
       spin: this.spin,
       ground: this.ground,
       vy: this.vy,
+      flipped: this.flipped,
+      dash: this.dash > 0,
+      rope: this.rope,
+      steps: this.steps,
+      broken: this.broken,
+      vault: this.vaulted,
+      parked: this.parked,
     };
   }
-  step(t: number, input: Control, net: Circuit, events: Pulse[]) {
-    const { floors, goal, machines } = net.level;
+
+  step(
+    t: number,
+    input: Control,
+    net: Circuit,
+    events: Pulse[],
+    echoes: Frame[] = [],
+  ) {
+    const level = net.level;
+    const { goal, machines } = level;
+    const floors = level.charges
+      ? [...level.floors, ...this.steps]
+      : level.floors;
     const under = floors[this.ground];
-    const grounded = under && (carriage(under) || net.powered(under.power));
-    if (grounded) this.grace = 7;
-    if (input.jump) this.buffer = 8;
+    const grounded = !!under && (carriage(under) || net.powered(under.power));
+    const press = (name: Skill) =>
+      level.skill === name
+        ? input.skill
+        : level.secondary === name && input.second;
+    const held = (name: Skill) =>
+      level.skill === name
+        ? input.hold
+        : level.secondary === name && input.altHold;
+    const ability = (id: number) =>
+      events.push({ kind: "ability", at: this.sample(), id });
     const dir = clamp(input.dir, -1, 1);
+    if (dir) this.facing = dir;
+    this.parked = !!(this.lane === 2 && held("twin") && grounded);
+    if (this.parked) {
+      this.vx = 0;
+      this.buffer = 0;
+      return;
+    }
+    if (grounded) {
+      this.grace = 7;
+      if (this.dash <= 0) this.ready = true;
+      this.vaulted = false;
+    }
+    if (input.jump) this.buffer = 8;
+    if (press("flip") && grounded) {
+      this.flipped = !this.flipped;
+      this.ground = -1;
+      this.grace = 0;
+      this.buffer = 0;
+      this.vy = 0;
+      ability(1);
+    }
+    const sign = this.flipped ? -1 : 1;
+    if (press("dash") && this.ready && !this.rope && !this.boost) {
+      this.ready = false;
+      this.dash = 12;
+      this.vx = 790 * this.facing;
+      ability(0);
+    }
+    if (
+      press("vault") &&
+      !this.vaulted &&
+      echoes.some((e) => nearEcho(this, e))
+    ) {
+      this.vaulted = true;
+      this.vy = -935;
+      this.ground = -1;
+      this.grace = 0;
+      this.buffer = 0;
+      this.boost = 0;
+      ability(5);
+    }
+    if (
+      press("build") &&
+      !grounded &&
+      !this.rope &&
+      this.steps.length < (level.charges ?? 1) &&
+      this.y > 110 &&
+      this.y < 570
+    ) {
+      const step: Surface = {
+        x: clamp(this.x - 86, 0, 1108),
+        y: this.y + R,
+        w: 172,
+        rise: 0,
+        kind: "snow",
+        made: true,
+      };
+      this.steps = [...this.steps, step];
+      this.ground = floors.length;
+      floors.push(step);
+      this.vy = 0;
+      this.vx = dir * 266;
+      this.coast = 0;
+      this.grace = 7;
+      ability(3);
+    }
+    if (held("swing") && !this.rope && !this.dash) {
+      const a = catchable(this, level.anchors ?? [], this.facing);
+      if (a) {
+        this.rope = a;
+        this.ropeLength = Math.hypot(this.x - a.x, this.y - a.y);
+        this.angle = Math.atan2(this.x - a.x, this.y - a.y);
+        this.speed =
+          (this.vx * Math.cos(this.angle) - this.vy * Math.sin(this.angle)) /
+          this.ropeLength;
+        this.grace = 0;
+        this.ground = -1;
+        this.buffer = 0;
+        ability(2);
+      }
+    }
+    if (this.rope && !held("swing")) {
+      this.rope = undefined;
+      this.coast = 45;
+      ability(2);
+    }
+    const prevX = this.x,
+      prevY = this.y;
+    if (this.rope) {
+      // Integrate a pendulum with a tangential push from the roll keys.
+      const a = this.rope,
+        L = this.ropeLength;
+      this.speed +=
+        (-gravity * Math.sin(this.angle) + dir * 470 * Math.cos(this.angle)) /
+        (L * HZ);
+      this.speed *= 0.997;
+      this.angle += this.speed / HZ;
+      this.x = a.x + L * Math.sin(this.angle);
+      this.y = a.y + L * Math.cos(this.angle);
+      this.vx = L * this.speed * Math.cos(this.angle);
+      this.vy = -L * this.speed * Math.sin(this.angle);
+      this.spin += (this.x - prevX) / R;
+      this.collide(level, prevX, events);
+      return;
+    }
     const ice = grounded && under.kind === "ice";
-    if (this.boost <= 0)
+    if (this.boost <= 0 && this.dash <= 0)
       this.vx = approach(
         this.vx,
         dir * 266,
-        ice ? (dir ? 17 : 5) : grounded ? (dir ? 31 : 38) : 19,
+        this.coast > 0 && dir * this.vx > 0
+          ? 4
+          : ice
+            ? dir
+              ? 17
+              : 5
+            : grounded
+              ? dir
+                ? 31
+                : 38
+              : 19,
       );
     const belt = grounded && under.kind === "belt" ? 82 : 0;
-    const prevX = this.x,
-      prevY = this.y;
     if (this.buffer > 0 && this.grace > 0) {
-      this.vy = -642;
+      this.vy = -642 * sign;
       this.buffer = 0;
       this.grace = 0;
       this.ground = -1;
@@ -69,8 +232,9 @@ export class Roller {
     }
     this.buffer--;
     this.grace--;
-    this.boost--;
-    this.vy += gravity / HZ;
+    this.boost = Math.max(0, this.boost - 1);
+    this.coast = Math.max(0, this.coast - 1);
+    if (!this.dash) this.vy += (gravity * sign) / HZ;
     for (const m of machines) {
       if (!net.powered(m.power)) continue;
       if (m.kind === "wind") {
@@ -89,6 +253,7 @@ export class Roller {
         this.vy >= 0 &&
         this.boost <= 0
       ) {
+        this.dash = 0;
         this.vy = -launchRise;
         this.vx = launchSpeed(m);
         // The return spring carries the ball almost to the upper plate before steering resumes.
@@ -111,29 +276,73 @@ export class Roller {
       this.x = goal.x - facing * 56;
       this.vx = facing * Math.min(0, this.vx * facing);
     }
-    this.spin += (this.x - prevX - carry) / R;
-    this.y += this.vy / HZ;
+
+    this.y += this.dash ? 0 : this.vy / HZ;
+    this.collide(level, prevX, events);
+    this.spin += ((this.x - prevX - carry) / R) * sign;
+    if (this.dash && !--this.dash) this.vx = 266 * Math.sign(this.vx);
     const before = this.ground;
     this.ground = -1;
-    if (this.vy >= 0) {
-      for (let i = 0; i < floors.length; i++) {
-        const f = floors[i];
+    if (this.vy * sign >= 0) {
+      for (const [i, f] of floors.entries()) {
         const left = net.left(f, t + 1);
         if (
+          !!f.ceiling !== this.flipped ||
+          (f.lane && f.lane !== this.lane) ||
           this.x < left - 4 ||
           this.x > left + f.w + 4 ||
           (!carriage(f) && !net.powered(f.power))
         )
           continue;
-        const next = net.height(f, t + 1, this.x) - R,
-          old = net.height(f, t, prevX) - R;
-        if (prevY <= old + 1.25 && (this.y >= next || before === i)) {
-          if (this.vy > 185) events.push({ kind: "land", at: this.sample() });
+        const next = net.height(f, t + 1, this.x) - R * sign,
+          old = net.height(f, t, prevX) - R * sign;
+        if (
+          (prevY - old) * sign <= 1.25 &&
+          ((this.y - next) * sign >= 0 || before === i)
+        ) {
+          if (this.vy * sign > 185)
+            events.push({ kind: "land", at: this.sample() });
           this.y = next;
           this.ground = i;
           this.vy = 0;
+          this.coast = 0;
+          break;
         }
       }
     }
   }
+  collide(level: Level, prevX: number, events: Pulse[]) {
+    for (const [i, b] of (level.blocks ?? []).entries()) {
+      if (
+        (b.lane && b.lane !== this.lane) ||
+        this.broken & (1 << i) ||
+        this.y + R <= b.top ||
+        this.y - R >= b.bottom ||
+        Math.abs(this.x - b.x) > R + 11
+      )
+        continue;
+      if (!b.glass) {
+        this.dead = true;
+        return;
+      }
+      if (this.dash) {
+        this.broken |= 1 << i;
+        events.push({ kind: "break", at: { x: b.x, y: this.y } });
+      } else {
+        this.x = b.x + Math.sign(prevX - b.x) * (R + 11);
+        this.vx = 0;
+      }
+    }
+  }
+}
+export const nearEcho = (p: Point, e: Point) =>
+  Math.hypot(p.x - e.x, p.y - e.y) <= 114;
+export function catchable(p: Point, hooks: Point[], dir: number) {
+  return hooks.find(
+    (a) =>
+      (a.x - p.x) * dir > 64 &&
+      Math.abs(a.x - p.x) <= 265 &&
+      p.y - a.y > 40 &&
+      Math.hypot(a.x - p.x, a.y - p.y) <= 390,
+  );
 }

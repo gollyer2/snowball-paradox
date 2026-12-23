@@ -3,9 +3,37 @@ export const HZ = 60,
   R = 19,
   MAX = 6;
 export type Point = { x: number; y: number };
-export type Frame = Point & { spin: number; ground: number; vy: number };
+export type Skill = "dash" | "flip" | "swing" | "build" | "twin" | "vault";
+export const abilities: Record<Skill, string> = {
+  dash: "Dash",
+  flip: "Flip",
+  swing: "Hold to swing",
+  build: "Make ice",
+  twin: "Hold blue still",
+  vault: "Echo vault",
+};
+export type Frame = Point & {
+  spin: number;
+  ground: number;
+  vy: number;
+  flipped?: boolean;
+  dash?: boolean;
+  rope?: Point;
+  steps?: Surface[];
+  broken?: number;
+  vault?: boolean;
+  twin?: Frame;
+  parked?: boolean;
+};
 export type Track = Frame[];
-export type Control = { dir: number; jump?: boolean };
+export type Control = {
+  dir: number;
+  jump?: boolean;
+  skill?: boolean;
+  hold?: boolean;
+  second?: boolean;
+  altHold?: boolean;
+};
 export type Surface = Point & {
   w: number;
   kind: "snow" | "ice" | "belt" | "bridge" | "lift" | "tram";
@@ -13,6 +41,9 @@ export type Surface = Point & {
   power?: number;
   travel?: number;
   distance?: number;
+  ceiling?: boolean;
+  lane?: 1 | 2;
+  made?: boolean;
 };
 export type Sensor = Point & {
   kind: "plate" | "switch" | "bell";
@@ -34,6 +65,18 @@ export type Level = {
   floors: Surface[];
   sensors: Sensor[];
   machines: Device[];
+  skill?: Skill;
+  secondary?: Skill;
+  twin?: { spawn: Point; goal: Point; mirror: boolean };
+  anchors?: Point[];
+  blocks?: {
+    x: number;
+    top: number;
+    bottom: number;
+    glass?: boolean;
+    lane?: number;
+  }[];
+  charges?: number;
   chord?: { ids: number[]; window: number; hold: number };
 };
 export const ground = (
@@ -93,6 +136,8 @@ export type Pulse = {
   kind:
     | "trip"
     | "bloom"
+    | "ability"
+    | "break"
     | "jump"
     | "land"
     | "launch"

@@ -22,7 +22,8 @@ test("a lone snowball falls, an echo holds the bridge, replay wins on the same t
   assert.ok(l.net.open);
   l.retry();
   assert.equal(l.tracks.length, 1);
-  run(l, 1, 240, 119);
+  for (let i = 0; i < 240; i++)
+    l.advance({ dir: 1, skill: i === 73, jump: i === 96 });
   assert.equal(l.state, "won");
   const p = l.performance();
   while (p.state === "rolling") p.advance({ dir: 0 }, l.path);

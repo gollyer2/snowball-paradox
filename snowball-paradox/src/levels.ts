@@ -1,10 +1,11 @@
 import { ground as g, pad, key, bell, tram, type Level } from "./world.ts";
-export const levels: Level[] = [
+import { newChapters, glass } from "./journeys.ts";
+const firstEdition: Level[] = [
   {
     name: "The First Memory",
     art: 1,
     task: "Hold the left plate and reach the clock.",
-    hint: "Roll left onto the diamond. Stop there and press E to finish the loop. Then roll right with your echo and jump up to the clock.",
+    hint: "Roll left onto the diamond and press E. Next time roll right. Tap X near the violet wall to burst through it. Jump onto the last step.",
     spawn: { x: 366, y: 520 },
     goal: { x: 1152, y: 429 },
     floors: [
@@ -20,7 +21,7 @@ export const levels: Level[] = [
     name: "Two Places at Once",
     art: 5,
     task: "Touch the two cogs within 1.5 seconds of each other.",
-    hint: "Jump to the left cog and record the landing. Take the matching jump to the right. Once both ring, you have four seconds to reach the clock.",
+    hint: "Jump to the left cog and record the landing. Take the matching jump to the right. After the right cog, dash through the crystal with X, then jump to the clock.",
     spawn: { x: 482, y: 552 },
     goal: { x: 1150, y: 342 },
     floors: [
@@ -37,7 +38,7 @@ export const levels: Level[] = [
     name: "The Snowball Machine",
     art: 2,
     task: "Power the launcher. Catch the high cog before the clock.",
-    hint: "Leave an echo on the low diamond. Wait for it by the belt. The launcher throws you up and right. Land on the cog, then jump to the clock.",
+    hint: "Dash left with X through the violet ice. Stop at the diamond and press E. Next time roll right onto the belt. The launcher throws you up and right. Land on the cog, then jump to the clock.",
     spawn: { x: 341, y: 531 },
     goal: { x: 1148, y: 226 },
     floors: [
@@ -53,12 +54,12 @@ export const levels: Level[] = [
   {
     name: "The Lantern Line",
     art: 9,
-    task: "Hold the signal and ride through the hanging bell.",
-    hint: "Leave an echo on the station diamond. Roll right onto the little carriage and wait near its center. When it reaches the far end, jump to the door.",
+    task: "Ride through the bell. Jump and dash from the end of the line.",
+    hint: "Leave an echo on the station diamond. Roll right onto the little carriage and wait near its center. Jump right from the far end. Tap X at the top of the jump to dash the rest of the way.",
     spawn: { x: 287, y: 486 },
     goal: { x: 1168, y: 284 },
-    floors: [g(0, 486, 420), tram(420, 486, 454, 106), g(1064, 284, 216)],
-    sensors: [pad(109, 486), bell(748, 447)],
+    floors: [g(0, 486, 420), tram(420, 486, 234, 106), g(1064, 284, 216)],
+    sensors: [pad(109, 486), bell(655, 427)],
     machines: [],
     chord: { ids: [1], window: 90, hold: 600 },
   },
@@ -66,7 +67,7 @@ export const levels: Level[] = [
     name: "The Frozen Garden",
     art: 3,
     task: "Ride the wind. Hold the high plate for your next self.",
-    hint: "Jump left to start five seconds of wind. In your next loop, wait in the updraft, then drift right and stop on the high diamond. Record that path too. Ride up again to cross.",
+    hint: "Jump left to start five seconds of wind. In your next loop, wait in the updraft, then drift right and stop on the high diamond. Record that path too. Ride up again. Tap X to dash through the violet crystal.",
     spawn: { x: 307, y: 566 },
     goal: { x: 1152, y: 252 },
     floors: [
@@ -102,48 +103,48 @@ export const levels: Level[] = [
   {
     name: "The Three Bells",
     art: 4,
-    task: "Ring all three bells within 1.5 seconds.",
-    hint: "Record a jump left to the outer bell, then one right to its twin. For the middle bell, jump onto a side terrace and jump back toward the center. The clock stays open once all three sing.",
+    task: "Vault with X beside an echo. Ring all three bells within 1.5 seconds.",
+    hint: "Record a jump left to the outer bell, then one right to its twin. For the middle bell, press X beside the echoes at the start to vault straight up. Roll right when the bells ring.",
     spawn: { x: 573, y: 565 },
     goal: { x: 1158, y: 346 },
     floors: [
       g(0, 565, 1070),
       g(52, 455, 367),
       g(711, 455, 309),
-      g(454, 345, 222),
+      g(435, 303, 257),
       g(986, 346, 294),
     ],
-    sensors: [bell(145, 455), bell(564, 345), bell(943, 455)],
+    sensors: [bell(145, 455), bell(564, 303), bell(943, 455)],
     machines: [],
     chord: { ids: [0, 1, 2], window: 90, hold: 600 },
   },
   {
     name: "Clockwork River",
     art: 6,
-    task: "Hold the lift power. Bring the high bridge into place.",
-    hint: "Record the left plate, then board the lift and wait for the top. Leave a second echo on the upper diamond. Ride again, jump onto the cog ledge and cross before the cog winds down.",
+    task: "Ride the lift. Vault from the upper echo to the cog.",
+    hint: "Record the left plate, then board the lift and wait for the top. Leave a second echo on the upper diamond. Ride up again. Press X beside the upper echo to vault right onto the cog and cross.",
     spawn: { x: 315, y: 545 },
     goal: { x: 1170, y: 226 },
     floors: [
       g(0, 545, 484),
-      g(484, 545, 184, "lift", 0, 0, 222),
-      g(675, 323, 179),
+      g(484, 545, 184, "lift", 0, 0, 163),
+      g(675, 382, 179),
       g(884, 226, 108),
       g(992, 226, 97, "bridge", 0, 1),
       g(1089, 226, 191),
     ],
-    sensors: [pad(107, 545), pad(755, 323), key(940, 226, 105)],
+    sensors: [pad(107, 545), pad(755, 382), key(956, 226, 105)],
     machines: [],
   },
   {
     name: "Below the Ice",
     art: 11,
-    task: "Launch back over the ice. Keep the high bridge open.",
-    hint: "Put one echo on the low diamond. Roll right and release the keys as the spring throws you left. Leave a second echo on the upper diamond. Ride the spring again, roll down the slope and jump from the cog.",
+    task: "Hold the bridge, then vault from an echo at the cog.",
+    hint: "Put one echo on the low diamond. Roll right and release the keys as the spring throws you left. Leave a second echo on the upper diamond. Record a third echo by the cog. On your last run vault left with X beside that echo.",
     spawn: { x: 966, y: 547 },
-    goal: { x: 117, y: 310 },
+    goal: { x: 117, y: 208 },
     floors: [
-      g(0, 310, 257),
+      g(0, 208, 257),
       g(285, 406, 278),
       g(563, 406, 186, "bridge", 87, 1),
       g(749, 319, 226),
@@ -175,26 +176,26 @@ export const levels: Level[] = [
   {
     name: "The Orrery",
     art: 12,
-    task: "Ring the west bell within 1.5 seconds of the carriage bell.",
-    hint: "Leave one echo on the low diamond. Next, jump onto the small ledge on the left. When the clock reads 7.5 seconds, jump left to ring the high bell. Record the path. Ride the carriage through the other bell and jump to the door.",
+    task: "Match the bells within 1.5 seconds. Vault from the carriage.",
+    hint: "Leave one echo on the low diamond. Next, jump onto the small ledge on the left. When the clock reads 7.5 seconds, jump left to ring the high bell. Record the path. Record one ride on the carriage. Ride with that echo and press X to vault right at the far end.",
     spawn: { x: 366, y: 521 },
     goal: { x: 1163, y: 219 },
     floors: [
       g(0, 521, 518),
       g(164, 416, 164),
       g(0, 311, 155),
-      tram(518, 521, 324, 213),
+      tram(518, 521, 324, 109),
       g(1041, 219, 239),
     ],
-    sensors: [pad(109, 521), bell(79, 311), bell(938, 313)],
+    sensors: [pad(109, 521), bell(79, 311), bell(938, 417)],
     machines: [],
     chord: { ids: [1, 2], window: 90, hold: 600 },
   },
   {
     name: "The Final Snowfall",
     art: 8,
-    task: "Hold both diamonds. Ring the two bells within two seconds.",
-    hint: "Keep one echo on each side diamond. A third jumps left twice to the low bell. Begin the last loop in the central updraft. Wait for the high bell, then roll right along the golden bridge.",
+    task: "Hold both diamonds. Vault from the right echo to the high bell.",
+    hint: "Keep one echo on each side diamond. A third jumps left twice to the low bell. On the last loop, jump to the right plate, vault left from its echo with X, and turn back toward the door above the middle bell.",
     spawn: { x: 538, y: 578 },
     goal: { x: 1156, y: 244 },
     floors: [
@@ -207,7 +208,28 @@ export const levels: Level[] = [
       g(1050, 244, 230),
     ],
     sensors: [pad(257, 469), pad(819, 469), bell(89, 363), bell(539, 244)],
-    machines: [{ kind: "wind", x: 538, y: 578, power: 0, top: 244 }],
+    machines: [],
     chord: { ids: [2, 3], window: 120, hold: 600 },
   },
+];
+
+const first = firstEdition.slice(0, 5);
+for (const l of first) l.skill = "dash";
+first[0].blocks = [glass(740, 520)];
+first[1].blocks = [glass(945, 440)];
+first[2].blocks = [glass(223, 531)];
+first[4].blocks = [glass(963, 305)];
+const last = [6, 7, 8, 10, 11].map((i) => firstEdition[i]);
+for (const l of last) l.skill = "vault";
+export const campaign = [...first, ...newChapters, ...last];
+export const extras = [firstEdition[5], firstEdition[9]];
+export const levels = [...campaign, ...extras];
+export const chapters = [
+  ["Crystal Rush", "Dash through violet ice and over open air."],
+  ["Turn the Sky", "Reverse gravity from solid ground."],
+  ["The Bell Ropes", "Catch a ring, swing and let go."],
+  ["Winter Architects", "Make a platform beneath you in midair."],
+  ["Twin Paths", "Steer both snowballs into their own clocks."],
+  ["A Leap in Time", "Vault from the echoes of your earlier runs."],
+  ["From the Archive", "Two original puzzles outside the campaign."],
 ];

@@ -63,3 +63,9 @@ The ZIP contains 40 files matching the production build byte for byte. Its SHA-2
 ## Gallery
 
 The README includes a visual tour of the workshop, four new locations and Level Select. Its screenshots come from the packaged game. The gallery stays outside the playable archive.
+
+## Six ways through winter
+
+Thirty numbered puzzles now teach dash, gravity, rope swings, ice construction, twin controls and echo vaults in groups of five. Twenty new layouts have no sensors. Ten earlier puzzles gain new movement rules. The two remaining originals sit in an unnumbered archive. The simulation includes the state of each ability and the second ball in recorded frames. Save migration covers both previous versions and all 32 completion flags.
+
+All 40 model tests pass, including the independent five-tick input variations. The reference route for every numbered puzzle fails when the new controls are removed. The Python path audit covers both the campaign and archive.

@@ -18,6 +18,7 @@ export class Circuit {
   departure = -1;
   constructor(level: Level) {
     this.level = level;
+    this.open = !level.sensors.length;
     for (const _ of level.sensors) {
       this.active.push(false);
       this.seen.push(-10000);

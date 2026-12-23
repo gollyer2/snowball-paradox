@@ -4,7 +4,15 @@ import { Loop } from "../src/loop.ts";
 import { Circuit } from "../src/signals.ts";
 import { levels } from "../src/levels.ts";
 import { MAX, LIMIT } from "../src/world.ts";
-import { defaults, restore, save, complete } from "../src/save.ts";
+import {
+  MAIN,
+  marked,
+  available,
+  defaults,
+  restore,
+  save,
+  complete,
+} from "../src/save.ts";
 import { routes, input } from "./routes.mjs";
 
 for (const [i, level] of levels.entries())
@@ -44,11 +52,12 @@ for (const [i, level] of levels.entries())
         l.net.seen.filter((t) => t > 0).length,
         level.sensors.length,
       );
-      if (level.art === 6) assert.equal(l.path[201].y, 304);
+      if (level.floors.some((f) => f.kind === "lift"))
+        assert.equal(l.path[201].y, 363);
       if (level.art === 8) assert.ok(copy.some(([t, k]) => k === "bloom"));
-      if (level.art === 9 || level.art === 12) {
+      if (level.floors.some((f) => f.kind === "tram")) {
         const t = l.net.departure + 60;
-        assert.ok(l.path[t + 124].x - l.path[t].x >= 320);
+        assert.ok(l.path[t + 124].x - l.path[t].x >= 230);
         assert.ok(l.path[t + 124].y < l.path[t].y);
       }
       l.clear();
@@ -87,12 +96,12 @@ test("progress survives storage, handles bad input and stops at the ending", () 
   const db = new Map(),
     storage = { getItem: (k) => db.get(k), setItem: (k, v) => db.set(k, v) };
   for (let i = 0; i < levels.length; i++) {
-    assert.equal(complete(s, i, levels.length), i === levels.length - 1);
-    assert.equal(s.current, Math.min(i + 1, levels.length - 1));
+    assert.equal(complete(s, i, levels.length), i === MAIN - 1);
+    assert.equal(s.current, Math.min(i + 1, MAIN - 1));
     save(s, storage);
     assert.deepEqual(restore(storage, levels.length), s);
   }
-  assert.equal(s.cleared, (1 << levels.length) - 1);
+  assert.equal(s.cleared, 2 ** levels.length - 1);
   assert.deepEqual(restore({ getItem: () => "{broken" }, 8), defaults);
   assert.equal(
     save(s, {
@@ -124,15 +133,15 @@ test("previous eight-level saves keep the correct puzzles and unlock new chapter
     levels.length,
   );
   assert.equal(levels[old.current].name, "The Three Bells");
-  assert.equal(old.unlocked, 11);
+  assert.equal(old.unlocked, 4);
   assert.ok(old.slow);
   assert.deepEqual(
-    levels.filter((_, i) => !(old.cleared & (1 << i))).map((l) => l.art),
-    [9, 10, 11, 12],
+    levels.filter((_, i) => marked(old, i)).map((l) => l.art),
+    [1, 5, 2, 3, 4, 6, 8, 7],
   );
   let value = "";
   save(old, { setItem: (_, s) => (value = s) });
-  assert.deepEqual(restore({ getItem: () => value }, 12), old);
+  assert.deepEqual(restore({ getItem: () => value }, levels.length), old);
 });
 test("changing any one post-start input by five ticks still produces a solution", () => {
   let attempts = 0;
@@ -158,4 +167,72 @@ test("changing any one post-start input by five ticks still produces a solution"
     }
   }
   console.log(attempts, "timing variations cleared");
+});
+
+test("six chapters, five levels apiece and two unnumbered archive puzzles", () => {
+  assert.equal(levels.length, 32);
+  for (const [chapter, skill] of [
+    "dash",
+    "flip",
+    "swing",
+    "build",
+    "twin",
+    "vault",
+  ].entries()) {
+    for (let offset = 0; offset < 5; offset++) {
+      const i = chapter * 5 + offset;
+      assert.equal(levels[i].skill, skill);
+      assert.equal(available(defaults, i), offset === 0);
+    }
+  }
+  const s = restore(
+    {
+      getItem: () =>
+        JSON.stringify({
+          ...defaults,
+          edition: 2,
+          cleared: 4095,
+          current: 10,
+          unlocked: 11,
+        }),
+    },
+    32,
+  );
+  assert.equal(s.current, 28);
+  assert.deepEqual(
+    levels.filter((_, i) => marked(s, i)).map((l) => l.art),
+    [1, 5, 2, 9, 3, 4, 6, 11, 12, 8, 10, 7],
+  );
+  assert.equal(available(s, 12), false);
+});
+test("new mechanics have a physical effect on every solution", () => {
+  for (const [i, lvl] of levels.slice(0, 30).entries()) {
+    const l = new Loop(lvl);
+    for (const path of routes[i]) {
+      while (l.state === "rolling") l.advance(input(path, l.tick));
+      if (!l.record()) break;
+    }
+    const frames = l.tracks.concat([l.path]).flat();
+    const changed = frames.some(
+      (f) =>
+        ({
+          dash: f.dash,
+          flip: f.flipped,
+          swing: f.rope,
+          build: f.steps?.length,
+          twin: f.twin?.parked,
+          vault: f.vault,
+        })[lvl.skill],
+    );
+    assert.ok(changed, lvl.name);
+    const noSkills = new Loop(lvl);
+    for (const path of routes[i]) {
+      while (noSkills.state === "rolling") {
+        const { dir, jump } = input(path, noSkills.tick);
+        noSkills.advance({ dir, jump });
+      }
+      if (!noSkills.record()) break;
+    }
+    assert.notEqual(noSkills.state, "won", lvl.name);
+  }
 });
