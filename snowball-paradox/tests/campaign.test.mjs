@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Loop } from "../src/loop.ts";
 import { Circuit } from "../src/signals.ts";
 import { levels } from "../src/levels.ts";
-import { MAX, LIMIT } from "../src/world.ts";
+import { MAX, LIMIT, bindings } from "../src/world.ts";
 import {
   MAIN,
   marked,
@@ -12,7 +12,7 @@ import {
   save,
   complete,
 } from "../src/save.ts";
-import { routes, input } from "./routes.mjs";
+import { routes, input, advance } from "./routes.mjs";
 
 for (const [i, level] of levels.entries())
   test(
@@ -24,7 +24,7 @@ for (const [i, level] of levels.entries())
       for (const [j, route] of paths.entries()) {
         solutionEvents = [];
         while (l.state === "rolling") {
-          l.advance(input(route, l.tick));
+          advance(l, route);
           for (const e of l.events)
             if (["trip", "bloom", "gate", "win"].includes(e.kind))
               solutionEvents.push([l.tick, e.kind, e.id]);
@@ -152,7 +152,7 @@ test("changing any one post-start input by five ticks still produces a solution"
           paths[j][k][0] += delta;
           const l = new Loop(levels[i]);
           for (const path of paths) {
-            while (l.state === "rolling") l.advance(input(path, l.tick));
+            while (l.state === "rolling") advance(l, path);
             if (!l.record()) break;
           }
           attempts++;
@@ -225,7 +225,7 @@ test("new mechanics have a physical effect on every solution", () => {
   for (const [i, lvl] of levels.slice(0, 30).entries()) {
     const l = new Loop(lvl);
     for (const path of routes[i]) {
-      while (l.state === "rolling") l.advance(input(path, l.tick));
+      while (l.state === "rolling") advance(l, path);
       if (!l.record()) break;
     }
     const frames = l.tracks.concat([l.path]).flat();
@@ -251,4 +251,94 @@ test("new mechanics have a physical effect on every solution", () => {
     }
     assert.notEqual(noSkills.state, "won", lvl.name);
   }
+});
+
+test("each puzzle route needs its past selves, including each construction and pivot", () => {
+  for (const [i, takes] of routes.entries()) {
+    assert.ok(takes.length >= 2 && takes.length <= MAX + 1, levels[i].name);
+    for (let omit = 0; omit < takes.length - 1; omit++) {
+      const l = new Loop(levels[i]);
+      for (const [j, take] of takes.entries()) {
+        if (j === omit) continue;
+        while (l.state === "rolling") advance(l, take);
+        if (!l.record()) break;
+      }
+      assert.notEqual(l.state, "won", levels[i].name + " echo " + omit);
+    }
+  }
+});
+test("rewind restores the world and plays a new branch from the chosen instant", () => {
+  for (const [i, takes] of routes.entries()) {
+    const l = new Loop(levels[i]);
+    for (const take of takes.slice(0, -1)) {
+      while (l.state === "rolling") advance(l, take);
+      l.record();
+    }
+    const last = takes.at(-1);
+    while (l.state === "rolling") advance(l, last);
+    const original = l.path.slice();
+    const cut = Math.floor(l.tick * 0.52);
+    l.seek(cut);
+    assert.deepEqual(l.path.at(-1), original[cut]);
+    while (l.state === "rolling") advance(l, last);
+    assert.deepEqual(l.path, original);
+    assert.equal(l.state, "won");
+    l.seek(0);
+    l.advance({ dir: 0 });
+    assert.equal(l.tick, 1);
+    assert.equal(l.hero.x, l.path[0].x);
+  }
+});
+test("a star needs two opposing gravities and stays lit for that loop only", () => {
+  const circuit = new Circuit(levels[5]);
+  const low = { x: 365, y: 497, ground: 0 };
+  const high = { x: 365, y: 221, ground: 1, flipped: true };
+  circuit.update(1, [low, low], []);
+  circuit.update(2, [low, { ...high, ground: -1 }], []);
+  assert.equal(circuit.open, false);
+  circuit.update(3, [low, high], []);
+  circuit.update(4, [], []);
+  assert.equal(circuit.open, true);
+  assert.equal(new Circuit(levels[5]).open, false);
+});
+test("undo removes a real shelf or a suspended pivot", () => {
+  for (const i of [10, 15]) {
+    const l = new Loop(levels[i]);
+    while (l.state === "rolling") advance(l, routes[i][0]);
+    assert.ok(l.record());
+    if (i === 10) assert.equal(l.net.anchors.length, 1);
+    else assert.ok(l.net.floors.at(-1).made);
+    l.undo();
+    assert.deepEqual(l.net, new Circuit(levels[i]));
+  }
+});
+
+test("each ability keeps its own binding even as a secondary skill", () => {
+  assert.equal(new Set(Object.values(bindings).map((b) => b.code)).size, 6);
+  assert.equal(bindings.flip.code, "KeyQ");
+  assert.equal(bindings.swing.code, "KeyE");
+  assert.equal(bindings.dash.key, "Left click");
+  const l = new Loop(levels[8]);
+  l.advance({ dir: 1, vault: true });
+  assert.equal(l.hero.dash, 0);
+  assert.equal(l.hero.flipped, false);
+  l.advance({ dir: 1, flip: true });
+  assert.equal(l.hero.flipped, true);
+  l.advance({ dir: 1, dash: true });
+  assert.ok(l.hero.dash);
+});
+test("a bell recording leaves the previous ice checkpoint in place", () => {
+  const l = new Loop(levels[17]);
+  const starts = [];
+  for (const take of routes[17].slice(0, 2)) {
+    while (l.state === "rolling") advance(l, take);
+    assert.ok(l.record());
+    starts.push(l.hero.x);
+  }
+  assert.equal(starts[0], starts[1]);
+  assert.notEqual(starts[0], l.level.spawn.x);
+  l.undo();
+  assert.equal(l.hero.x, starts[0]);
+  l.undo();
+  assert.equal(l.hero.x, l.level.spawn.x);
 });

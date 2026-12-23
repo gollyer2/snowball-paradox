@@ -50,7 +50,7 @@ try {
   );
   await p.keyboard.up("a");
   await p.waitForTimeout(250);
-  await press("e");
+  await press("c");
   await p.waitForTimeout(490);
   await p.keyboard.down("d");
   await p.waitForFunction(
@@ -58,7 +58,7 @@ try {
     null,
     { timeout: 3800 },
   );
-  await press("x");
+  await p.mouse.click(512, 345);
   await p.waitForTimeout(375);
   await press("Space");
   await p.waitForSelector(".complete", { timeout: 4400 });

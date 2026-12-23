@@ -81,3 +81,11 @@ All 40 model tests passed, including 260 timing changes. Headless Chrome played 
 Every puzzle is available in Level Select from a fresh save. The N key, on-screen Skip button and pause menu advance through all thirty numbered levels and both archive puzzles. Skipping saves the new campaign position and preserves the existing completion marks.
 
 All 41 model tests passed. Chrome played through the ZIP and Edge played through the offline HTML. Both checked direct access, advancing between chapters, Continue after a reload, skipping through the archive, and completing all 32 puzzles. Real-time input, audio and preferences checks also passed. This update uses the isolated local Pylon profile.
+
+## The puzzle platformer edition
+
+The middle twenty rooms now use recorded teammates. Stars need two snowballs under opposite gravity. An echo suspended in a halo becomes a rope pivot. Each saved ice shelf starts the next loop higher or farther along, so a bell run can branch from the same shelf as the final crossing. The twins leave pairs in nests. All existing completion marks carry over and all puzzles remain accessible.
+
+Left click or Shift dashes, Q changes gravity, E swings, F creates ice, S parks blue, and V vaults. C records and Z rewinds the current path. Releasing Z gives a planning pause with traces of future echo positions. Rewinding replays the earlier input stream to reconstruct the physics and all contacts. A missed jump is recoverable until the next attempt starts.
+
+All 47 tests passed, including 378 single-input timing variations. Omitting any required echo from each test route prevents that route from winning. This check covers the recorded solutions and allows alternate solutions. Chrome ran the extracted ZIP and Edge ran the standalone HTML. Both completed the thirty campaign levels and two archive levels using browser controls. Checks covered a fall and recovery, mouse and keyboard dash, free selection, skip, replays, hints, and saved progress. Real-time input, music, effects, mute and preference checks passed. The ZIP matched all 44 files of the build. Its SHA-256 is 4730A24B6BCB79D2541180835FC4E9CDDB36A536DB4CD406EAC76AE7F0E5E6D9. Gallery screenshots and listing copy were refreshed. Human playtesting is still outstanding. Pylon registration stays local.

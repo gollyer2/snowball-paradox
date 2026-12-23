@@ -147,6 +147,20 @@ try {
   await click("level0");
   await tab.evaluate(() => window.freeze());
   await step(10);
+  await press("x");
+  await press("q");
+  await press("e");
+  await step(10);
+  assert.equal(await tab.locator("#read").innerText(), "10.0 s");
+  await tab.locator('.corner [data-action="hint"]').click();
+  await press("Escape");
+  await step(8);
+  assert.equal(await tab.locator("#read").innerText(), "10.0 s");
+  await press("Shift");
+  await step(12);
+  assert.equal(await tab.locator("#read").innerText(), "9.8 s");
+  await press("r");
+  await step(35);
   await press("h");
   await press("Escape");
   await tab.keyboard.down("d");
@@ -169,6 +183,22 @@ try {
   await press("Backspace");
   await step(35);
   assert.match(await read(), /0 echoes/);
+  // Fall into the empty gap and recover the same live attempt.
+  await tab.keyboard.down("d");
+  await step(122);
+  await tab.keyboard.up("d");
+  assert.match(await read(), /rewind the fall/i);
+  await tab.keyboard.down("z");
+  await step(11);
+  await tab.keyboard.up("z");
+  await step(2);
+  assert.match(await read(), /Time paused/);
+  const pausedTime = await tab.locator("#read").innerText();
+  assert.ok(parseFloat(pausedTime) < 10);
+  await step(20);
+  assert.equal(await tab.locator("#read").innerText(), pausedTime);
+  await press("r");
+  await step(35);
   for (const [i, takes] of routes.entries()) {
     const level = i + 1;
     if (level > 30) {
@@ -178,7 +208,12 @@ try {
     }
     await step(2);
     await snap("level" + level);
-    if ([6, 11, 16, 21, 26].includes(level)) {
+    const controls = tab.locator(".controls");
+    assert.ok(
+      await controls.evaluate((el) => el.scrollWidth <= el.clientWidth),
+      level + " controls overflow",
+    );
+    {
       await press("h");
       const sheet = await tab.locator(".stack").boundingBox();
       assert.ok(sheet.y >= 0 && sheet.y + sheet.height <= 721);
@@ -187,7 +222,9 @@ try {
     if (level === 6) {
       await press("Enter");
       await step(638);
-      assert.ok(!(await read()).includes("echo"));
+      assert.match(await read(), /1 echo/);
+      await press("Backspace");
+      await step(35);
     }
     for (const [j, take] of takes.entries()) {
       let power = null,
@@ -195,9 +232,9 @@ try {
         now = 0;
       const advance = async (target) => {
         const mid = [
-          79, 88, 78, 149, 190, 103, 112, 97, 84, 92, 76, 83, 82, 101, 83, 94,
-          117, 127, 111, 125, 179, 93, 119, 128, 166, 46, 242, 202, 261, 144,
-          83, 78,
+          79, 88, 78, 149, 190, 56, 141, 98, 182, 170, 76, 89, 73, 101, 102, 54,
+          84, 99, 111, 63, 179, 93, 181, 249, 166, 46, 242, 202, 261, 144, 83,
+          78,
         ][i];
         if (j === takes.length - 1 && now < mid && target >= mid) {
           await step(mid - now);
@@ -211,17 +248,27 @@ try {
         await advance(t);
         if (held) await tab.keyboard.up(held);
         if (power) await tab.keyboard.up(power);
-        power = action === "x" ? "x" : action === "s" ? "Shift" : null;
+        if (action === "record") {
+          held = null;
+          power = null;
+          break;
+        }
+        power =
+          { flip: "q", swing: "e", build: "f", twin: "s", vault: "v" }[
+            action
+          ] ?? null;
         if (power) await tab.keyboard.down(power);
         held = dir === 0 ? null : dir === -1 ? "a" : "d";
         if (held) await tab.keyboard.down(held);
         if (!held && t === 0) await press("Enter");
+        if (action === "dash") await tab.mouse.click(675, 388);
         if (jump) await press("Space");
       }
       if (j < takes.length - 1) {
-        await advance(now + 25);
-        await press("e");
+        if (take.at(-1)[3] !== "record") await advance(now + 25);
+        await press("c");
         await step(36);
+        if (j === takes.length - 2) await snap("plan" + level);
         assert.ok((await read()).includes(j + 1 + " echo"), await read());
       } else {
         await advance(355);

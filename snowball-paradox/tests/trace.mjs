@@ -1,6 +1,6 @@
 import { Loop } from "../src/loop.ts";
 import { levels } from "../src/levels.ts";
-import { routes, input } from "./routes.mjs";
+import { routes, advance } from "./routes.mjs";
 for (const [i, r] of routes.entries()) {
   if (process.argv[2] && !process.argv.slice(2).includes(String(i + 1)))
     continue;
@@ -10,7 +10,7 @@ for (const [i, r] of routes.entries()) {
     let last = -2,
       debug = [];
     while (l.state === "rolling") {
-      l.advance(input(path, l.tick));
+      advance(l, path);
       const p = l.hero;
       if (p.ground !== last || l.events.some((e) => e.kind !== "tick")) {
         debug.push(

@@ -5,14 +5,14 @@ root=Path(__file__).resolve().parents[1]
 def check():
     source="""
 import {levels} from './src/levels.ts'
-import {routes,input} from './tests/routes.mjs'
+import {routes,advance} from './tests/routes.mjs'
 import {Loop} from './src/loop.ts'
 let results=[]
 for (let [i,lvl] of levels.entries()) {
  const l=new Loop(lvl)
  const runs=[]
  for(let route of routes[i]){
- while(l.state==='rolling')l.advance(input(route,l.tick))
+ while(l.state==='rolling')advance(l,route)
  runs.push({path:l.path.map(p=>[p.x,p.y]),state:l.state,tick:l.tick,seen:l.net.seen})
  l.record()
  }
@@ -25,6 +25,7 @@ console.log(JSON.stringify(results))
     for d in data:
         level,runs=d['lvl'],d['runs']
         n=len(level['sensors'])
+        assert 2<=len(runs)<=7
         assert all('power' not in f or -1<=f['power']<n for f in level['floors']+level['machines'])
         assert all(f['x']>=0 and 0<f['w']<=1280-f['x']-f.get('distance',0) for f in level['floors'])
         for i,run in enumerate(runs):

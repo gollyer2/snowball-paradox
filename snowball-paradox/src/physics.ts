@@ -85,23 +85,17 @@ export class Roller {
     const level = net.level;
     const { goal, machines } = level;
     const floors = level.charges
-      ? [...level.floors, ...this.steps]
+      ? [...net.floors, ...this.steps]
       : level.floors;
     const under = floors[this.ground];
     const grounded = !!under && (carriage(under) || net.powered(under.power));
     const press = (name: Skill) =>
-      level.skill === name
-        ? input.skill
-        : level.secondary === name && input.second;
-    const held = (name: Skill) =>
-      level.skill === name
-        ? input.hold
-        : level.secondary === name && input.altHold;
+      (level.skill === name || level.secondary === name) && input[name];
     const ability = (id: number) =>
       events.push({ kind: "ability", at: this.sample(), id });
     const dir = clamp(input.dir, -1, 1);
     if (dir) this.facing = dir;
-    this.parked = !!(this.lane === 2 && held("twin") && grounded);
+    this.parked = !!(this.lane === 2 && press("twin") && grounded);
     if (this.parked) {
       this.vx = 0;
       this.buffer = 0;
@@ -150,9 +144,9 @@ export class Roller {
       this.y < 570
     ) {
       const step: Surface = {
-        x: clamp(this.x - 86, 0, 1108),
+        x: clamp(this.x - 96, 0, 1088),
         y: this.y + R,
-        w: 172,
+        w: 192,
         rise: 0,
         kind: "snow",
         made: true,
@@ -166,8 +160,8 @@ export class Roller {
       this.grace = 7;
       ability(3);
     }
-    if (held("swing") && !this.rope && !this.dash) {
-      const a = catchable(this, level.anchors ?? [], this.facing);
+    if (press("swing") && !this.rope && !this.dash) {
+      const a = catchable(this, net.anchors, this.facing);
       if (a) {
         this.rope = a;
         this.ropeLength = Math.hypot(this.x - a.x, this.y - a.y);
@@ -181,7 +175,7 @@ export class Roller {
         ability(2);
       }
     }
-    if (this.rope && !held("swing")) {
+    if (this.rope && !press("swing")) {
       this.rope = undefined;
       this.coast = 45;
       ability(2);
@@ -267,9 +261,10 @@ export class Roller {
         ? net.left(under, t + 1) - net.left(under, t)
         : 0;
     this.x = clamp(this.x + carry + (this.vx + belt) / HZ, 30, 1250);
-    const facing = goal.x < net.level.spawn.x ? -1 : 1;
+    const facing = goal.x < level.spawn.x ? -1 : 1;
     if (
       !net.open &&
+      !level.twin &&
       (this.x - goal.x) * facing > -56 &&
       this.y + R <= goal.y + 42
     ) {

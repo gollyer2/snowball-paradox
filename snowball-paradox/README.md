@@ -6,25 +6,34 @@ Open **SNOWBALL-PARADOX.html** in a desktop browser for a standalone game. The e
 
 ## Playing
 
-Move or press Enter to start the ten-second clock. In the first and last chapters, each completed loop leaves a snowball that repeats your path. Marks below the timer show when echoes touch the instruments. The middle four chapters focus on movement. Run out of time there and you can try again without collecting echoes.
+Move or press Enter to start the ten-second clock. Each loop creates an echo that repeats your path. Look at the dotted trails before you move. The numbers show where each echo finishes. The colored lines under the timer show when a recorded path touches an instrument or leaves ice or a ring behind.
 
-In the first memory, stop on the diamond to the left. Wait for the loop to end or press E. Next time, move right while your echo holds the bridge, tap X to break through the violet crystal, then jump onto the high terrace.
+In the first memory, stop on the diamond to the left. Wait for the loop to end or press C. Next time, move right while your echo holds the bridge, left-click to dash through the violet crystal, then jump onto the high terrace.
 
 | Control | Action |
 | --- | --- |
 | A / D or arrow keys | Roll |
 | Space | Jump |
-| X | Use this chapter’s ability |
-| Shift | Use the second ability when shown |
-| E | Finish the loop with movement released |
-| Enter | Begin in place, confirm or advance |
+| Left click or Shift | Dash in the direction you face |
+| Q | Reverse gravity from a surface |
+| E (hold) | Swing on a gold ring, then release to fly |
+| F | Build a shelf under you in midair |
+| S (hold) | Park the blue twin on solid ground |
+| V | Vault from a nearby echo |
+| C | Save your path early. In an airborne halo, pin the echo as a ring |
+| Z (hold) | Rewind your current attempt. Release to pause and inspect the echoes |
+| Enter | Begin in place, resume from rewind, confirm or advance |
 | R | Retry and keep echoes |
 | N | Skip to the next puzzle |
-| Backspace | Discard the newest echo and rewind |
+| Backspace | Discard the newest echo and anything it built |
 | H | Open a hint |
 | Escape | Pause, resume or go back |
 
-Pause to switch chapters or start the puzzle over. A fall keeps the existing echoes and discards the fallen attempt. At six echoes, the clock asks which action to take. Relaxed pace runs the simulation at 70% speed. The settings also control particles, motion, music, effects and on-screen guidance. Save data contains progression and preferences. Loops are kept in memory per puzzle. Browser storage permissions, file location and origin can affect whether a save is available.
+The controls shown at the bottom include the abilities available in that puzzle. Left-clicking a menu or HUD button does not dash. You can play entirely by keyboard using Shift for dash.
+
+After a fall, hold Z before you move to recover the missed jump. Release Z when you reach the instant you want to change, then make a move or press Enter. C normally finishes the rest of the loop with movement released. It is safest to use it when you have reached a stable spot. Pinning a ring with C suspends your echo immediately.
+
+Pause to switch chapters or start the puzzle over. A fall keeps existing echoes. Starting a fresh run discards the fallen attempt. At six echoes, the clock asks which action to take. Relaxed pace runs the simulation at 70% speed. The settings also control particles, motion, music, effects and on-screen guidance. Save data contains progression and preferences. Loops are kept in memory per puzzle. Browser storage permissions, file location and origin can affect whether a save is available.
 
 ## Six chapters
 
@@ -36,14 +45,12 @@ Both the original eight-puzzle save and the twelve-puzzle save carry over in the
 
 | Levels | Chapter | What to try |
 | --- | --- | --- |
-| 01–05 | Crystal Rush | Roll into violet ice and tap X to dash through it. Try dashing at the peak of a jump to extend your reach. |
-| 06–10 | Turn the Sky | Tap X while touching the floor or ceiling to reverse gravity. Space jumps away from either surface. Avoid red thorns. |
-| 11–15 | The Bell Ropes | Hold X and roll toward a gold ring. Carry your speed by letting go on the upswing. In Two Golden Rings, release and catch again. |
-| 16–20 | Winter Architects | Tap X in the air to lay a shelf. Make it early for height or late for distance. Watch the ice count. |
-| 21–25 | Twin Paths | Guide both snowballs into their matching doors at once. Hold X to park blue on solid ground while white moves. On mirrored paths, the same key sends them in opposite directions. |
-| 26–30 | A Leap in Time | Press X close to an echo to vault much higher than a jump. Record the echo where you will need it on your next run. |
-
-Shift brings back the dash in Glass Horizon, Falling Stars, Shatterflight, The Glass Staircase, The Twin Peaks and The Final Snowfall. In The Last Branch, hold Shift for the rope and tap X to build after release.
+| 01–05 | Crystal Rush | Leave echoes to work bridges, springs and the wind. Dash through the violet crystal with a left click. |
+| 06–10 | Turn the Sky | Light each star by lining up two snowballs within the vertical strip, one on the floor and one on the ceiling. Each lit star lasts for that loop. |
+| 11–15 | The Bell Ropes | Jump into a dotted halo and press C to leave a rope ring. Hold E on the following loop to swing. Some rings can only be reached from another ring. |
+| 16–20 | Winter Architects | Press F in the air. When saved, the shelf becomes solid from the start of your next loop. You start on the newest shelf. Undo takes you back one recording. |
+| 21–25 | Twin Paths | Hold S to separate the twins. Leave past pairs in the nests. The live pair needs to reach the clocks together while all nests are full. |
+| 26–30 | A Leap in Time | Jump higher by pressing V near an echo. Plan where the echo will be when you need it, and coordinate the bells. |
 
 ### Gallery
 
@@ -81,7 +88,7 @@ Browser checks use playwright-core with installed desktop browsers. Each run of 
 
 ## Source and attribution
 
-The fixed-step model lives in src/world.ts, physics.ts, signals.ts and loop.ts. Sensor times are integers and playback reads the original positions. Staging and illustration live in stage.ts and instruments.ts. The score is synthesized in choir.ts. The layouts are in levels.ts and journeys.ts. The interface and storage modules are play.ts and save.ts. ART.md lists the original image prompts and texture pipeline. The environment, clockwork and platform paintings were made using the built-in OpenAI image generator. The public folder contains the font and library licenses.
+The fixed-step model lives in src/world.ts, physics.ts, signals.ts and loop.ts. The guidance module supplies prompts as the puzzle changes. Sensor times are integers and playback reads the original positions. Staging and illustration live in stage.ts and instruments.ts. The score is synthesized in choir.ts. The layouts are in levels.ts and journeys.ts. The interface and storage modules are play.ts and save.ts. ART.md lists the original image prompts and texture pipeline. The environment, clockwork and platform paintings were made using the built-in OpenAI image generator. The public folder contains the font and library licenses.
 
 ## Local development history
 

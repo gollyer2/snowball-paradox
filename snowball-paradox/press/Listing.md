@@ -2,15 +2,24 @@
 
 *Yesterday is your greatest ally.*
 
-Every ten seconds the clock resets. In the first valley, your last run comes back as a crystal echo. By the final snowfall, you can jump from the back of your past self.
+Every ten seconds the clock resets. Your past selves stay behind, repeating the paths you took. One can keep a bridge raised while you cross. Another can roll on the ceiling as you trace a constellation together.
 
-Dash through violet ice. Turn the world upside down. Swing through a forest of bell ropes and build a staircase while you fall. Then guide two snowballs at once, even when they roll in opposite directions.
+Turn an airborne echo into a rope ring. Build a staircase one loop at a time. Leave a pair of twins in their nests while the next pair heads for the clocks. Hold **Z** to wind back a mistake and release it to study where your echoes will go.
 
 Choose any of the 30 puzzles across six chapters in Level Select. Two more classic puzzles await in the Archive.
 
 ## How to play
 
-Use **A / D** or **← / →** to roll and **Space** to jump. Use **X** for the chapter ability and **Shift** for a second ability when shown. Press **E** in echo puzzles to finish a loop early. **R** retries the current loop, **Backspace** removes the newest echo, and **Escape** pauses. Press **H** for a hint or **N** to skip a puzzle.
+Use **A / D** or **← / →** to roll and **Space** to jump. **C** saves your echo. **Z** rewinds. **Enter** resumes from a rewind.
+
+- **Left click** or **Shift** dashes.
+- **Q** reverses gravity.
+- Hold **E** to swing and release to fly.
+- **F** builds a shelf in midair.
+- Hold **S** to keep the blue twin still.
+- **V** vaults off a nearby echo.
+
+Each puzzle shows which abilities are available. **R** retries the loop, **Backspace** removes the newest echo, and **Escape** pauses. Press **H** for a hint or **N** to skip.
 
 A desktop keyboard is required. The game saves level progress in your browser. Relaxed pace, reduced motion, fewer particles and separate volume controls are available in Settings.
 

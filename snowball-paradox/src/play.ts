@@ -3,9 +3,10 @@ import { levels, chapters } from "./levels.ts";
 import { Stage } from "./stage.ts";
 import { tones } from "./instruments.ts";
 import { Choir } from "./choir.ts";
-import { MAX, LIMIT, HZ, abilities } from "./world.ts";
+import { MAX, LIMIT, HZ, bindings, type Skill, type Control } from "./world.ts";
 import { save, restore, defaults, complete, MAIN, marked } from "./save.ts";
 import { nearEcho } from "./physics.ts";
+import { guidance } from "./guidance.ts";
 import { overlaps } from "./signals.ts";
 type Page =
   | "menu"
@@ -36,6 +37,12 @@ const emblem =
   '"></div>';
 const num = (n: number) => String(n).padStart(2, "0");
 const key = (k: string, s: string) => "<kbd>" + k + "</kbd> " + s;
+const power = (skill?: Skill) =>
+  skill
+    ? '<span class="power">' +
+      key(bindings[skill].key, bindings[skill].name) +
+      "</span>"
+    : "";
 export class TheGame {
   data = { ...defaults };
   stage: Stage;
@@ -47,12 +54,10 @@ export class TheGame {
   solved?: Loop;
   keys = new Set<string>();
   jump = false;
-  skill = false;
-  second = false;
+  pressed = new Set<Skill>();
+  rewinding = false;
+  rescue?: Control[];
   book = 0;
-  get solo() {
-    return this.world.level.sensors.length === 0;
-  }
   get extra() {
     return this.level >= MAIN;
   }
@@ -78,17 +83,42 @@ export class TheGame {
         ).matches;
     } catch {}
     const signal = this.listeners.signal;
+    document.getElementById("stage")!.addEventListener(
+      "pointerdown",
+      (e) => {
+        if (
+          e.button !== 0 ||
+          !e.isPrimary ||
+          this.mode !== "play" ||
+          this.win ||
+          this.rewinding ||
+          (e.target as Element).closest("button,input")
+        )
+          return;
+        if (this.enabled("dash")) {
+          this.audio.unlock(this.data);
+          this.use("dash");
+        }
+      },
+      { signal },
+    );
     window.addEventListener("keydown", (e) => this.down(e), { signal });
-    window.addEventListener("keyup", (e) => this.keys.delete(e.code), {
-      signal,
-    });
+    window.addEventListener(
+      "keyup",
+      (e) => {
+        this.keys.delete(e.code);
+        if (e.code === "KeyZ") this.rewinding = false;
+      },
+      {
+        signal,
+      },
+    );
     window.addEventListener(
       "blur",
       () => {
         this.keys.clear();
         this.jump = false;
-        this.skill = false;
-        this.second = false;
+        this.pressed.clear();
         if (this.mode === "play" || this.mode === "replay") this.pause();
       },
       { signal },
@@ -138,11 +168,11 @@ export class TheGame {
   }
   show(page: Page) {
     this.mode = page;
+    this.rewinding = false;
     this.motion();
     this.keys.clear();
     this.jump = false;
-    this.skill = false;
-    this.second = false;
+    this.pressed.clear();
     const s = this.data,
       b = button,
       back = b("back", "Back", true);
@@ -285,9 +315,10 @@ export class TheGame {
           "<p>" +
             this.world.level.hint +
             "</p><p>" +
-            (this.solo
-              ? "R restarts the run. Relaxed pace in Settings gives you more time to react."
-              : "Each ten-second loop leaves a copy of your path. Press E to finish a loop early.") +
+            "Press C to save an echo. Hold Z to rewind your current path, then release to plan your next move." +
+            (skill === "dash" || secondary === "dash"
+              ? " Shift also dashes."
+              : "") +
             "</p>" +
             b("resume", "Resume", true),
         );
@@ -312,11 +343,7 @@ export class TheGame {
           '"><div class="small">' +
           (page === "outro"
             ? "The final snowfall"
-            : this.label +
-              " · " +
-              (this.solo
-                ? (this.world.tick / HZ).toFixed(2) + " seconds"
-                : n + (n === 1 ? " echo" : " echoes"))) +
+            : this.label + " · " + (n + (n === 1 ? " echo" : " echoes"))) +
           "</div><h2>" +
           (page === "outro" ? "The kingdom wakes." : "Time flows again.") +
           "</h2>" +
@@ -354,21 +381,15 @@ export class TheGame {
               "</span><span>" +
               key("Space", "Jump") +
               "</span>" +
-              (skill
-                ? '<span class="power">' +
-                  key("X", abilities[skill]) +
-                  "</span>"
-                : "") +
-              (secondary
-                ? '<span class="power">' +
-                  key("Shift", abilities[secondary]) +
-                  "</span>"
-                : "") +
-              (this.solo ? "" : b("finish", key("E", "Finish loop"))) +
+              power(skill) +
+              power(secondary) +
+              b("finish", key("C", "Save echo")) +
+              "<span>" +
+              key("Z", "Rewind") +
+              "</span>" +
               b("retry", key("R", "Retry")) +
-              (this.solo ? "" : b("undo", key("⌫", "Undo echo"))) +
-              b("skipLevel", key("N", "Skip")) +
-              b("pause", key("Esc", "Pause"))
+              b("undo", key("⌫", "Undo")) +
+              b("skipLevel", key("N", "Skip"))
             : b("skip", "Enter · End replay")) +
           "</div>";
         break;
@@ -378,6 +399,7 @@ export class TheGame {
   }
   start(i: number) {
     this.level = i;
+    this.rescue = undefined;
     if (i < MAIN) this.data.current = i;
     this.data.started = true;
     this.persist();
@@ -458,6 +480,7 @@ export class TheGame {
           this.notice("No recorded echoes yet.");
           return;
         }
+        this.rescue = undefined;
         this.stage.windBack(l);
         if (id === "undo") l.undo();
         else if (id === "retry") l.retry();
@@ -469,7 +492,8 @@ export class TheGame {
         this.show("play");
         break;
       case "finish":
-        if (this.solo || !l.tick || this.stage.rewind) return;
+        if (!l.tick || this.stage.rewind || this.rewinding) return;
+        this.rescue = undefined;
         const stoppedAt = l.tick;
         l.finish();
         this.resolve(stoppedAt);
@@ -501,6 +525,16 @@ export class TheGame {
         else this.start(this.level + 1);
         break;
     }
+  }
+  enabled(name: Skill) {
+    return (
+      this.world.level.skill === name || this.world.level.secondary === name
+    );
+  }
+  use(name: Skill) {
+    this.waiting = false;
+    this.ttl = 0;
+    this.pressed.add(name);
   }
   down(e: KeyboardEvent) {
     const k = e.code;
@@ -549,25 +583,48 @@ export class TheGame {
       if (k === "KeyR") this.action("retry");
       else if (k === "Backspace") this.action("undo");
       else if (k === "KeyH") this.action("hint");
-      else if (k === "KeyE") this.action("finish");
-      else if (
-        [
-          "ArrowLeft",
-          "ArrowRight",
-          "KeyA",
-          "KeyD",
-          "Space",
-          "Enter",
-          ...(this.world.level.skill ? ["KeyX"] : []),
-          ...(this.world.level.secondary ? ["ShiftLeft", "ShiftRight"] : []),
-        ].includes(k)
-      ) {
-        this.keys.add(k);
-        this.waiting = false;
+      else if (k === "KeyC") this.action("finish");
+      else if (k === "KeyZ") {
+        const l = this.world;
+        if (!l.tick && this.rescue) {
+          l.inputs = this.rescue;
+          l.seek(this.rescue.length - 32);
+          this.stage.rewind = 0;
+          this.rescue = undefined;
+        }
+        this.keys.clear();
+        this.pressed.clear();
+        this.jump = false;
+        this.waiting = true;
+        this.fraction = 0;
+        this.rewinding = true;
+        this.stage.sparks = [];
+        this.stage.bloom = 0;
+        this.stage.spring = 0;
         this.ttl = 0;
-        if (k === "Space") this.jump = true;
-        if (k === "KeyX") this.skill = true;
-        if (k.startsWith("Shift")) this.second = true;
+      } else if (!this.rewinding) {
+        const code = k === "ShiftRight" ? "ShiftLeft" : k;
+        const action = (Object.keys(bindings) as Skill[]).find(
+          (a) => bindings[a].code === code && this.enabled(a),
+        );
+        if (action) {
+          this.use(action);
+          this.keys.add(k);
+        } else if (
+          [
+            "ArrowLeft",
+            "ArrowRight",
+            "KeyA",
+            "KeyD",
+            "Space",
+            "Enter",
+          ].includes(k)
+        ) {
+          this.keys.add(k);
+          this.waiting = false;
+          this.ttl = 0;
+          if (k === "Space") this.jump = true;
+        }
       }
     } else if (k === "Enter") {
       if (this.mode === "replay") this.action("skip");
@@ -592,31 +649,36 @@ export class TheGame {
     read.style.color = l.tick > 480 ? "#ffd18d" : "";
     const echo = document.getElementById("echo")!,
       p = l.actors.at(-1)!,
-      count = l.level.charges
-        ? l.level.charges - (p.steps?.length ?? 0) + " ice left"
-        : l.level.twin
-          ? p.twin?.parked
-            ? "Blue held"
-            : l.level.twin.mirror
-              ? "Mirrored"
-              : "Parallel"
-          : l.level.skill === "flip"
-            ? p.flipped
-              ? "Gravity ↑"
-              : "Gravity ↓"
-            : l.level.skill === "swing"
-              ? p.rope
-                ? p.vy < -180
-                  ? "Release X"
+      count = n + (n === 1 ? " echo" : " echoes");
+    const stat = l.level.charges
+      ? l.level.charges - (p.steps?.length ?? 0) + " ice"
+      : l.level.twin
+        ? p.twin?.parked
+          ? "Blue held"
+          : l.level.twin.mirror
+            ? "Mirrored"
+            : "Parallel"
+        : l.level.skill === "flip"
+          ? l.net.active.filter(Boolean).length +
+            " / " +
+            l.level.sensors.length +
+            (l.level.sensors.length === 1 ? " star" : " stars")
+          : l.level.skill === "swing"
+            ? l.net.socket(p)
+              ? "C · Pin"
+              : p.rope
+                ? p.vy < -140
+                  ? "Release E"
                   : "Swinging"
-                : "Hold X"
-              : l.level.skill === "vault" &&
-                  n &&
-                  l.actors.slice(0, -1).some((q) => nearEcho(p, q)) &&
-                  !p.vault
-                ? n + (n === 1 ? " echo" : " echoes") + " · X ↟"
-                : n + (n === 1 ? " echo" : " echoes");
-    if (echo.textContent !== count) echo.textContent = count;
+                : l.net.anchors.length +
+                  (l.net.anchors.length === 1 ? " ring" : " rings")
+            : l.level.skill === "vault" &&
+                !p.vault &&
+                l.actors.slice(0, -1).some((q) => nearEcho(p, q))
+              ? "V ↟"
+              : "";
+    const label = stat ? count + "  ·  " + stat : count;
+    if (echo.textContent !== label) echo.textContent = label;
     const c = (
       document.getElementById("clock") as HTMLCanvasElement
     ).getContext("2d")!;
@@ -630,96 +692,20 @@ export class TheGame {
     l.tracks.forEach((tr, i) => {
       c.fillStyle = tones[i];
       for (let j = 0; j < tr.length; j += 4)
-        if (l.level.sensors.some((s) => overlaps(tr[j], s)))
+        if (
+          tr[j].ring ||
+          tr[j].steps?.length ||
+          l.level.sensors.some((s) => overlaps(tr[j], s))
+        )
           c.fillRect(j, 19 + i * 6, 4, 4);
     });
-    let msg = l.level.task;
-    if (this.level === 0 && this.data.hints) {
-      if (n && l.tracks.some((tr) => overlaps(tr[LIMIT], l.level.sensors[0])))
-        msg = l.hero.broken
-          ? "Jump onto the high step to reach the clock."
-          : "Roll right. Press X near the violet wall to dash through it.";
-      else if (n && !l.net.active[0])
-        msg =
-          "Your echo left the plate. Undo it with Backspace, then stop on the diamond.";
-      else if (l.net.active[0])
-        msg =
-          "Stay on the plate. Press E to save this echo or wait for the bell.";
-      else
-        msg =
-          "Roll left to the diamond. In ten seconds, your path becomes an echo.";
-    }
-    if (this.data.hints && (this.level === 3 || this.level === 28) && !n)
-      msg = l.net.active[0]
-        ? "Press E to leave your echo at the signal."
-        : "Stop on the left diamond to send the carriage across.";
-    if (
-      this.data.hints &&
-      (this.level === 3 || this.level === 28) &&
-      n &&
-      l.net.position(l.tick) === 1
-    )
-      msg = l.net.open
-        ? this.level === 3
-          ? "Jump right and press X at the peak to dash across."
-          : "Press X beside your echo and steer right to the clock."
-        : l.level.task;
-    if (this.data.hints && this.level === 27 && n === 1)
-      msg = l.net.active[1]
-        ? "Press E to hold the ice bridge open."
-        : "Roll right. Let go as the spring throws you toward the high diamond.";
-    if (this.data.hints && this.level === 30 && !n)
-      msg = this.waiting
-        ? "Press Enter to start on the center diamond."
-        : "Stay on the center diamond and press E to leave an echo.";
-    if (this.data.hints && this.level === 30 && l.net.open)
-      msg = "Drift left out of the wind. Jump from the ledge to the clock.";
-    if (this.data.hints && this.level === 2)
-      msg = !n
-        ? l.net.active[0]
-          ? "Press E to leave your echo on the diamond."
-          : "Dash left with X. Leave your echo on the diamond."
-        : "Ride the spring to the cog, then jump to the clock.";
-    if (this.data.hints && this.level === 28 && n === 1 && !l.net.active[1])
-      msg =
-        "Wait on the small left ledge. Jump to the bell when the timer reads 7.5 s.";
-    if (this.waiting && this.final && n >= 3 && this.data.hints)
-      msg = "Jump to the right echo. Press X and steer left to the high bell.";
-    if (this.data.hints && this.level === 1 && n > 0)
-      msg =
-        "Jump to the right cog, dash through the wall with X, then jump again.";
-    if (this.data.hints && this.level === 4 && n >= 2)
-      msg = "Ride up again and press X to dash through the ice.";
-    if (this.data.hints && this.level === 28 && n === 2)
-      msg = "Record a ride on the carriage. Stay aboard at the far end.";
-    if (this.data.hints && this.final && n < 3)
-      msg = [
-        "Leave an echo on the left diamond.",
-        "Now leave an echo on the right diamond.",
-        "Jump left twice to record the low bell.",
-      ][n];
-    if (this.data.hints && this.level === 25) {
-      msg =
-        n === 0
-          ? "Jump left to the outer bell and press E."
-          : n === 1
-            ? "Record the same jump toward the right bell."
-            : l.net.open
-              ? "Roll right. Jump from the last bell to the clock."
-              : "Start with X to vault straight up beside your echoes.";
-    }
-    if (this.data.hints && this.level === 26 && n === 2)
-      msg =
-        "Ride with your echo. Press X near the upper plate to vault onto the cog.";
-    if (this.data.hints && this.level === 27 && n === 2)
-      msg = "Ride the spring and roll left. Stop by the cog and press E.";
-    if (this.data.hints && this.level === 27 && n >= 3)
-      msg =
-        "Ride the spring. Press X beside your echo on the cog to vault left.";
-    if (this.data.hints && this.final && n >= 3 && l.net.open)
-      msg = "Run along the gold bridge. Dash with Shift across the last gap.";
-    if (!this.data.hints && !this.waiting) msg = "";
+    let msg = guidance(l, this.level, this.waiting, this.data.hints);
     if (this.ttl > 0) msg = this.banner;
+    if (this.rewinding) msg = "Rewinding · Release Z to stop time.";
+    else if (this.waiting && l.tick > 0)
+      msg = l.net.socket(p)
+        ? "Time paused · Press C to pin the ring."
+        : "Time paused · Act or press Enter to continue. C saves this path.";
     if (this.mode === "replay") msg = "";
     if (this.win > 0) msg = "";
     const task = ui.querySelector(".task span") as HTMLElement;
@@ -752,28 +738,30 @@ export class TheGame {
       return;
     }
     this.stage.windBack(l, at);
-    if (l.state === "lost" || this.solo) {
+    if (l.state === "lost") {
+      this.rescue = l.inputs;
       this.notice(
-        this.solo
-          ? l.state === "end"
-            ? "Time ran out. Move to try again."
-            : l.hero.dead
-              ? "Avoid the red thorns. Move to try again."
-              : "Move to try again. H shows a hint."
-          : "Missed the landing. Your echoes are safe.",
+        "Hold Z to rewind the fall, or move to retry. Your echoes are safe.",
       );
       l.retry();
     } else {
+      this.rescue = undefined;
       l.record();
+      const saved = l.tracks.at(-1)!.at(-1)!;
       this.notice(
-        "Echo " + l.tracks.length + " recorded. Move or press Enter to start.",
+        saved.ring
+          ? "Ring ready. Hold E to catch it on your next run."
+          : saved.steps?.length
+            ? "Ice saved. Your next loop starts on this shelf."
+            : "Echo " +
+              l.tracks.length +
+              " recorded. Move or press Enter to start.",
       );
     }
     this.audio.rewind();
     this.waiting = true;
     this.jump = false;
-    this.skill = false;
-    this.second = false;
+    this.pressed.clear();
     this.keys.clear();
     this.fraction = 0;
   }
@@ -798,7 +786,13 @@ export class TheGame {
         }
         if (this.win > (this.final ? 3.9 : 1.32))
           this.show(this.final ? "outro" : "won");
+      } else if (this.rewinding) {
+        this.fraction += dt * HZ * 1.6;
+        const ticks = Math.floor(this.fraction);
+        this.fraction -= ticks;
+        if (ticks > 0 && l.tick > 0) l.seek(l.tick - ticks);
       } else if (!this.waiting && !this.stage.rewind) {
+        this.rescue = undefined;
         this.fraction += dt * HZ * (this.data.slow ? 0.7 : 1);
         while (this.fraction >= 1 && this.mode !== "full" && !this.win) {
           this.fraction--;
@@ -806,17 +800,17 @@ export class TheGame {
             {
               dir,
               jump: this.jump,
-              skill: this.skill,
-              hold: this.keys.has("KeyX"),
-              second: this.second,
-              altHold:
-                this.keys.has("ShiftLeft") || this.keys.has("ShiftRight"),
+              dash: this.pressed.has("dash"),
+              flip: this.pressed.has("flip"),
+              swing: this.keys.has(bindings.swing.code),
+              twin: this.keys.has(bindings.twin.code),
+              vault: this.pressed.has("vault"),
+              build: this.pressed.has("build"),
             },
             this.mode === "replay" ? this.solved!.path : undefined,
           );
           this.jump = false;
-          this.skill = false;
-          this.second = false;
+          this.pressed.clear();
           this.resolve();
         }
       }
@@ -836,6 +830,7 @@ export class TheGame {
       this.data.still,
       this.win,
       this.final && !menu,
+      this.waiting && this.mode === "play",
     );
   }
 }

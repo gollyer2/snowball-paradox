@@ -23,6 +23,7 @@ export class Loop {
   tick = 0;
   tracks: Track[] = [];
   path: Track = [];
+  inputs: Control[] = [];
   events: Pulse[] = [];
   actors: Frame[] = [];
   state: "rolling" | "won" | "lost" | "end" = "rolling";
@@ -33,7 +34,16 @@ export class Loop {
   reset() {
     this.hero = new Roller(this.level);
     this.twin = this.level.twin ? new Roller(this.level, 2) : undefined;
-    this.net = new Circuit(this.level);
+    this.net = new Circuit(this.level, this.tracks);
+    // A solid shelf is a checkpoint. Other takes (for example a bell run)
+    // can start from it without moving that checkpoint.
+    if (this.net.floors.length > this.level.floors.length) {
+      const step = this.net.floors.at(-1)!;
+      this.hero.x = step.x + step.w / 2;
+      this.hero.y = step.y - R;
+      this.hero.ground = this.net.floors.length - 1;
+    }
+    this.inputs = [];
     this.state = "rolling";
     this.tick = 0;
     this.events.length = 0;
@@ -57,13 +67,50 @@ export class Loop {
     this.reset();
     return true;
   }
+  // Re-simulate from the same echoes so rewinding also restores physics,
+  // glass, moving platforms, charges and timed contacts.
+  seek(tick: number) {
+    const history = this.inputs.slice(0, Math.max(0, tick));
+    this.reset();
+    for (const input of history) this.advance(input);
+    this.events.length = 0;
+  }
   finish() {
+    if (this.state !== "rolling") return;
+    const p = this.path[this.tick];
+    const ring = this.net.socket(p);
+    if (ring) {
+      // A suspended echo becomes a fixed pivot for the following loops.
+      // Pull the echo into the centre of its halo over the next few frames.
+      const pinned = { ...p, ...ring, ring, rope: undefined, vy: 0 };
+      const start = this.tick;
+      while (this.tick < LIMIT) {
+        this.tick++;
+        const a = Math.min(
+          1,
+          (this.tick - start) / Math.min(12, LIMIT - start),
+        );
+        this.path.push(
+          a === 1
+            ? pinned
+            : {
+                ...p,
+                rope: undefined,
+                x: p.x + (ring.x - p.x) * a,
+                y: p.y + (ring.y - p.y) * a,
+              },
+        );
+      }
+      this.state = "end";
+      return;
+    }
     while (this.state === "rolling") this.advance({ dir: 0 });
   }
   advance(input: Control, replay?: Track) {
     if (this.state !== "rolling") return;
     this.events.length = 0;
     if (!replay) {
+      this.inputs.push(input);
       this.hero.step(
         this.tick,
         input,

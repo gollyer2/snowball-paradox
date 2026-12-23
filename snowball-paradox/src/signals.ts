@@ -1,11 +1,24 @@
-import type { Frame, Level, Pulse, Sensor } from "./world.ts";
+import type { Frame, Level, Pulse, Sensor, Point, Track } from "./world.ts";
 import { R, clamp, floorY, type Surface } from "./world.ts";
 export function overlaps(p: Frame, s: Sensor) {
+  if (s.lane === 2) {
+    if (!p.twin) return false;
+    p = p.twin;
+  }
+  if (s.kind === "star")
+    return (
+      p.ground >= 0 &&
+      Math.abs(p.x - s.x) <= 68 &&
+      (p.flipped ? p.y < s.y : p.y > s.y)
+    );
   const dx = Math.abs(p.x - s.x),
     dy = p.y + R - s.y;
   return s.kind === "bell"
     ? dx < 39 && dy >= -86 && dy <= 14
-    : dx <= 43 && dy >= -10 && dy <= 8 && p.ground >= 0;
+    : dx <= (s.kind === "nest" ? 55 : 43) &&
+        dy >= -10 &&
+        dy <= 8 &&
+        p.ground >= 0;
 }
 export class Circuit {
   level: Level;
@@ -16,7 +29,16 @@ export class Circuit {
   chordUntil = -1;
   lastBloom = -100;
   departure = -1;
-  constructor(level: Level) {
+  floors: Surface[];
+  anchors: Point[];
+  constructor(level: Level, tracks: Track[] = []) {
+    // The last frame of each saved take leaves physical materials for the next one.
+    const ends = tracks.map((tr) => tr.at(-1)!);
+    this.floors = level.floors.concat(...ends.map((f) => f.steps ?? []));
+    this.anchors = [
+      ...(level.anchors ?? []),
+      ...ends.flatMap((f) => (f.ring ? [f.ring] : [])),
+    ];
     this.level = level;
     this.open = !level.sensors.length;
     for (const _ of level.sensors) {
@@ -24,6 +46,13 @@ export class Circuit {
       this.seen.push(-10000);
       this.owners.push(0);
     }
+  }
+  socket(p: Frame) {
+    if (p.ground >= 0) return;
+    return this.level.sockets?.find(
+      (a) =>
+        !this.anchors.includes(a) && Math.hypot(p.x - a.x, p.y - a.y) <= 118,
+    );
   }
   powered(id?: number) {
     return id === undefined || (id === -1 ? this.open : this.active[id]);
@@ -51,6 +80,13 @@ export class Circuit {
       let mask = 0;
       for (let j = 0; j < balls.length; j++)
         if (overlaps(balls[j], s)) mask |= 1 << j;
+      // A star lights only between two grounded balls on opposite sides.
+      if (s.kind === "star") {
+        const pair = balls.filter((_, j) => mask & (1 << j));
+        if (!pair.some((p) => p.flipped) || !pair.some((p) => !p.flipped))
+          mask = 0;
+        if (this.active[i]) continue;
+      }
       if (mask & ~this.owners[i]) {
         this.seen[i] = t;
         events.push({ kind: "trip", at: s, id: i });
@@ -58,7 +94,9 @@ export class Circuit {
       }
       this.owners[i] = mask;
       this.active[i] =
-        s.kind === "plate" ? !!mask : t - this.seen[i] < s.duration;
+        s.kind === "plate" || s.kind === "nest"
+          ? !!mask
+          : t - this.seen[i] < s.duration;
     }
     if (
       chord &&

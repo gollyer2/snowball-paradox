@@ -8,6 +8,7 @@ import {
   R,
 } from "./world.ts";
 import type { Surface, Sensor, Device } from "./world.ts";
+import { overlaps } from "./signals.ts";
 import type { Loop } from "./loop.ts";
 export const tones = [
   "#86f5ff",
@@ -469,17 +470,94 @@ export class Instruments {
     }
     c.restore();
   }
+  star(s: Sensor, on: boolean, l: Loop, t: number) {
+    const c = this.c;
+    const actors = l.actors.filter((p) => overlaps(p, s));
+    const col = on ? gold : ice;
+    c.save();
+    for (const high of [true, false]) {
+      const f = l.level.floors.find(
+        (f) => !!f.ceiling === high && f.x <= s.x && f.x + f.w >= s.x,
+      );
+      if (!f) continue;
+      const p = actors.find((p) => !!p.flipped === high);
+      const dir = high ? 1 : -1;
+      const y = f.y + dir * 6;
+      c.save();
+      const beam = c.createLinearGradient(0, y, 0, s.y);
+      beam.addColorStop(0, on ? "#ffe58842" : "#80eeff36");
+      beam.addColorStop(1, "#e8ffff00");
+      c.fillStyle = beam;
+      c.fillRect(s.x - 68, y, 136, s.y - y);
+      this.line("#042846ad", 6, s.x - 68, y, s.x + 68, y);
+      this.line(p || on ? gold : ice, 2, s.x - 68, y, s.x + 68, y);
+      for (const x of [s.x - 68, s.x + 68]) this.gem(x, y, 5, blue, col);
+      if (p) {
+        this.line("#ffc4518a", 8, p.x, p.y, s.x, s.y);
+        this.line("#fff3c1", 2, p.x, p.y, s.x, s.y);
+      } else {
+        c.setLineDash([2, 7]);
+        this.line(on ? "#ffe699cc" : "#d4faffac", 2, s.x, y, s.x, s.y);
+      }
+      c.restore();
+    }
+    c.translate(s.x, s.y);
+    this.glow(0, 0, 66, on ? "#ffbb36" : "#00dcff", on ? 0.76 : 0.36);
+    this.disk(0, 0, 25, "#092041e6");
+    this.disk(0, 0, 25, col, 1.4);
+    this.disk(0, 0, 30, col, 1.4, t, t + 1.6);
+    this.disk(0, 0, 30, col, 1.4, t + Math.PI, t + Math.PI + 1.6);
+    this.path(
+      "M0 -21 L5 -6 L17 -12 L10 0 L17 12 L5 6 L0 21 L-5 6 L-17 12 L-10 0 L-17 -12 L-5 -6Z",
+      on ? "#ffcf55" : "#25699f",
+      col,
+      1.7,
+    );
+    this.gem(0, 0, 6, on ? "#fffde1" : ice, col);
+    c.restore();
+  }
+  nest(s: Sensor, on: boolean) {
+    const c = this.c,
+      col = on ? gold : s.lane === 2 ? "#81f1ff" : "#fff7dd";
+    c.save();
+    c.translate(s.x, s.y);
+    this.glow(0, -18, 61, col, on ? 0.58 : 0.22);
+    this.path(
+      "M-56 -2 Q-32 19 0 16 Q32 19 56 -2 L43 -7 L-43 -7 Z",
+      "#102846",
+      col,
+      2,
+    );
+    this.line(col, 3, -47, -3, 47, -3);
+    for (const dir of [-1, 1]) this.gem(dir * 52, -5, 6, blue, col);
+    if (!on) {
+      this.disk(0, -25, 22, "#0a1e45ad");
+      c.setLineDash([4, 5]);
+      this.disk(0, -25, 22, col, 2);
+      this.gem(0, -25, 6, col, col);
+    } else {
+      this.disk(0, -56, 11, gold);
+      this.line(blue, 2.7, -5, -56, -1, -52, 5, -60);
+    }
+    c.restore();
+  }
   sensor(s: Sensor, i: number, l: Loop, t: number) {
     const c = this.c,
       net = l.net,
       age = l.tick - net.seen[i];
     const paired = l.level.chord?.ids.includes(i) && l.tick < net.chordUntil;
-    const on = net.active[i] || paired;
+    const on = net.active[i] || !!paired;
+    if (s.kind === "star") return this.star(s, on, l, t);
+    if (s.kind === "nest") return this.nest(s, on);
     const col = on ? gold : tones[i],
       isBell = s.kind === "bell",
       plate = s.kind === "plate";
     const hanging =
-      isBell && l.level.floors.some((f) => f.kind === "tram" && s.x > f.x);
+      isBell &&
+      (l.level.floors.some((f) => f.kind === "tram" && s.x > f.x) ||
+        !l.level.floors.some(
+          (f) => f.x <= s.x && f.x + f.w >= s.x && f.y === s.y,
+        ));
     const updraft = l.level.machines.some(
       (m) => m.kind === "wind" && Math.abs(m.x - s.x) < 75,
     );
@@ -556,6 +634,9 @@ export class Instruments {
       { open, active, chordUntil } = l.net;
     c.save();
     c.translate(goal.x, goal.y);
+    // Keep clocks on high platforms below the title and pause controls.
+    const scale = clamp((goal.y - 85) / 135, 0.7, 1);
+    c.scale(scale, scale);
     if (blue) {
       c.filter = "hue-rotate(148deg)";
       c.scale(0.88, 0.88);

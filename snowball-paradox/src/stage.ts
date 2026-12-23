@@ -6,6 +6,7 @@ import {
   type Track,
   type Frame,
   type Level,
+  type Point,
 } from "./world.ts";
 import { nearEcho } from "./physics.ts";
 import type { Loop } from "./loop.ts";
@@ -218,12 +219,14 @@ export class Stage extends Instruments {
         );
         this.gem(0, -h * 0.48, 16, "#452753", "#fcedff");
         c.translate(0, -h * 0.48);
-        if (l.level.secondary === "dash") {
-          this.path("M-3 7V0H-7L0 -8 7 0H3V7Z", "#ffedff");
-        } else {
-          this.line("#fff2ff", 2.5, -4, -5, 4, 5);
-          this.line("#fff2ff", 2.5, 4, -5, -4, 5);
-        }
+        // A mouse with the left button picked out in white.
+        c.beginPath();
+        c.roundRect(-6, -9, 12, 18, 6);
+        c.strokeStyle = "#fff4ff";
+        c.lineWidth = 1.5;
+        c.stroke();
+        this.line("#fff4ff", 1.3, -6, -2, 6, -2, 0, -2, 0, -9);
+        this.path("M-5 -3 Q-5 -8 -1 -8 L-1 -3Z", "#fffaff");
       } else {
         const g = c.createLinearGradient(-13, 0, 14, 0);
         ["#470f32", "#ac274d", "#ff805c", "#c5314e", "#561637"].forEach(
@@ -259,7 +262,10 @@ export class Stage extends Instruments {
       }
       c.restore();
     }
-    for (const f of p.steps ?? []) {
+    for (const f of [
+      ...l.net.floors.slice(l.level.floors.length),
+      ...(p.steps ?? []),
+    ]) {
       c.save();
       c.shadowBlur = 13;
       c.shadowColor = "#78e5ff";
@@ -283,7 +289,10 @@ export class Stage extends Instruments {
       this.line("#d2ffffbd", 1.7, p.x - 76, p.y + 23, p.x + 76, p.y + 23);
       c.restore();
     }
-    for (const hook of l.level.anchors ?? []) {
+    for (const a of l.level.sockets ?? []) {
+      if (!l.net.anchors.includes(a)) this.halo(a, l.net.socket(p) === a, t);
+    }
+    for (const hook of l.net.anchors) {
       const { x, y } = hook,
         lit =
           hook === p.rope ||
@@ -317,6 +326,60 @@ export class Stage extends Instruments {
         this.line("#ffe495c7", 2.5, p.x, p.y, q.x, q.y);
         this.glow(q.x, q.y, 51, "#ffc334", 0.42);
         this.disk(q.x, q.y, 29 + 3 * Math.sin(t * 4), "#ffe6a9c5", 2);
+      }
+    }
+  }
+  halo(a: Point, ready: boolean, t: number) {
+    const c = this.c;
+    const col = ready ? "#fff2bb" : "#ffe6ac";
+    c.save();
+    c.translate(a.x, a.y);
+    this.glow(0, 0, 114, ready ? "#ffac29" : "#ffdc86", ready ? 0.75 : 0.32);
+    c.save();
+    c.setLineDash([2, 10]);
+    this.disk(0, 0, 118, ready ? col : "#ffedb9a1", ready ? 3.5 : 2);
+    c.restore();
+    for (let i = 0; i < 8; i++) {
+      const u = t * 0.22 + (i * tau) / 8;
+      this.gem(118 * Math.cos(u), 118 * Math.sin(u), ready ? 6 : 3, col, col);
+    }
+    this.disk(0, 0, 21, "#142441dd");
+    this.disk(0, 0, 21, col, 2.5);
+    c.fillStyle = col;
+    c.font = "800 21px Manrope";
+    c.textAlign = "center";
+    c.fillText("C", 0, 7);
+    c.restore();
+  }
+  preview(l: Loop) {
+    const c = this.c;
+    // Show the future of each recording while waiting to move.
+    for (const [i, track] of l.tracks.entries()) {
+      for (const twin of l.level.twin ? [false, true] : [false]) {
+        const end = track.at(-1)!;
+        const target = twin ? end.twin! : end;
+        c.save();
+        c.setLineDash([3, 8]);
+        c.beginPath();
+        for (let j = l.tick; j < track.length; j += 3) {
+          const p = twin ? track[j].twin! : track[j];
+          c.lineTo(p.x, p.y);
+        }
+        c.lineWidth = 2.5;
+        c.strokeStyle = tones[i];
+        c.globalAlpha = 0.76;
+        c.stroke();
+        c.restore();
+        if (!end.ring) {
+          this.disk(target.x, target.y, 14, "#0b2145dc");
+          this.disk(target.x, target.y, 14, tones[i], 1.6);
+          c.save();
+          c.fillStyle = tones[i];
+          c.textAlign = "center";
+          c.font = "800 15px Manrope";
+          c.fillText(String(i + 1), target.x, target.y + 5);
+          c.restore();
+        }
       }
     }
   }
@@ -364,6 +427,7 @@ export class Stage extends Instruments {
     still: boolean,
     win: number,
     final: boolean,
+    planning: boolean,
   ) {
     const c = this.c;
     this.clock += dt;
@@ -458,6 +522,7 @@ export class Stage extends Instruments {
       const count = backwards ? this.rewindTracks.length - 1 : l.tracks.length;
       const live = backwards ? this.rewindTracks[count]?.[k] : l.path[k];
       if (live) this.obstacles(l, live, t);
+      if (planning && !backwards && !win) this.preview(l);
       for (let j = 0; j <= count; j++) {
         const hero = j === count,
           track = backwards
@@ -467,10 +532,25 @@ export class Stage extends Instruments {
               : l.tracks[j],
           p = track[k];
         if (!p) continue;
+        if (p.ring) {
+          this.glow(p.ring.x, p.ring.y, 42, tones[j], 0.7);
+          this.disk(p.ring.x, p.ring.y, 11, tones[j], 2.5);
+          continue;
+        }
+        c.save();
+        if (!hero) c.globalAlpha *= 0.78;
         this.power(p, t);
         if (p.twin) {
           const q = p.twin;
-          this.ball(q.x, q.y, 20, q.spin, 1, q.ground < 0 ? q.vy : 0);
+          this.ball(
+            q.x,
+            q.y,
+            hero ? 20 : 17,
+            q.spin,
+            hero ? 1 : j + 1,
+            q.ground < 0 ? q.vy : 0,
+          );
+          if (!hero) this.disk(q.x, q.y, 22, tones[j], 1.7);
           if (q.parked) {
             this.disk(q.x, q.y, 26, "#90f9ff", 2.5);
             this.line("#ddffff", 3, q.x - 3, q.y - 41, q.x - 3, q.y - 33);
@@ -502,9 +582,11 @@ export class Stage extends Instruments {
             -1.57,
             -1.57 + (tau * (j + 1)) / 6,
           );
+        c.restore();
       }
       if (!win && tick === 0 && !backwards) {
-        const { x, y } = level.spawn,
+        const { x } = l.path[0],
+          y = l.path[0].y + 19,
           dy = still ? 0 : Math.sin(t * 3) * 3;
         this.line(
           "#fff0bc",

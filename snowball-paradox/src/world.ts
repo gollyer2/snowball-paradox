@@ -4,14 +4,14 @@ export const HZ = 60,
   MAX = 6;
 export type Point = { x: number; y: number };
 export type Skill = "dash" | "flip" | "swing" | "build" | "twin" | "vault";
-export const abilities: Record<Skill, string> = {
-  dash: "Dash",
-  flip: "Flip",
-  swing: "Hold to swing",
-  build: "Make ice",
-  twin: "Hold blue still",
-  vault: "Echo vault",
-};
+export const bindings = {
+  dash: { code: "ShiftLeft", key: "Left click", name: "Dash" },
+  flip: { code: "KeyQ", key: "Q", name: "Gravity" },
+  swing: { code: "KeyE", key: "E", name: "Hold to swing" },
+  build: { code: "KeyF", key: "F", name: "Make ice" },
+  twin: { code: "KeyS", key: "S", name: "Hold blue" },
+  vault: { code: "KeyV", key: "V", name: "Echo vault" },
+} satisfies Record<Skill, { code: string; key: string; name: string }>;
 export type Frame = Point & {
   spin: number;
   ground: number;
@@ -19,6 +19,7 @@ export type Frame = Point & {
   flipped?: boolean;
   dash?: boolean;
   rope?: Point;
+  ring?: Point;
   steps?: Surface[];
   broken?: number;
   vault?: boolean;
@@ -26,14 +27,9 @@ export type Frame = Point & {
   parked?: boolean;
 };
 export type Track = Frame[];
-export type Control = {
-  dir: number;
-  jump?: boolean;
-  skill?: boolean;
-  hold?: boolean;
-  second?: boolean;
-  altHold?: boolean;
-};
+export type Control = { dir: number; jump?: boolean } & Partial<
+  Record<Skill, boolean>
+>;
 export type Surface = Point & {
   w: number;
   kind: "snow" | "ice" | "belt" | "bridge" | "lift" | "tram";
@@ -46,7 +42,8 @@ export type Surface = Point & {
   made?: boolean;
 };
 export type Sensor = Point & {
-  kind: "plate" | "switch" | "bell";
+  kind: "plate" | "switch" | "bell" | "star" | "nest";
+  lane?: 1 | 2;
   duration: number;
 };
 export type Device = Point & {
@@ -69,6 +66,7 @@ export type Level = {
   secondary?: Skill;
   twin?: { spawn: Point; goal: Point; mirror: boolean };
   anchors?: Point[];
+  sockets?: Point[];
   blocks?: {
     x: number;
     top: number;
