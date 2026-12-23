@@ -19,3 +19,7 @@ Checkpoint 0e76c5f linked the real session and two prompts. The installed CLI at
 ## Art direction
 
 Built eight environments with the built-in generator. Chose cool shadows for interactive geometry, a gold-centered crystal for the living snowball and a branch pattern for the echoes. Python generates these original sprites, the six-point crest and foreground evergreens. The screen will use the paintings as depth layers with independent physical scenery.
+
+## Vertical slice
+
+Launched the actual Phaser game in headless Chrome. Keyboard movement reached the diamond. Sealing the path and moving right produced a visible glowing echo, the lit bridge and the open clock. Reviewed the title, duet, pause and settings. The single test level currently gets the finale clock treatment because it is also the last level. Reserve that large clock for the real finale and reduce its opacity. The opening controls need to explain that movement starts time.

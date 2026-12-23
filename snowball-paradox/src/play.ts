@@ -1,0 +1,604 @@
+import { Loop } from "./loop.ts";
+import { levels } from "./levels.ts";
+import { Stage } from "./stage.ts";
+import { tones } from "./instruments.ts";
+import { Choir } from "./choir.ts";
+import { MAX, LIMIT, HZ } from "./world.ts";
+import { save, restore, defaults, complete } from "./save.ts";
+import { overlaps } from "./signals.ts";
+type Page =
+  | "menu"
+  | "play"
+  | "pause"
+  | "hint"
+  | "settings"
+  | "credits"
+  | "select"
+  | "replay"
+  | "won"
+  | "full"
+  | "outro";
+const ui = document.getElementById("ui")!;
+const button = (id: string, label: string, main = false, disabled = false) =>
+  '<button data-action="' +
+  id +
+  '" class="' +
+  (main ? "main" : "") +
+  '" ' +
+  (disabled ? "disabled" : "") +
+  ">" +
+  label +
+  "</button>";
+const emblem =
+  '<div class="emblem"><img alt="" src="' +
+  ((window as any).embedded?.crest ?? "./crest.svg") +
+  '"></div>';
+const num = (n: number) => String(n).padStart(2, "0");
+const key = (k: string, s: string) => "<kbd>" + k + "</kbd> " + s;
+export class TheGame {
+  data = { ...defaults };
+  stage: Stage;
+  audio = new Choir();
+  mode: Page = "menu";
+  back: Page = "menu";
+  level = 0;
+  world = new Loop(levels[0]);
+  solved?: Loop;
+  keys = new Set<string>();
+  jump = false;
+  waiting = true;
+  fraction = 0;
+  win = 0;
+  banner = "";
+  ttl = 0;
+  pausedFrom: Page = "play";
+  listeners = new AbortController();
+  constructor(stage: Stage) {
+    this.stage = stage;
+    try {
+      this.data = restore(localStorage, levels.length);
+      if (!this.data.started && !localStorage.getItem("snowball-paradox-1"))
+        this.data.still = matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+    } catch {}
+    const signal = this.listeners.signal;
+    window.addEventListener("keydown", (e) => this.down(e), { signal });
+    window.addEventListener("keyup", (e) => this.keys.delete(e.code), {
+      signal,
+    });
+    window.addEventListener(
+      "blur",
+      () => {
+        this.keys.clear();
+        this.jump = false;
+        if (this.mode === "play" || this.mode === "replay") this.pause();
+      },
+      { signal },
+    );
+    ui.addEventListener(
+      "click",
+      (e) => {
+        const el = (e.target as HTMLElement).closest("button");
+        if (el) {
+          this.audio.unlock(this.data);
+          this.action(el.dataset.action!);
+          el.blur();
+        }
+      },
+      { signal },
+    );
+    ui.addEventListener(
+      "input",
+      (e) => {
+        const el = e.target as HTMLInputElement;
+        Object.assign(this.data, {
+          [el.name]: el.type === "range" ? +el.value / 100 : el.checked,
+        });
+        this.audio.unlock(this.data);
+        this.persist();
+        this.motion();
+        if (el.name === "sound") this.audio.ring(69);
+      },
+      { signal },
+    );
+    this.show("menu");
+  }
+  destroy() {
+    this.listeners.abort();
+    void this.audio.ctx?.close();
+  }
+  persist() {
+    try {
+      save(this.data, localStorage);
+    } catch {}
+  }
+  motion() {
+    document.documentElement.classList.toggle("still", this.data.still);
+  }
+  get final() {
+    return this.level === levels.length - 1;
+  }
+  show(page: Page) {
+    this.mode = page;
+    this.motion();
+    this.keys.clear();
+    this.jump = false;
+    const s = this.data,
+      b = button,
+      back = b("back", "Back", true);
+    const sheet = (title: string, html: string) =>
+      '<div class="veil"><section class="stack">' +
+      emblem +
+      "<h2>" +
+      title +
+      "</h2>" +
+      html +
+      "</section></div>";
+    let html = "";
+    switch (page) {
+      case "menu":
+        this.solved = undefined;
+        this.win = 0;
+        html =
+          '<section class="title">' +
+          emblem +
+          '<h1>SNOWBALL<span>PARADOX</span></h1><p class="tag">Yesterday is your greatest ally.</p><nav>' +
+          (s.started
+            ? b("continue", "Continue", true) + b("new", "Start Game")
+            : b("new", "Start Game", true) +
+              b("continue", "Continue", false, true)) +
+          b("select", "Level Select") +
+          b("settings", "Settings") +
+          b("credits", "Credits") +
+          "</nav></section>";
+        break;
+      case "credits":
+        html = sheet(
+          "Credits",
+          "<p>Snowball Paradox<br>Created for Winter GenJam 2026</p><p>Game design, programming and original Web Audio score created with Codex. Environment paintings made with OpenAI image generation. Powered by Phaser 4.</p><p>Cormorant Garamond &amp; Manrope<br>SIL Open Font License</p>" +
+            back,
+        );
+        break;
+      case "settings": {
+        const range = (k: "music" | "sound", name: string) =>
+          "<label>" +
+          name +
+          '<input type="range" min="0" max="100" name="' +
+          k +
+          '" value="' +
+          Math.round(s[k] * 100) +
+          '"></label>';
+        const box = (k: "slow" | "still" | "low" | "hints", name: string) =>
+          "<label>" +
+          name +
+          '<input type="checkbox" name="' +
+          k +
+          '" ' +
+          (s[k] ? "checked" : "") +
+          "></label>";
+        html = sheet(
+          "Settings",
+          range("music", "Music") +
+            range("sound", "Sound effects") +
+            box("slow", "Relaxed pace · 70% speed") +
+            box("still", "Reduced motion") +
+            box("low", "Fewer particles") +
+            box("hints", "Guidance during play") +
+            back,
+        );
+        break;
+      }
+      case "select":
+        html = sheet(
+          "Level Select",
+          '<div class="grid">' +
+            levels
+              .map((l, i) =>
+                b(
+                  "level" + i,
+                  "<b>" +
+                    num(i + 1) +
+                    "</b>" +
+                    l.name +
+                    "<i>" +
+                    (s.cleared & (1 << i) ? "✓" : i > s.unlocked ? "◇" : "") +
+                    "</i>",
+                  false,
+                  i > s.unlocked,
+                ),
+              )
+              .join("") +
+            "</div>" +
+            back,
+        );
+        break;
+      case "pause":
+        html = sheet(
+          "Time stands still",
+          b("resume", "Resume", true) +
+            (this.pausedFrom === "play"
+              ? b("retry", "Retry loop") +
+                b("undo", "Undo echo", false, !this.world.tracks.length) +
+                b("restart", "Restart puzzle") +
+                b("hint", "Show hint")
+              : b("skip", "End replay")) +
+            b("settings", "Settings") +
+            b("menu", "Main menu"),
+        );
+        break;
+      case "hint":
+        html = sheet(
+          this.world.level.name,
+          "<p>" +
+            this.world.level.hint +
+            "</p><p>Each ten-second loop leaves a copy of your path. Press E to let the clock run out with the keys released.</p>" +
+            b("resume", "Resume", true),
+        );
+        break;
+      case "full":
+        html = sheet(
+          "Six echoes remain",
+          "<p>The clock is full. Retry this loop or undo your most recent echo to make room.</p>" +
+            b("undo", "Undo echo", true) +
+            b("retry", "Retry loop") +
+            b("restart", "Restart puzzle") +
+            b("menu", "Main menu"),
+        );
+        break;
+      case "won":
+      case "outro": {
+        const n = this.world.tracks.length;
+        html =
+          '<section class="complete ' +
+          (page === "outro" ? "end" : "") +
+          '"><div class="small">' +
+          (page === "outro"
+            ? "The final snowfall"
+            : "Memory " +
+              num(this.level + 1) +
+              " · " +
+              n +
+              (n === 1 ? " echo" : " echoes")) +
+          "</div><h2>" +
+          (page === "outro" ? "The kingdom wakes." : "Time flows again.") +
+          "</h2>" +
+          (page === "outro"
+            ? '<p class="tag">Every yesterday brought us here.</p>'
+            : "") +
+          "<div>" +
+          b("next", this.final ? "Return home" : "Next level", true) +
+          b("replay", "Replay solution") +
+          b("select", "Level Select") +
+          "</div></section>";
+        break;
+      }
+      case "play":
+      case "replay":
+        html =
+          '<div class="head"><div><div class="small">' +
+          (page === "replay"
+            ? "Solution replay"
+            : "Memory " + num(this.level + 1) + " / " + num(levels.length)) +
+          '</div><div class="name">' +
+          this.world.level.name +
+          '</div></div><div class="time"><strong id="read"></strong><canvas id="clock" width="600" height="54"></canvas></div><div class="corner"><span id="echo"></span>' +
+          (page === "play" ? b("hint", "Hint") : b("skip", "End replay")) +
+          b("pause", "Ⅱ &nbsp; Pause") +
+          '</div></div><div class="task"><span></span></div><div class="controls">' +
+          (page === "play"
+            ? "<span>" +
+              key("A", "") +
+              key("D", "Roll") +
+              "</span><span>" +
+              key("Space", "Jump") +
+              "</span>" +
+              b("finish", key("E", "Finish loop")) +
+              b("retry", key("R", "Retry")) +
+              b("undo", key("⌫", "Undo echo")) +
+              b("pause", key("Esc", "Pause"))
+            : b("skip", "Enter · End replay")) +
+          "</div>";
+        break;
+    }
+    ui.innerHTML = html;
+    if (page === "play" || page === "replay") this.hud();
+  }
+  start(i: number) {
+    this.level = i;
+    this.data.current = i;
+    this.data.started = true;
+    this.persist();
+    this.world = new Loop(levels[i]);
+    this.solved = undefined;
+    this.stage.sparks = [];
+    this.stage.rewind = 0;
+    this.stage.flare = 0;
+    this.stage.bloom = 0;
+    this.waiting = true;
+    this.fraction = 0;
+    this.win = 0;
+    this.ttl = 0;
+    this.show("play");
+  }
+  pause() {
+    if (this.win) return;
+    this.pausedFrom = this.mode;
+    this.show("pause");
+  }
+  action(id: string) {
+    const l = this.world;
+    if (
+      this.win > 0 &&
+      (this.mode === "play" || this.mode === "replay") &&
+      id !== "skip"
+    )
+      return;
+    if (id.startsWith("level")) {
+      this.start(+id.slice(5));
+      return;
+    }
+    switch (id) {
+      case "new":
+        this.start(0);
+        break;
+      case "continue":
+        this.start(this.data.current);
+        break;
+      case "select":
+      case "settings":
+      case "credits":
+        this.back = this.mode;
+        this.show(id);
+        break;
+      case "back":
+        this.show(this.back);
+        break;
+      case "menu":
+        this.show("menu");
+        break;
+      case "pause":
+        this.pause();
+        break;
+      case "resume":
+        this.show(this.pausedFrom);
+        break;
+      case "hint":
+        this.pausedFrom = "play";
+        this.show("hint");
+        break;
+      case "retry":
+      case "undo":
+      case "restart":
+        if (id === "undo" && !l.tracks.length) {
+          this.notice("No recorded echoes yet.");
+          return;
+        }
+        if (id === "undo") l.undo();
+        else if (id === "retry") l.retry();
+        else l.clear();
+        this.audio.rewind();
+        this.stage.rewind = 1;
+        this.ttl = 0;
+        this.waiting = true;
+        this.fraction = 0;
+        this.show("play");
+        break;
+      case "finish":
+        if (!l.tick || this.stage.rewind) return;
+        l.finish();
+        this.resolve();
+        break;
+      case "replay":
+        this.win = 0;
+        this.stage.rewind = 0;
+        this.stage.sparks = [];
+        this.world = this.solved!.performance();
+        this.waiting = false;
+        this.fraction = 0;
+        this.show("replay");
+        break;
+      case "skip":
+        this.world = this.solved!;
+        this.win = 4;
+        this.show(this.final ? "outro" : "won");
+        break;
+      case "next":
+        if (this.final) this.show("menu");
+        else this.start(this.level + 1);
+        break;
+    }
+  }
+  down(e: KeyboardEvent) {
+    const k = e.code;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    this.audio.unlock(this.data);
+    if (k === "Tab") return;
+    if (e.target instanceof HTMLInputElement && k !== "Escape") return;
+    if (
+      (k === "Enter" || k === "Space") &&
+      e.target instanceof HTMLButtonElement
+    )
+      return;
+    if (
+      [
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowUp",
+        "ArrowDown",
+        "Space",
+        "Enter",
+        "Escape",
+        "Backspace",
+      ].includes(k)
+    )
+      e.preventDefault();
+    if (e.repeat || (this.win > 0 && ["play", "replay"].includes(this.mode)))
+      return;
+    if (k === "Escape") {
+      if (["play", "replay"].includes(this.mode)) this.pause();
+      else if (["pause", "hint"].includes(this.mode)) this.action("resume");
+      else if (["credits", "settings", "select"].includes(this.mode))
+        this.action("back");
+      else if (this.mode === "full") this.action("retry");
+      return;
+    }
+    if (this.mode === "play") {
+      if (k === "KeyR") this.action("retry");
+      else if (k === "Backspace") this.action("undo");
+      else if (k === "KeyH") this.action("hint");
+      else if (k === "KeyE") this.action("finish");
+      else if (
+        ["ArrowLeft", "ArrowRight", "KeyA", "KeyD", "Space", "Enter"].includes(
+          k,
+        )
+      ) {
+        this.keys.add(k);
+        this.waiting = false;
+        if (k === "Space") this.jump = true;
+      }
+    } else if (k === "Enter") {
+      if (this.mode === "replay") this.action("skip");
+      else
+        (
+          ui.querySelector(
+            "button.main,button:not(:disabled)",
+          ) as HTMLButtonElement
+        )?.click();
+    }
+  }
+  notice(text: string) {
+    this.banner = text;
+    this.ttl = 2.2;
+  }
+  hud() {
+    const l = this.world,
+      n = l.tracks.length;
+    const read = document.getElementById("read")!;
+    read.textContent = ((LIMIT - l.tick) / HZ).toFixed(1) + " s";
+    read.style.color = l.tick > 480 ? "#ffd18d" : "";
+    document.getElementById("echo")!.textContent =
+      n + (n === 1 ? " echo" : " echoes");
+    const c = (
+      document.getElementById("clock") as HTMLCanvasElement
+    ).getContext("2d")!;
+    c.clearRect(0, 0, 600, 54);
+    c.fillStyle = "#cee6fa88";
+    c.fillRect(1, 10, 598, 2);
+    for (let i = 0; i < 11; i++) c.fillRect(i * 59.6 + 1, 4, 2, 14);
+    c.fillStyle = "#ffdc96";
+    c.fillRect(0, 9, l.tick, 4);
+    c.fillRect(l.tick - 2, 2, 5, 50);
+    l.tracks.forEach((tr, i) => {
+      c.fillStyle = tones[i];
+      for (let j = 0; j < tr.length; j += 4)
+        if (l.level.sensors.some((s) => overlaps(tr[j], s)))
+          c.fillRect(j, 19 + i * 6, 4, 4);
+    });
+    let msg = l.level.task;
+    if (this.level === 0 && this.data.hints) {
+      if (n) msg = "Follow the light across the bridge. Jump to the clock.";
+      else if (l.net.active[0])
+        msg =
+          "Stay on the plate. Press E to save this echo or wait for the bell.";
+      else
+        msg =
+          "Roll left to the diamond. In ten seconds, your path becomes an echo.";
+    }
+    if (this.waiting && this.level !== 0 && this.data.hints)
+      msg += "  ·  Move to start";
+    if (!this.data.hints && !this.waiting) msg = "";
+    if (this.ttl > 0) msg = this.banner;
+    if (this.mode === "replay") msg = "";
+    if (this.win > 0) msg = "";
+    const task = ui.querySelector(".task span") as HTMLElement;
+    task.textContent = msg;
+    task.hidden = !msg;
+    task.style.display = msg ? "inline-block" : "none";
+  }
+  resolve() {
+    const l = this.world;
+    for (const e of l.events) {
+      this.stage.effect(e);
+      this.audio.pulse(
+        e,
+        e.kind === "trip" && l.level.sensors[e.id!].kind === "bell",
+      );
+    }
+    if (l.state === "rolling") return;
+    if (l.state === "won") {
+      this.win = 0.001;
+      if (this.mode === "play") {
+        this.solved = l;
+        complete(this.data, this.level, levels.length);
+        this.persist();
+      }
+      return;
+    }
+    if (l.state === "end" && l.tracks.length >= MAX) {
+      this.show("full");
+      return;
+    }
+    if (l.state === "lost") {
+      this.notice("Missed the landing. Your echoes are safe.");
+      l.retry();
+    } else {
+      l.record();
+      this.notice(
+        "Echo " + l.tracks.length + " recorded. Move to start the next loop.",
+      );
+    }
+    this.audio.rewind();
+    this.stage.rewind = 1;
+    this.waiting = true;
+    this.jump = false;
+    this.keys.clear();
+    this.fraction = 0;
+  }
+  frame(dt: number) {
+    const l = this.world,
+      playing = this.mode === "play" || this.mode === "replay";
+    const menu =
+      this.mode === "menu" ||
+      (["settings", "credits", "select"].includes(this.mode) &&
+        this.back === "menu");
+    const dir =
+      +(this.keys.has("ArrowRight") || this.keys.has("KeyD")) -
+      +(this.keys.has("ArrowLeft") || this.keys.has("KeyA"));
+    if (playing) {
+      this.ttl -= dt;
+      if (this.win) {
+        this.win += dt;
+        if (this.win > (this.final ? 3.9 : 1.32))
+          this.show(this.final ? "outro" : "won");
+      } else if (!this.waiting && !this.stage.rewind) {
+        this.fraction += dt * HZ * (this.data.slow ? 0.7 : 1);
+        while (this.fraction >= 1 && this.mode !== "full" && !this.win) {
+          this.fraction--;
+          l.advance(
+            { dir, jump: this.jump },
+            this.mode === "replay" ? this.solved!.path : undefined,
+          );
+          this.jump = false;
+          this.resolve();
+        }
+      }
+      if (this.mode === "play" || this.mode === "replay") this.hud();
+    }
+    const p = l.actors.at(-1)!;
+    this.audio.update(
+      menu ? 0 : l.tracks.length,
+      playing && !this.win && p.ground >= 0 ? Math.abs(l.hero.vx) : 0,
+      l.level.floors[p.ground]?.kind === "ice",
+      !playing && !menu && this.mode !== "outro",
+    );
+    this.stage.draw(
+      menu ? null : l,
+      dt,
+      this.data.low,
+      this.data.still,
+      this.win,
+      this.final && !menu,
+    );
+  }
+}

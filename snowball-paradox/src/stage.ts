@@ -1,0 +1,291 @@
+import { Instruments, tones } from "./instruments.ts";
+import { clamp, LIMIT, type Pulse, type Track } from "./world.ts";
+import type { Loop } from "./loop.ts";
+const tau = 2 * Math.PI;
+const rand = (i: number) => Math.abs(Math.sin(i * 761.1) * 1834.7) % 1;
+export class Stage extends Instruments {
+  clock = 0;
+  snow = 0;
+  rewind = 0;
+  bloom = 0;
+  land = 0;
+  flare = 0;
+  sparks: {
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    life: number;
+    col: string;
+  }[] = [];
+  get: (k: string) => HTMLImageElement;
+  constructor(
+    c: CanvasRenderingContext2D,
+    get: (k: string) => HTMLImageElement,
+  ) {
+    super(c);
+    this.get = get;
+    c.lineCap = "round";
+    c.lineJoin = "round";
+  }
+  spark(x: number, y: number, n: number, col: string) {
+    for (let i = 0; i < n && this.sparks.length < 200; i++) {
+      const a = Math.random() * tau;
+      this.sparks.push({
+        x,
+        y,
+        vx: Math.cos(a) * 110,
+        vy: Math.sin(a) * 110 - 50,
+        life: 0.27 + Math.random() * 0.55,
+        col,
+      });
+    }
+  }
+  effect(e: Pulse) {
+    if (e.kind === "bloom") this.bloom = 1;
+    if (e.kind === "win") this.flare = 1;
+    if (e.kind === "land") this.land = 0.22;
+    if (["trip", "land", "launch", "jump", "win"].includes(e.kind))
+      this.spark(
+        e.at.x,
+        e.at.y + (e.kind === "trip" ? -30 : 0),
+        e.kind === "win" ? 82 : 16,
+        e.kind === "trip" || e.kind === "win" ? "#ffdf97" : "#e0fbff",
+      );
+  }
+  ball(x: number, y: number, rad: number, spin: number, k: number, air = 0) {
+    const c = this.c,
+      t = this.clock,
+      col = k ? tones[k - 1] : "#fff9cd";
+    c.save();
+    c.translate(x, y);
+    if (!air) {
+      c.fillStyle = "#0616317d";
+      c.beginPath();
+      c.ellipse(0, rad * 0.96, rad * 1.03, rad * 0.23, 0, 0, tau);
+      c.fill();
+    }
+    this.glow(0, 0, rad * 2.35, col, k ? 0.56 : 0.4);
+    const squash = k
+      ? 0
+      : Math.sin(this.land * 14) * 0.2 -
+        Math.abs(air) * 0.0001 +
+        Math.sin(t * 3) * 0.016;
+    c.scale(1 + squash, 1 - squash);
+    c.rotate(spin);
+    c.drawImage(
+      this.get("orb" + k),
+      -rad * 1.07,
+      -rad * 1.07,
+      2.14 * rad,
+      2.14 * rad,
+    );
+    this.disk(0, 0, rad, col, k ? 1.9 : 1);
+    c.restore();
+    for (let j = 0; j < 4; j++) {
+      const a = t * 0.65 + j * 1.6;
+      this.gem(
+        x + Math.cos(a) * rad * 1.24,
+        y + Math.sin(a) * rad * 1.26,
+        1.3 + 0.8 * Math.cos(a * 4 + t),
+        col,
+        col,
+      );
+    }
+  }
+  trail(track: Track, tick: number, col: string, full: boolean) {
+    const c = this.c,
+      end = Math.min(tick, track.length - 1);
+    const from = full ? 0 : Math.max(0, end - (this.rewind ? 102 : 26));
+    c.save();
+    c.beginPath();
+    for (let k = from; k <= end; k += 2) c.lineTo(track[k].x, track[k].y);
+    c.strokeStyle = col;
+    c.globalAlpha = full ? 0.7 : 0.35;
+    c.lineWidth = full ? 2 : 6;
+    c.stroke();
+    for (let k = from; k < end; k += 4) {
+      const p = track[k];
+      c.globalAlpha = 0.76;
+      this.disk(
+        p.x + rand(k) * 8,
+        p.y + Math.sin(k * 57 + this.clock) * 10,
+        1 + rand(k + 5) * 1.6,
+        col,
+      );
+    }
+    c.restore();
+  }
+  draw(
+    l: Loop | null,
+    dt: number,
+    low: boolean,
+    still: boolean,
+    win: number,
+    final: boolean,
+  ) {
+    const c = this.c;
+    this.clock += dt;
+    const t = this.clock;
+    this.snow +=
+      dt *
+      (still
+        ? 0.22
+        : this.rewind || (final && win > 0)
+          ? -2
+          : this.bloom > 0.5
+            ? 0
+            : 1);
+    this.rewind = Math.max(0, this.rewind - dt * 2.45);
+    this.bloom = Math.max(0, this.bloom - dt * 0.9);
+    this.land = Math.max(0, this.land - dt);
+    this.flare = Math.max(0, this.flare - dt * 0.82);
+    const view = still ? 0 : ((l?.actors.at(-1)?.x ?? 640) - 640) / 640;
+    const zoom = still
+      ? 1
+      : 1 +
+        (final ? 0.065 * (1 - clamp(win / 3, 0, 1)) : 0) +
+        0.025 * Math.sin(this.rewind * Math.PI);
+    c.save();
+    c.translate(640, 360);
+    c.scale(zoom, zoom);
+    c.translate(-640, -360);
+    const art = l?.level.art ?? 0;
+    c.drawImage(this.get("winter" + art), -18 - view * 13, -10, 1316, 740);
+    if (l) {
+      const g = c.createLinearGradient(0, 0, 0, 720);
+      g.addColorStop(0, "#05132bde");
+      g.addColorStop(0.24, "#0e245225");
+      g.addColorStop(0.52, "#11223e52");
+      g.addColorStop(1, "#0a1c39dc");
+      c.fillStyle = g;
+      c.fillRect(0, 0, 1280, 720);
+      if (art === 2 || final || art === 7) {
+        c.save();
+        c.globalAlpha = final ? 0.52 : 0.32;
+        this.gear(620 + view * 13, 344, 246, t * 0.06, "#fae2ad");
+        if (final)
+          this.dial(
+            620 + view * 13,
+            344,
+            200,
+            win ? t * 1.2 : (l.tick * tau) / LIMIT,
+            "#ffdf99",
+          );
+        else this.gear(277 + view * 15, 382, 121, -t * 0.12, "#ffc980");
+        c.restore();
+      }
+      if (final && win > 0) {
+        this.glow(630, 334, 650, "#ffb35a", Math.min(0.64, win / 4));
+        for (let i = 0; i < 95 * clamp(win / 3, 0, 1); i++) {
+          const x = rand(i) * 1280,
+            y = 285 + rand(i + 91) * 300;
+          this.glow(x, y, 15, "#ffbc54", 0.55);
+          this.disk(x, y, 1.8, "#fff2b0");
+        }
+      }
+      const { level, net, tick } = l;
+      for (const [i, s] of level.sensors.entries()) {
+        const m =
+          level.machines.find((m) => m.power === i) ??
+          level.floors.find((f) => f.power === i) ??
+          level.goal;
+        c.save();
+        c.globalAlpha = net.active[i] ? 0.85 : 0.48;
+        c.setLineDash([2, 8]);
+        c.lineDashOffset = -t * 16;
+        c.beginPath();
+        c.moveTo(s.x, s.y + 8);
+        c.bezierCurveTo(s.x, s.y + 110, m.x, m.y + 95, m.x, m.y + 12);
+        c.strokeStyle = net.active[i] ? "#ffda88" : tones[i];
+        c.lineWidth = 2;
+        c.stroke();
+        c.restore();
+      }
+      for (const f of level.floors) this.floor(f, l, t);
+      for (const m of level.machines) this.device(m, l, t);
+      this.door(l, t);
+      level.sensors.forEach((s, i) => this.sensor(s, i, l, t));
+      const k = this.rewind && !still ? Math.floor(tick * this.rewind) : tick;
+      for (let j = 0; j <= l.tracks.length; j++) {
+        const hero = j === l.tracks.length,
+          track = hero ? l.path : l.tracks[j],
+          p = track[k];
+        if (!p) continue;
+        if (k > 0) this.trail(track, k, hero ? "#fff5ce" : tones[j], !!win);
+        this.ball(
+          p.x,
+          p.y,
+          19 + (hero ? Math.min(1, tick / 200) : 0),
+          p.spin,
+          hero ? 0 : j + 1,
+          p.ground < 0 ? p.vy : 0,
+        );
+        if (!hero && k > 0)
+          this.disk(
+            p.x,
+            p.y,
+            22,
+            tones[j],
+            1.2,
+            -1.57,
+            -1.57 + (tau * (j + 1)) / 6,
+          );
+      }
+      if (!win && tick === 0) {
+        const { x, y } = level.spawn,
+          dy = still ? 0 : Math.sin(t * 3) * 3;
+        this.line(
+          "#fff0bc",
+          3,
+          x - 7,
+          y - 59 + dy,
+          x,
+          y - 53 + dy,
+          x + 7,
+          y - 59 + dy,
+        );
+      }
+      for (let i = 0; i < 2; i++) {
+        c.save();
+        c.translate(i ? 1280 : 0, 720);
+        c.scale(i ? -1 : 1, 1);
+        c.drawImage(this.get("sprigs"), -82 + view * 19, -196, 350, 230);
+        c.restore();
+      }
+    } else {
+      const x = 926 + (still ? 0 : Math.sin(t * 0.56) * 22);
+      this.ball(x, 591 - (x - 926) * 0.16, 42, (x - 926) / 42, 0);
+      this.glow(1145, 287, 100, "#ffa52c", 0.19 + Math.sin(t * 2) * 0.04);
+    }
+    for (let j = 0; j < (low ? 55 : 172); j++) {
+      const r = rand(j + 64),
+        s =
+          (this.snow * 19 * (0.6 + r * 2) + rand(j + 43) * 745 + 7450000) % 745;
+      const x = rand(j + 12) * 1320 + Math.sin(this.snow * 0.52 + j) * 25 - 20;
+      this.disk(x, s - 14, r * r * 2 + 0.48, j % 4 ? "#e7faff93" : "#ffffffd6");
+    }
+    for (let i = this.sparks.length - 1; i >= 0; i--) {
+      const p = this.sparks[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += dt * 180;
+      p.life -= dt;
+      if (p.life <= 0) this.sparks.splice(i, 1);
+      else if (!low || i % 3 === 0) this.disk(p.x, p.y, 2.85 * p.life, p.col);
+    }
+    if (this.rewind || this.bloom || this.flare) {
+      const u = Math.max(this.rewind, this.bloom, this.flare),
+        hue = this.rewind ? "#a1eeff" : "#ffdf97";
+      c.save();
+      c.globalAlpha = u * 0.44;
+      const r = still ? 210 : 65 + (1 - u) * 760;
+      this.dial(640, 342, r, u * tau, hue);
+      this.glow(640, 342, 780, hue, 0.45);
+      if (this.rewind && !still)
+        this.glow(u * 1500 - 100, 350, 430, "#a5eaff", 0.75);
+      c.restore();
+    }
+    c.restore();
+  }
+}
