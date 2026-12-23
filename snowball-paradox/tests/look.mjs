@@ -23,6 +23,8 @@ try {
   await tab.waitForSelector(".title", { timeout: 14000 });
   await snap("menu");
   await tab.keyboard.press("Enter");
+  await snap("practice");
+  if (await tab.locator(".trainer").count()) await tab.keyboard.press("Escape");
   await snap("first");
   await tab.keyboard.down("a");
   await tab.waitForTimeout(910);

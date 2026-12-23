@@ -12,6 +12,31 @@ export const bindings = {
   twin: { code: "KeyS", key: "S", name: "Hold blue" },
   vault: { code: "KeyV", key: "V", name: "Echo vault" },
 } satisfies Record<Skill, { code: string; key: string; name: string }>;
+// Inputs never depend on the chapter. Secondary keys are permanent aliases.
+export const skillKeys = new Map<string, Skill>([
+  ...Object.entries(bindings).map(
+    ([skill, b]) => [b.code, skill] as [string, Skill],
+  ),
+  ["ShiftRight", "dash"],
+  ["KeyI", "flip"],
+  ["KeyW", "swing"],
+]);
+export const skills = Object.keys(bindings) as Skill[];
+export function supports(level: Level, skill: Skill) {
+  switch (skill) {
+    case "dash":
+    case "vault":
+      return true;
+    case "flip":
+      return level.floors.some((f) => f.ceiling);
+    case "swing":
+      return !!(level.sockets?.length || level.anchors?.length);
+    case "build":
+      return !!level.charges;
+    case "twin":
+      return !!level.twin;
+  }
+}
 export type Frame = Point & {
   spin: number;
   ground: number;

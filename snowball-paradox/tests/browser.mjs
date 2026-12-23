@@ -96,10 +96,18 @@ try {
       id,
     );
   const read = () => tab.locator("#ui").innerText();
+  const live = async () => {
+    if (await tab.locator(".trainer").count()) await press("Escape");
+  };
   await tab.goto(url);
   await tab.waitForSelector(".title", { timeout: 14000 });
   await tab.evaluate(() => document.fonts.ready);
   await snap("menu");
+  await click("basics");
+  const basics = await tab.locator(".stack").boundingBox();
+  assert.ok(basics.y >= 0 && basics.y + basics.height <= 721);
+  await snap("basics");
+  await press("Escape");
   await click("select");
   await tab
     .locator(".grid img")
@@ -116,9 +124,11 @@ try {
   }
   await click("book4");
   await click("level23");
+  assert.equal(await tab.locator(".trainer").count(), 1);
   assert.match(await read(), /Mirror Ridge/);
   await press("n");
   assert.match(await read(), /The Twin Peaks/);
+  await live();
   await press("Escape");
   await snap("skip-pause");
   const pause = await tab.locator(".stack").boundingBox();
@@ -129,12 +139,14 @@ try {
   await tab.waitForSelector(".title", { timeout: 14000 });
   await click("continue");
   assert.match(await read(), /The Three Bells/);
+  await live();
   await press("Escape");
   await click("select");
   assert.match(await read(), /0\s*\/\s*30/);
   await click("level29");
   await press("n");
   assert.match(await read(), /The Sky Harbor/);
+  await live();
   await tab.locator('.controls [data-action="skipLevel"]').click();
   assert.match(await read(), /The Paradox Garden/);
   await press("n");
@@ -147,10 +159,29 @@ try {
   await click("level0");
   await tab.evaluate(() => window.freeze());
   await step(10);
+  if (!(await tab.locator(".trainer").count())) await press("t");
+  await step(10);
+  await snap("practice-start");
+  await tab.mouse.click(600, 380);
+  await step(110);
+  assert.match(await read(), /Try A for this step/);
+  for (const k of ["a", "e", "d", "Shift", "Space"]) {
+    await press(k);
+    await step(180);
+    await snap("lesson-" + k);
+  }
+  assert.match(await read(), /You reached the clock/);
+  await press("Enter");
+  await step(6);
+  assert.match(await read(), /0 echoes/);
+  const fixedControls = await tab.locator(".controls").innerText();
   await press("x");
   await press("q");
+  await step(3);
+  assert.match(await read(), /ice ceiling/);
   await tab.mouse.click(645, 355);
   await step(10);
+  assert.match(await read(), /no halos/);
   assert.equal(await tab.locator("#read").innerText(), "10.0 s");
   await tab.locator('.corner [data-action="hint"]').click();
   await press("Escape");
@@ -167,6 +198,13 @@ try {
   await step(25);
   await tab.keyboard.up("d");
   const inProgress = await tab.locator("#read").innerText();
+  await press("t");
+  await step(120);
+  await press("a");
+  await step(140);
+  await press("Escape");
+  await step(10);
+  assert.equal(await tab.locator("#read").innerText(), inProgress);
   await press("h");
   await click("demo");
   await step(52);
@@ -225,6 +263,17 @@ try {
   await click("select");
   await click("book2");
   await click("level12");
+  assert.equal(await tab.locator(".trainer").count(), 1);
+  for (const k of ["Space", "e", "d", "Space", "e"]) {
+    await press(k);
+    await step(140);
+  }
+  await snap("practice-ring");
+  await tab.mouse.click(517, 164);
+  await step(350);
+  assert.match(await read(), /You reached the clock/);
+  await press("Enter");
+  await step(6);
   await tab.mouse.click(517, 164);
   await step(20);
   assert.equal(await tab.locator("#read").innerText(), "10.0 s");
@@ -281,9 +330,22 @@ try {
       await click("book6");
       await click("level" + i);
     }
+    if (await tab.locator(".trainer").count()) {
+      await step(2);
+      await snap("practice-level" + level);
+      await live();
+    }
+    if ([6, 11, 16, 21, 26, 32].includes(level)) {
+      await press("t");
+      await step(10);
+      await snap("teach" + level);
+      await press("Escape");
+      await step(4);
+    }
     await step(2);
     await snap("level" + level);
     const controls = tab.locator(".controls");
+    assert.equal(await controls.innerText(), fixedControls);
     assert.ok(
       await controls.evaluate((el) => el.scrollWidth <= el.clientWidth),
       level + " controls overflow",

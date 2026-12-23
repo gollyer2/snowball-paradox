@@ -6,6 +6,16 @@ Open **SNOWBALL-PARADOX.html** in a desktop browser for a standalone game. The e
 
 ## Playing
 
+Roll the white snowball to the gold clock door. When you need to be in two places at once, save a run. A copy of you repeats it while you take another path.
+
+### Learn by doing
+
+The first time a puzzle introduces a mechanic, a practice run opens on the actual board. Follow the dotted route and tap the highlighted control. The game takes care of steering and timing for that move, then pauses. The instruction panel also explains which keys to hold in live play.
+
+Press **T** in any of the 32 puzzles to practice from the beginning. **Esc** returns to the puzzle with your position and echoes intact. Only live play earns a completion mark. To disable automatic lessons, turn off **Practice new mechanics first** in Settings. You can still open them with T. The title and pause menus both have **How to play**.
+
+### Live play
+
 Move or press Enter to start the ten-second clock. Each loop creates an echo that repeats your path. Look at the dotted trails before you move. The numbers show where each echo finishes. The colored lines under the timer show when a recorded path touches an instrument or leaves ice or a ring behind.
 
 In the first memory, stop on the diamond to the left. Wait for the loop to end or press E. Next time, move right while your echo holds the bridge, press Shift to dash through the violet crystal, then jump onto the high terrace.
@@ -15,9 +25,9 @@ In the first memory, stop on the diamond to the left. Wait for the loop to end o
 | A / D or arrow keys | Roll |
 | Space | Jump |
 | Shift | Dash in the direction you face |
-| Q or I | Reverse gravity from a surface |
+| Q or I | Reverse gravity from a surface in a puzzle with an ice ceiling |
 | Left click or W | Tap once to swing automatically. Hold to time the release yourself |
-| F | Build a shelf under you in midair |
+| F | Spend one ice charge to build a shelf under you in midair |
 | S (hold) | Park the blue twin on solid ground |
 | V | Vault from a nearby echo |
 | E | Save your path early. In an airborne halo, pin the echo as a ring |
@@ -26,10 +36,11 @@ In the first memory, stop on the diamond to the left. Wait for the loop to end o
 | R | Retry and keep echoes |
 | N | Skip to the next puzzle |
 | Backspace | Discard the newest echo and anything it built |
+| T | Open or leave a hands-on practice run |
 | H | Open a hint or watch the solution |
 | Escape | Pause, resume or go back |
 
-The bottom row shows the abilities available in that puzzle. Press Shift on either side of the keyboard to dash.
+The controls keep their places and meanings on every board. Dim keys need something first. Hover over the key or try it while waiting to learn what it needs. Shift works in every puzzle, on either side of the keyboard. You can vault near a saved echo in any chapter. Rings, ice charges, ceilings and twins depend on the puzzle.
 
 ### Using the rings
 
@@ -56,7 +67,7 @@ Both the original eight-puzzle save and the twelve-puzzle save carry over in the
 | --- | --- | --- |
 | 01–05 | Crystal Rush | Leave echoes to work bridges, springs and the wind. Dash through the violet crystal with Shift. |
 | 06–10 | Turn the Sky | Light each star by lining up two snowballs within the vertical strip, one on the floor and one on the ceiling. Each lit star lasts for that loop. |
-| 11–15 | The Bell Ropes | Jump into a dotted halo and press E to leave a rope ring. Hold the left mouse button on the following loop to swing. Some rings can only be reached from another ring. |
+| 11–15 | The Bell Ropes | Jump into a dotted halo and press E to leave a rope ring. Click once or tap W on the following loop to swing. Some rings can only be reached from another ring. |
 | 16–20 | Winter Architects | Press F in the air. When saved, the shelf becomes solid from the start of your next loop. You start on the newest shelf. Undo takes you back one recording. |
 | 21–25 | Twin Paths | Hold S to separate the twins. Leave past pairs in the nests. The live pair needs to reach the clocks together while all nests are full. |
 | 26–30 | A Leap in Time | Jump higher by pressing V near an echo. Plan where the echo will be when you need it, and coordinate the bells. |
@@ -72,6 +83,10 @@ The two bells need to ring within three seconds of each other. You can make the 
 If you miss the landing, press **R** to retry with both echoes. For more time to react, choose **Pause → Settings → Relaxed pace**.
 
 ### Gallery
+
+| [First lesson](press/Practice.jpg) | [Learning to swing](press/Practice-Swing.jpg) |
+| --- | --- |
+| ![Follow the dotted path to the plate](press/Practice.jpg) | ![Try the swing in Under the Arch](press/Practice-Swing.jpg) |
 
 | [Crystal Rush](press/Snowball-Machine.jpg) | [Turn the Sky](press/Inverted-Sea.jpg) |
 | --- | --- |

@@ -1,10 +1,28 @@
 import { Walkthrough } from "./walkthrough.ts";
+import { Practice, topics } from "./practice.ts";
+import { drawLesson, lessonView, markers } from "./trainer.ts";
+import {
+  controlBar,
+  handbook,
+  key,
+  unavailable,
+  updateBar,
+} from "./controls.ts";
 import { Loop } from "./loop.ts";
 import { levels, chapters } from "./levels.ts";
 import { Stage } from "./stage.ts";
 import { tones } from "./instruments.ts";
 import { Choir } from "./choir.ts";
-import { MAX, LIMIT, HZ, bindings, type Skill, type Control } from "./world.ts";
+import {
+  MAX,
+  LIMIT,
+  HZ,
+  bindings,
+  skillKeys,
+  supports,
+  type Skill,
+  type Control,
+} from "./world.ts";
 import { save, restore, defaults, complete, MAIN, marked } from "./save.ts";
 import { nearEcho } from "./physics.ts";
 import { guidance } from "./guidance.ts";
@@ -16,8 +34,10 @@ type Page =
   | "pause"
   | "hint"
   | "demo"
+  | "practice"
   | "settings"
   | "credits"
+  | "basics"
   | "select"
   | "replay"
   | "won"
@@ -41,17 +61,6 @@ const emblem =
 const num = (n: number) => String(n).padStart(2, "0");
 const timeLeft = (tick: number) =>
   (Math.ceil((LIMIT - tick) / 6) / 10).toFixed(1) + " s";
-const key = (k: string, s: string) => "<kbd>" + k + "</kbd> " + s;
-const power = (skill?: Skill) =>
-  skill === "swing"
-    ? '<span class="power" id="swingKey">' +
-      key("Left click / W", "Swing") +
-      "</span>"
-    : skill
-      ? '<span class="power">' +
-        key(bindings[skill].key, bindings[skill].name) +
-        "</span>"
-      : "";
 export class TheGame {
   data = { ...defaults };
   stage: Stage;
@@ -76,6 +85,8 @@ export class TheGame {
       : "Memory " + num(this.level + 1);
   }
   demo?: Walkthrough;
+  practice?: Practice;
+  returning = false;
   swing = new SwingInput();
   swingPointer?: number;
   waiting = true;
@@ -102,13 +113,14 @@ export class TheGame {
         if (
           e.button !== 0 ||
           !e.isPrimary ||
-          this.mode !== "play" ||
-          this.win ||
-          this.rewinding ||
           (e.target as Element).closest("button,input")
         )
           return;
-        if (!this.enabled("swing")) return;
+        if (this.practice) {
+          this.practice.act("MouseLeft");
+          return;
+        }
+        if (this.mode !== "play" || this.win || this.rewinding) return;
         this.audio.unlock(this.data);
         if (!this.requestSwing()) return;
         this.swingPointer = e.pointerId;
@@ -210,7 +222,6 @@ export class TheGame {
       "</h2>" +
       html +
       "</section></div>";
-    const { skill, secondary } = this.world.level;
     let html = "";
     switch (page) {
       case "menu":
@@ -222,12 +233,15 @@ export class TheGame {
           '<h1>SNOWBALL<span>PARADOX</span></h1><p class="tag">Yesterday is your greatest ally.</p><nav>' +
           (s.started
             ? b("continue", "Continue", true) + b("new", "Start Game")
-            : b("new", "Start Game", true) +
-              b("continue", "Continue", false, true)) +
+            : b("new", "Start Game", true)) +
+          b("basics", "How to play") +
           b("select", "Level Select") +
           b("settings", "Settings") +
           b("credits", "Credits") +
           "</nav></section>";
+        break;
+      case "basics":
+        html = sheet("How to play", handbook() + back);
         break;
       case "credits":
         html = sheet(
@@ -245,7 +259,10 @@ export class TheGame {
           '" value="' +
           Math.round(s[k] * 100) +
           '"></label>';
-        const box = (k: "slow" | "still" | "low" | "hints", name: string) =>
+        const box = (
+          k: "slow" | "still" | "low" | "hints" | "lessons",
+          name: string,
+        ) =>
           "<label>" +
           name +
           '<input type="checkbox" name="' +
@@ -261,6 +278,7 @@ export class TheGame {
             box("still", "Reduced motion") +
             box("low", "Fewer particles") +
             box("hints", "Guidance during play") +
+            box("lessons", "Practice new mechanics first") +
             back,
         );
         break;
@@ -331,6 +349,7 @@ export class TheGame {
                 b("skipLevel", "Skip Level")
               : b("skip", "End replay")) +
             b("select", "Level Select") +
+            b("basics", "How to play") +
             b("settings", "Settings") +
             b("menu", "Main menu"),
         );
@@ -359,6 +378,9 @@ export class TheGame {
             b("resume", "Resume", true) +
             b("demo", "Watch solution"),
         );
+        break;
+      case "practice":
+        html = lessonView(this.practice!, this.returning);
         break;
       case "demo":
         html =
@@ -425,38 +447,32 @@ export class TheGame {
           '</div><div class="name">' +
           this.world.level.name +
           '</div></div><div class="time"><strong id="read"></strong><canvas id="clock" width="600" height="54"></canvas></div><div class="corner"><span id="echo"></span>' +
-          (page === "play" ? b("hint", "Hint · H") : b("skip", "End replay")) +
-          b("pause", "Ⅱ &nbsp; Pause") +
+          (page === "play"
+            ? b("learn", "Practice · T") + b("hint", "Hint · H")
+            : b("skip", "End replay")) +
+          b("pause", "Ⅱ") +
           "</div></div>" +
           (page === "play" && this.world.level.sockets
             ? '<div id="ropeCue" hidden></div>'
             : "") +
-          '<div class="task"><span></span></div><div class="controls">' +
-          (page === "play"
-            ? "<span>" +
-              key("A", "") +
-              key("D", "Roll") +
-              "</span><span>" +
-              key("Space", "Jump") +
-              "</span>" +
-              power(skill) +
-              power(secondary) +
-              b("finish", key("E", "Save echo")) +
-              "<span>" +
-              key("Z", "Rewind") +
-              "</span>" +
-              b("retry", key("R", "Retry")) +
-              b("undo", key("⌫", "Undo")) +
-              b("skipLevel", key("N", "Skip"))
-            : b("skip", "Enter · End replay")) +
+          '<div id="landmarks"></div><div class="task"><span></span></div><div class="controls' +
+          (page === "play" ? " fixed" : "") +
+          '">' +
+          (page === "play" ? controlBar() : b("skip", "Enter · End replay")) +
           "</div>";
         break;
     }
     ui.innerHTML = html;
+    ui.querySelector('[data-action="pause"]')?.setAttribute(
+      "aria-label",
+      "Pause",
+    );
+    if (this.practice) drawLesson(this.practice);
     if (page === "play" || page === "replay") this.hud();
   }
   start(i: number) {
     this.level = i;
+    this.practice = undefined;
     this.rescue = undefined;
     if (i < MAIN) this.data.current = i;
     this.data.started = true;
@@ -472,6 +488,26 @@ export class TheGame {
     this.fraction = 0;
     this.win = 0;
     this.ttl = 0;
+    if (this.data.lessons && topics(i) & ~this.data.learned) this.teach(false);
+    else this.show("play");
+  }
+  teach(returning: boolean) {
+    this.returning = returning;
+    this.practice = new Practice(this.level);
+    this.stage.sparks = [];
+    this.stage.rewind = 0;
+    this.stage.bloom = 0;
+    this.show("practice");
+  }
+  leaveLesson() {
+    this.data.learned |= topics(this.level);
+    this.persist();
+    this.practice = undefined;
+    this.stage.sparks = [];
+    this.stage.rewind = 0;
+    this.stage.bloom = 0;
+    this.waiting = true;
+    this.ttl = 0;
     this.show("play");
   }
   pause() {
@@ -481,6 +517,15 @@ export class TheGame {
   }
   action(id: string) {
     const l = this.world;
+    if (this.practice) {
+      if (id === "leaveLesson") this.leaveLesson();
+      else if (id === "repeatLesson") this.teach(this.returning);
+      else if (id === "skipLevel") {
+        this.practice = undefined;
+        this.action("skipLevel");
+      }
+      return;
+    }
     if (
       this.win > 0 &&
       (this.mode === "play" || this.mode === "replay") &&
@@ -497,6 +542,9 @@ export class TheGame {
       return;
     }
     switch (id) {
+      case "learn":
+        this.teach(true);
+        break;
       case "new":
         this.start(0);
         break;
@@ -511,6 +559,7 @@ export class TheGame {
         this.show("select");
         break;
       case "settings":
+      case "basics":
       case "credits":
         this.back = this.mode;
         this.show(id);
@@ -605,15 +654,14 @@ export class TheGame {
         break;
     }
   }
-  enabled(name: Skill) {
-    return (
-      this.world.level.skill === name || this.world.level.secondary === name
-    );
-  }
   get swingHeld() {
     return this.keys.has(bindings.swing.code) || this.keys.has("KeyW");
   }
   requestSwing() {
+    if (!supports(this.world.level, "swing")) {
+      this.notice(unavailable(this.world, "swing"));
+      return false;
+    }
     if (!this.swing.start(this.world)) {
       const { net, hero } = this.world;
       this.notice(
@@ -662,6 +710,18 @@ export class TheGame {
       e.preventDefault();
     if (e.repeat || (this.win > 0 && ["play", "replay"].includes(this.mode)))
       return;
+    if (this.practice) {
+      if (
+        k === "Escape" ||
+        k === "KeyT" ||
+        (this.practice.done && k === "Enter")
+      )
+        this.leaveLesson();
+      else if (k === "KeyN") this.action("skipLevel");
+      else if (k === "KeyR") this.teach(this.returning);
+      else this.practice.act(k);
+      return;
+    }
     if (this.demo) {
       if (k === "Escape" || k === "KeyH") this.action("return");
       else if (k === "Space" || k === "Enter") this.action("demoPause");
@@ -670,7 +730,7 @@ export class TheGame {
     if (k === "Escape") {
       if (["play", "replay"].includes(this.mode)) this.pause();
       else if (["pause", "hint"].includes(this.mode)) this.action("resume");
-      else if (["credits", "settings", "select"].includes(this.mode))
+      else if (["credits", "settings", "select", "basics"].includes(this.mode))
         this.action("back");
       else if (this.mode === "full") this.action("retry");
       return;
@@ -688,8 +748,9 @@ export class TheGame {
       if (k === "KeyR") this.action("retry");
       else if (k === "Backspace") this.action("undo");
       else if (k === "KeyH") this.action("hint");
+      else if (k === "KeyT") this.action("learn");
       else if (k === "KeyE") this.action("finish");
-      else if (k === "KeyW" && this.enabled("swing") && !this.rewinding) {
+      else if (k === "KeyW" && !this.rewinding) {
         if (this.requestSwing()) this.keys.add(k);
       } else if (k === "KeyZ") {
         const l = this.world;
@@ -712,12 +773,22 @@ export class TheGame {
         this.stage.spring = 0;
         this.ttl = 0;
       } else if (!this.rewinding) {
-        const code =
-          k === "ShiftRight" ? "ShiftLeft" : k === "KeyI" ? "KeyQ" : k;
-        const action = (Object.keys(bindings) as Skill[]).find(
-          (a) => bindings[a].code === code && this.enabled(a),
-        );
+        const action = skillKeys.get(k);
         if (action) {
+          const why = unavailable(this.world, action);
+          if (
+            why &&
+            !(action === "twin" && this.world.twin) &&
+            !(
+              action === "flip" &&
+              supports(this.world.level, action) &&
+              !this.waiting
+            ) &&
+            !(action === "dash" && !this.waiting)
+          ) {
+            this.notice(why);
+            return;
+          }
           this.use(action);
           this.keys.add(k);
         } else if (
@@ -829,6 +900,30 @@ export class TheGame {
   hud() {
     const l = this.world,
       n = l.tracks.length;
+    if (this.mode === "play") {
+      const landmark = document.getElementById("landmarks")!;
+      const on =
+        this.data.hints &&
+        this.waiting &&
+        !l.tick &&
+        !this.stage.rewind &&
+        !this.win;
+      if (on && !landmark.firstChild) landmark.innerHTML = markers(l);
+      else if (!on && landmark.firstChild) landmark.replaceChildren();
+      const direction =
+        this.keys.has("KeyA") || this.keys.has("ArrowLeft")
+          ? "A"
+          : this.keys.has("KeyD") || this.keys.has("ArrowRight")
+            ? "D"
+            : "";
+      updateBar(
+        l,
+        [...this.keys].map(
+          (k) => skillKeys.get(k) ?? (k === "Space" ? "jump" : ""),
+        ),
+        direction,
+      );
+    }
     const read = document.getElementById("read")!;
     const timeLabel = timeLeft(l.tick);
     if (read.textContent !== timeLabel) read.textContent = timeLabel;
@@ -993,6 +1088,22 @@ export class TheGame {
     this.audio.update(l.tracks.length, 0, false, d.paused || d.done);
   }
   frame(dt: number) {
+    if (this.practice) {
+      const p = this.practice;
+      p.update(dt, (e) => this.effect(p.world, e));
+      drawLesson(p);
+      this.stage.draw(
+        p.world,
+        dt,
+        this.data.low,
+        this.data.still,
+        0,
+        false,
+        false,
+      );
+      this.audio.update(p.loop, 0, false, !p.running);
+      return;
+    }
     if (this.demo) {
       this.drawDemo(this.demo, dt);
       return;
@@ -1001,7 +1112,7 @@ export class TheGame {
       playing = this.mode === "play" || this.mode === "replay";
     const menu =
       this.mode === "menu" ||
-      (["settings", "credits", "select"].includes(this.mode) &&
+      (["settings", "credits", "select", "basics"].includes(this.mode) &&
         this.back === "menu");
     const dir =
       +(this.keys.has("ArrowRight") || this.keys.has("KeyD")) -

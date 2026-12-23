@@ -6,6 +6,7 @@ import {
   launchSpeed,
   launchRise,
   gravity,
+  supports,
   carriage,
   type Level,
   type Pulse,
@@ -91,8 +92,7 @@ export class Roller {
       : level.floors;
     const under = floors[this.ground];
     const grounded = !!under && (carriage(under) || net.powered(under.power));
-    const press = (name: Skill) =>
-      (level.skill === name || level.secondary === name) && input[name];
+    const press = (name: Skill) => input[name] && supports(level, name);
     const ability = (id: number) =>
       events.push({ kind: "ability", at: this.sample(), id });
     const dir = clamp(input.dir, -1, 1);
@@ -139,11 +139,12 @@ export class Roller {
     this.dashBuffer = Math.max(0, this.dashBuffer - 1);
     if (
       press("vault") &&
+      !this.rope &&
       !this.vaulted &&
       echoes.some((e) => nearEcho(this, e))
     ) {
       this.vaulted = true;
-      this.vy = -935;
+      this.vy = -935 * sign;
       this.ground = -1;
       this.grace = 0;
       this.buffer = 0;

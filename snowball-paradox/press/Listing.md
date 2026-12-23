@@ -10,16 +10,18 @@ Choose any of the 30 puzzles across six chapters in Level Select. Two more class
 
 ## How to play
 
+Get the white snowball to the gold clock door. Practice mode introduces new mechanics on the puzzle board and pauses for each move. Press **T** to practice any time or **Esc** to return to live play.
+
 Use **A / D** or **← / →** to roll and **Space** to jump. **E** saves your echo. **Z** rewinds. **Enter** resumes from a rewind.
 
 - **Shift** dashes.
-- **Q** or **I** reverses gravity.
+- **Q** or **I** reverses gravity in rooms with an ice ceiling.
 - Jump into a dotted halo and press **E** to leave a gold ring. Click once or tap **W** to swing. Hold and release for manual timing.
-- **F** builds a shelf in midair.
+- **F** spends an ice charge to build a shelf in midair.
 - Hold **S** to keep the blue twin still.
 - **V** vaults off a nearby echo.
 
-Each puzzle shows which abilities are available. **R** retries the loop, **Backspace** removes the newest echo, and **Escape** pauses. Press **H** for a hint or a walkthrough. Press **N** to skip.
+Controls stay in the same places throughout the game. Hover over a dim key to see what the ability needs. **R** retries the loop, **Backspace** removes the newest echo, and **Escape** pauses. Press **H** for a hint or a walkthrough. Press **N** to skip.
 
 You can play with a keyboard alone or use a mouse or trackpad to swing. The game saves level progress in your browser. Relaxed pace, reduced motion, fewer particles and separate volume controls are available in Settings.
 

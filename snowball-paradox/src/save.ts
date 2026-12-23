@@ -5,6 +5,8 @@ export const defaults = {
   low: false,
   slow: false,
   hints: true,
+  lessons: true,
+  learned: 0,
   unlocked: 0,
   current: 0,
   cleared: 0,
@@ -51,6 +53,12 @@ export function restore(store: Pick<Storage, "getItem">, count: number): Data {
       )
         s[k] = 0;
     if (count < 32) s.current = Math.min(s.current, s.unlocked);
+    if (
+      !Number.isSafeInteger(s.learned) ||
+      s.learned < 0 ||
+      s.learned >= 2 ** 31
+    )
+      s.learned = 0;
   } catch {}
   return s;
 }

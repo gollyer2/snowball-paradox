@@ -37,6 +37,14 @@ try {
     p.screenshot({ path: ".qa/live-" + name + ".jpg", quality: 92 });
   await p.waitForSelector(".title");
   await p.click("[data-action=new]");
+  const live = async () => {
+    if (await p.locator(".trainer").count()) await press("Escape");
+  };
+  assert.match(
+    await p.locator("#ui").innerText(),
+    /Roll left to the blue diamond/,
+  );
+  await live();
   await p.evaluate(() => {
     window.frameTimes = [];
     window.peaks = [];
@@ -80,6 +88,7 @@ try {
   assert.ok(sample.audioPeak > 0.01 && sample.audioPeak < 1);
   await snap("win");
   await p.click("[data-action=next]");
+  await live();
   await press("Escape");
   await p.click("[data-action=settings]");
   for (const k of ["slow", "still", "low"])
@@ -116,6 +125,7 @@ try {
   await p.click("[data-action=select]");
   await p.click("[data-action=book2]");
   await p.click("[data-action=level10]");
+  await live();
   const until = (time) =>
     p.waitForFunction(
       (t) => parseFloat(document.getElementById("read").textContent) <= t,
@@ -143,6 +153,7 @@ try {
   );
   await p.click("[data-action=next]");
   await press("n");
+  await live();
   assert.match(await p.locator("#ui").innerText(), /Under the Arch/);
   await p.keyboard.down("a");
   await press("Space");
