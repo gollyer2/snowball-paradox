@@ -139,3 +139,14 @@ Feedback from the player: the spikes in Knitwear did not read as spikes, the spr
 - Toy theatre scenery is now one sheet of long pieces cut to length, so new rooms need no new renders.
 
 Checked: 160 stills (32 rooms in 5 looks) without an error, 128 rule tests, the test room won by real key presses while switching looks 58 times. Known: in a few rooms scenery passes in front of the clock in Linocut and Ski poster. The looks are not in the main game yet.
+
+## Machines that explain themselves
+
+Feedback from the player: the Knitwear spikes did not look knitted, the speed strip gave no boost anyone could feel, the spring seemed to do nothing, and plates and nests were hard to see in Pencil test and Toy theatre. All of them were redrawn from nothing in all five looks.
+
+- The speed strip added 82 to a rolling speed of 266, and the ball lost it at once. It now carries a ball up to 500, and the ball coasts afterwards. The rule is in `src/physics.ts`, so room 3 of the real game gets it at the next build. Two new tests cover it.
+- The spring works only while a ball holds its plate, and nothing on screen said so. A string of lights now runs from a plate to the machine it switches on. A spring that is off is shut, and rolling over it says what it needs.
+- The Knitwear spikes, nests, strip and lights are knitted stitch by stitch in code. The plate, basket, tray, lights and spring box of Toy theatre are new Blender models. The other three looks have the same pieces cut, drawn or printed in their own way.
+- Anything that stands still is painted once and copied. Pencil test no longer stalls nine times a second, and the first Knitwear room opens in 25 ms instead of 507. In headless Firefox at 2560 by 1440 every look now runs at 60 to 82 frames a second.
+
+Checked: all 130 rule tests. In Chrome the demonstration won in every look, and a keyboard script won the room while switching looks 59 times. The test room and all 32 rooms were drawn in all five looks without an error, and with nothing cut off by the new copies. Two checks were wrong and are fixed: the frame rate of the first look was measured while the others were still loading, and the demonstration was checked up to an old winning moment. No person has tried this version. The looks are not in the main game yet. Pylon registration stays local.
