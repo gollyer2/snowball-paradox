@@ -4,13 +4,17 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Snowball Paradox</title>
-    <link rel="icon" href="./crest.svg" />
+    <link rel="icon" href="data:," />
+    <style>
+      html, body { margin: 0; height: 100%; background: #171b22; overflow: hidden; }
+      body { display: grid; place-items: center; }
+      canvas { display: block; grid-area: 1 / 1; touch-action: none; user-select: none; }
+      #say { grid-area: 1 / 1; color: #c9cdcf; font: 18px system-ui, sans-serif; }
+    </style>
   </head>
   <body>
-    <main id="stage">
-      <div id="game"></div>
-      <div id="ui"><div class="loading">Gathering snow…</div></div>
-    </main>
-    <script type="module" src="/src/main.ts"></script>
+    <div id="say" role="status">Gathering snow</div>
+    <canvas width="1920" height="1080" aria-label="Snowball Paradox. Play with the keyboard."></canvas>
+    <script type="module" src="/src/game.ts"></script>
   </body>
 </html>

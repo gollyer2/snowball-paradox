@@ -1,4 +1,10 @@
-import type { Data } from "./save.ts";
+export type Mix = { sound: number; music: number };
+/** How each look plays the same tune: wave, octave, note length and loudness. */
+export type Voice = { wave?: OscillatorType; up: number; len: number; vol: number };
+export const voices: Record<string, Voice> = {
+  linocut: { wave: "triangle", up: -12, len: 0.8, vol: 1.3 }, knitwear: { up: 0, len: 1, vol: 1 }, "pencil-test": { wave: "triangle", up: 12, len: 0.3, vol: 0.75 },
+  "ski-poster": { wave: "square", up: 0, len: 0.42, vol: 0.3 }, "toy-theatre": { wave: "sine", up: 12, len: 0.7, vol: 0.9 },
+};
 import type { Pulse } from "./world.ts";
 const hz = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 const changes = [
@@ -14,9 +20,10 @@ export class Choir {
   noise!: AudioBuffer;
   roll!: GainNode;
   filter!: BiquadFilterNode;
+  voice: Voice = voices.knitwear;
   beat = 0;
   next = 0;
-  unlock(s: Data) {
+  unlock(s: Mix) {
     if (!window.AudioContext) return;
     if (!this.ctx) {
       const a = (this.ctx = new AudioContext());
@@ -42,7 +49,7 @@ export class Choir {
     if (this.ctx.state === "suspended") void this.ctx.resume().catch(() => {});
     this.volume(s);
   }
-  volume(s: Data) {
+  volume(s: Mix) {
     if (this.ctx) {
       this.fx.gain.value = s.sound;
       this.music.gain.value = s.music;
@@ -60,6 +67,7 @@ export class Choir {
   ) {
     const a = this.ctx;
     if (!a) return;
+    if (music) { const v = this.voice; shape = v.wave ?? shape; n += v.up; duration *= v.len; vol *= v.vol; attack = Math.min(attack, duration / 3); }
     const t = a.currentTime + delay,
       o = a.createOscillator(),
       g = a.createGain();
@@ -125,7 +133,7 @@ export class Choir {
         break;
       case "trip":
         this.brush(960, 0.13, 0.25);
-        this.ring([62, 66, 69, 74][e.id ?? 0], 0, bell ? 0.2 : 0.11);
+        this.ring([62, 66, 69, 74][(e.id ?? 0) % 4], 0, bell ? 0.2 : 0.11);
         break;
       case "gate":
         this.tone(43, 0, 0.57, 0.07, false, "triangle", 7);

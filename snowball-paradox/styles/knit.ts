@@ -1,5 +1,5 @@
 // Knitwear. The valley is a jumper: a stitch chart worked in wool. Whatever moves is sewn on top.
-import { around, routes, lightBox, W, H, R, rng, layer, put, fill, path, rect, ring, gear, starShape, scene, memo, takes, footing, FULL, FOOT, script, cliffs, ledges, roofs, room, ALL, spikes, sized, powder, hillside, launchPad, racing, bowl, nestShape, ribbon, keyList, SCALE, type Pad, type Scene, type Ball, type Ctx, type Pt, type Rng, type Style, type View, type Frame, type Box } from "./kit.ts";
+import { around, routes, lightBox, W, H, R, rng, layer, put, fill, path, rect, ring, gear, starShape, scene, memo, takes, footing, FULL, FOOT, script, cliffs, ledges, roofs, room, ALL, spikes, sized, powder, hillside, launchPad, racing, bowl, nestShape, ribbon, SCALE, type Pad, type Scene, type Ball, type Ctx, type Pt, type Rng, type Style, type Ui, type View, type Frame, type Box } from "./kit.ts";
 import { letters, measure } from "./lettering.ts";
 const WOOL = { ground: [31, 82, 76], white: [240, 238, 230], mustard: [222, 164, 48], berry: [172, 42, 58], sky: [142, 190, 204], deep: [19, 55, 52], moss: [70, 128, 104], rose: [226, 150, 146] };
 const rgb = (c: number[], k = 1, a = 1) => `rgba(${c.map((n) => Math.min(255, Math.round(n * k))).join()},${a})`;
@@ -137,7 +137,7 @@ async function load() {
   // Both jumpers, with and without the name, and the three nests are ready before anybody needs them.
   for (const named of [true, false]) cloth[String(named)] ??= knitUp(chart(named)); cuff(1, false); cuff(2, false); cuff(1, true);
 }
-const backdrop = () => { const named = room.z === 1; return (cloth[String(named)] ??= knitUp(chart(named))); };
+const backdrop = () => { const named = room.title; return (cloth[String(named)] ??= knitUp(chart(named))); };
 function ground(c: Ctx) {
   const r = rng(12);
   for (const f of cliffs) { felt(c, [[f.x, f.y], [f.x + f.w, f.y], [f.x + f.w, room.h + 30], [f.x, room.h + 30]], FELT, "#e3b7a8");
@@ -150,7 +150,7 @@ function ground(c: Ctx) {
   for (const roof of roofs) ribbon(roof.x, roof.y - 34, roof.w, 34);
   for (const roof of roofs) for (let x = roof.x + 24; x < roof.x + roof.w; x += 46) button(c, x, roof.y - 17, 6, "#fff", "#6fa9c0", 0.3, 2);
   // Felt firs with a running stitch down the middle.
-  if (room.z === 1) for (const [x, y, h] of [[815, 962, 150], [1120, 968, 175], [1052, 985, 120], [1630, 842, 170]]) { for (let i = 0; i < 3; i++) { const yy = y - h * 0.28 * i, w = h * (0.34 - i * 0.075); felt(c, [[x, yy - h * 0.46], [x + w, yy], [x - w, yy]], ["#2f6a50", "#37785a", "#408766"][i], "#d8e6cf", 4); } button(c, x, y - h * 1.03, 8, MUST, CREAM, 0, 2); }
+  if (room.level.name === "Everything at Once") for (const [x, y, h] of [[815, 962, 150], [1120, 968, 175], [1052, 985, 120], [1630, 842, 170]]) { for (let i = 0; i < 3; i++) { const yy = y - h * 0.28 * i, w = h * (0.34 - i * 0.075); felt(c, [[x, yy - h * 0.46], [x + w, yy], [x - w, yy]], ["#2f6a50", "#37785a", "#408766"][i], "#d8e6cf", 4); } button(c, x, y - h * 1.03, 8, MUST, CREAM, 0, 2); }
 }
 function ball(c: Ctx, f: Ball, k: string, n: number) {
   const z = R * 2.62;
@@ -262,6 +262,7 @@ function draw(c: Ctx, v: View) {
   // Whatever stands still is sewn once and copied. What moves is drawn as it goes.
   const cel = (name: string, key: unknown, box: Box, paint: (c: Ctx) => void, moving = false) => (moving ? paint(c) : memo(c, "knit-" + name, String(key), box, paint));
   for (const b of hillside(v.time, () => 764, s.hero)) { c.save(); c.globalAlpha = b.dim; sized(c, b, () => ball(c, b, "pure", 0)); c.restore(); }
+  if (!v.menu) {
   // Ten buttons down the placket. One comes undone each second.
   const sec = Math.floor(v.tick / 60);
   memo(c, "knit-buttons", sec, [1240, 10, 670, 110], (c) => {
@@ -269,6 +270,7 @@ function draw(c: Ctx, v: View) {
   });
   if (sec < 10) button(c, 1296 + sec * 47, 65, 17, MUST, BERRY, (v.tick % 60) * 0.1);
   stitchText(c, (Math.max(0, 600 - v.tick) / 60).toFixed(1), 1866, 77, 25, 4.4, CREAM, 1);
+  }
   c.save(); c.scale(room.z, room.z); memo(c, "knit-ground", 0, ALL, ground);
   // Basting thread marks where each echo will go.
   memo(c, "knit-routes", takes(v), routes(v), (c) => {
@@ -301,9 +303,15 @@ function draw(c: Ctx, v: View) {
   for (const [i, n] of s.nests.entries()) memo(c, "knit-nest" + i, +n.on, [n.x - 84, n.y - 52, 168, 90], (c) => lap(c, n));
   const y = s.hero.y - 58 + Math.sin(v.time * 4) * 3; felt(c, [[s.hero.x - 12, y - 4], [s.hero.x + 12, y - 4], [s.hero.x, y + 12]], MUST, null, 3);
   c.restore();
-  memo(c, "knit-foot", footing(v), FOOT, (c) => {
-  const cw = measure(v.caption, 18) + 56; felt(c, soft(W / 2 - cw / 2, 984, cw, 44, 10), CREAM, BERRY); stitchText(c, v.caption, W / 2, 1013, 18, 2.9, "#7a2230", 0.5);
-  let total = 0; const size = 14, cell = keyList.map(([k, n]) => { const a = measure(k, size) + 22, at = total; total += a + measure(n, size) + 38; return { a, at }; }), x0 = (W - total + 26) / 2; keyList.forEach(([k, n, id], i) => { const x = x0 + cell[i].at, on = id === "dir" ? !!v.keys.dir : id === "save" ? v.saved : !!(v.keys as any)[id]; felt(c, soft(x, 1043, cell[i].a, 28, 6), on ? MUST : CREAM, null, 2); stitchText(c, k, x + cell[i].a / 2, 1064, size, 2.5, "#4a1f27", 0.5); stitchText(c, n, x + cell[i].a + 8, 1064, size, 2.4, "#fffdf6"); });
+  if (!v.menu) memo(c, "knit-foot", footing(v), FOOT, (c) => {
+  const cw = measure(v.caption, 23) + 60; felt(c, soft(W / 2 - cw / 2, 984, cw, 44, 10), CREAM, BERRY); stitchText(c, v.caption, W / 2, 1016, 23, 3.7, "#7a2230", 0.5);
+  let total = 0; const size = 16, cell = room.keys.map(([k, n]) => { const a = measure(k, size) + 22, at = total; total += a + measure(n, size) + 38; return { a, at }; }), x0 = (W - total + 26) / 2; room.keys.forEach(([k, n, id], i) => { const x = x0 + cell[i].at, on = id === "dir" ? !!v.keys.dir : id === "save" ? v.saved : !!(v.keys as any)[id]; felt(c, soft(x, 1043, cell[i].a, 28, 6), on ? MUST : CREAM, null, 2); stitchText(c, k, x + cell[i].a / 2, 1065, size, 2.9, "#4a1f27", 0.5); stitchText(c, n, x + cell[i].a + 8, 1065, size, 2.8, "#fffdf6"); });
   });
 }
-export const knit: Style = { id: "knitwear", name: "Knitwear", load, draw };
+const ui: Ui = {
+  dot: MUST,
+  card(c, [x, y, w, h]) { felt(c, soft(x, y, w, h, 26), "#7d1b2b", CREAM, 9); },
+  key(c, [x, y, w, h], on) { felt(c, soft(x, y, w, h, Math.min(12, h / 3)), on ? MUST : CREAM, on ? CREAM : BERRY, 4); },
+  text: (c, s, x, y, size, align, on) => stitchText(c, s, x, y, size, size * 0.165, on === "card" ? "#fffdf6" : "#4a1f27", align),
+};
+export const knit: Style = { id: "knitwear", name: "Knitwear", ui, load, draw };

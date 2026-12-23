@@ -1,5 +1,5 @@
 // Toy theatre. Birch, milk paint, brass and wadding, modelled and lit in Blender (toy.py), then played as a puppet stage.
-import { around, routes, lightBox, W, H, R, path, scene, memo, takes, footing, FULL, FOOT, ALL, room, cliffs, ledges, roofs, spikes, sized, powder, hillside, launchPad, racing, ribbon, layer, put, SCALE, script, keyList, type Ctx, type Pt, type Pad, type Style, type Scene, type View, type Frame, type Box } from "./kit.ts";
+import { around, routes, lightBox, W, H, R, path, scene, memo, takes, footing, FULL, FOOT, ALL, room, cliffs, ledges, roofs, spikes, sized, powder, hillside, launchPad, racing, ribbon, layer, put, SCALE, script, type Ctx, type Pt, type Pad, type Style, type Ui, type Scene, type View, type Frame, type Box } from "./kit.ts";
 import { measure } from "./lettering.ts";
 import stageUrl from "./art/toy-stage.webp";
 import frontUrl from "./art/toy-front.webp";
@@ -93,16 +93,17 @@ function bulbs(c: Ctx, g: Scene["garlands"][number]) {
   for (const b of g.bulbs) { const lit = g.lit(b.u) > 0.4; prop(c, lit ? "bulbOn" : "bulb", b.x, b.y, { lift: 0.3 }); if (lit) shine(c, b.x, b.y + 11, 26, 0.75); }
 }
 function engrave(c: Ctx, s: string, x: number, y: number, size: number, w: number, align = 0, ink = "#3a1f16") { script(c, s, x + 0.7, y + 1.1, size, w, "rgba(255,226,186,.4)", align); script(c, s, x, y, size, w, ink, align); }
+function tile(c: Ctx, x: number, y: number, w: number, hh: number, on: boolean) { const d = c.getTransform().a; c.save(); c.shadowColor = "rgba(40,14,8,.7)"; c.shadowBlur = 5 * d; c.shadowOffsetX = 1.5 * d; c.shadowOffsetY = 3 * d; const z = c.createLinearGradient(0, y, 0, y + hh); z.addColorStop(0, on ? "#f0bd5a" : "#f8efdd"); z.addColorStop(1, on ? "#c98a2c" : "#dfcfb3"); c.fillStyle = z; c.beginPath(); c.roundRect(x, y, w, hh, 4); c.fill(); c.restore(); c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 1; c.beginPath(); c.moveTo(x + 4, y + 1); c.lineTo(x + w - 4, y + 1); c.stroke(); }
 function draw(c: Ctx, v: View) {
   // Whatever stands still is lit once and copied. What moves drops its own shadow as it goes.
   const cel = (name: string, key: unknown, box: Box, paint: (c: Ctx) => void, moving = false) => (moving ? paint(c) : memo(c, "toy-" + name, String(key), box, paint));
-  const s = scene(v); memo(c, "toy", 0, FULL, (c) => { c.drawImage(stage, 0, 0, W, H); if (room.z === 1) { for (const x of [36, 416]) thread(c, [[x, -20], [x, 208]], "#c99a44", 2.4); prop(c, "title", 0, 0); } });
+  const s = scene(v); memo(c, "toy", 0, FULL, (c) => { c.drawImage(stage, 0, 0, W, H); if (room.title) { for (const x of [36, 416]) thread(c, [[x, -20], [x, 208]], "#c99a44", 2.4); prop(c, "title", 0, 0); } });
   for (const b of hillside(v.time, (x) => 841 + Math.sin(x * 0.0061) * 34 + Math.sin(x * 0.0143 + 1) * 14, s.hero)) sized(c, b, () => { const n = ((Math.round((b.spin / TAU) * 12) % 12) + 12) % 12, x = 500 + n * 60; part(c, [x - 23, 837, 46, 46, x, 860], b.x, b.y, { from: sheet, lift: 0.5, alpha: b.dim }); });
   memo(c, "toy-front", 0, [720, 620, 1000, 400], (c) => c.drawImage(front, 0, 0, W, H));
   // Abacus: a bead slides across for every second played.
   const slid = Array.from({ length: 10 }, (_, i) => Math.max(0, Math.min(1, (v.tick / 60 - (i + 1) + 0.25) * 4))), bead = (c: Ctx, i: number, still: boolean) => { const go = slid[i], e = go * go * (3 - 2 * go), home = 1294 + (9 - i) * 23, away = 1858 - i * 23, j = i % 3; if (still === (go > 0 && go < 1)) return; part(c, [560 + j * 60 - 14, 146, 28, 48, 560 + j * 60, 170], home + (away - home) * e, 61, { lift: 0.7 }); };
   cel("beads", slid.map((q) => (q > 0 && q < 1 ? "-" : q)).join(""), [1240, 14, 680, 100], (c) => { for (let i = 0; i < 10; i++) bead(c, i, true); }); for (let i = 0; i < 10; i++) bead(c, i, false);
-  const time = (Math.max(0, 600 - v.tick) / 60).toFixed(1); script(c, time, 1577 + 1, 138, 34, 6.4, "rgba(60,20,30,.4)", 0.5); script(c, time, 1576, 135, 34, 5.4, "#f6ead2", 0.5);
+  const time = (Math.max(0, 600 - v.tick) / 60).toFixed(1); if (!v.menu) script(c, time, 1577 + 1, 138, 34, 6.4, "rgba(60,20,30,.4)", 0.5); if (!v.menu) script(c, time, 1576, 135, 34, 5.4, "#f6ead2", 0.5);
   c.save(); c.scale(room.z, room.z); memo(c, "toy-ground", 0, ALL, (c) => ground(c, s));
   // Enamel pins mark each echo's route.
   memo(c, "toy-routes", takes(v), routes(v), (c) => {
@@ -142,10 +143,19 @@ function draw(c: Ctx, v: View) {
   part(c, C.arrow, s.hero.x, s.hero.y - 54 + Math.sin(v.time * 4) * 3, { lift: 0.5 });
   c.restore();
   // Captions and keys are ivory tiles set into the front rail.
-  memo(c, "toy-foot", footing(v), FOOT, (c) => {
-  const tile = (x: number, y: number, w: number, hh: number, on: boolean) => { const d = c.getTransform().a; c.save(); c.shadowColor = "rgba(40,14,8,.7)"; c.shadowBlur = 5 * d; c.shadowOffsetX = 1.5 * d; c.shadowOffsetY = 3 * d; const z = c.createLinearGradient(0, y, 0, y + hh); z.addColorStop(0, on ? "#f0bd5a" : "#f8efdd"); z.addColorStop(1, on ? "#c98a2c" : "#dfcfb3"); c.fillStyle = z; c.beginPath(); c.roundRect(x, y, w, hh, 4); c.fill(); c.restore(); c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 1; c.beginPath(); c.moveTo(x + 4, y + 1); c.lineTo(x + w - 4, y + 1); c.stroke(); };
-  const cw = measure(v.caption, 18) + 52; tile(W / 2 - cw / 2, 984, cw, 42, false); engrave(c, v.caption, W / 2, 1012, 18, 2.9, 0.5);
-  let total = 0; const size = 14, cell = keyList.map(([q, n]) => { const a = measure(q, size) + 22, at = total; total += a + measure(n, size) + 38; return { a, at }; }), x0 = (W - total + 26) / 2; keyList.forEach(([q, n, id], i) => { const x = x0 + cell[i].at, on = id === "dir" ? !!v.keys.dir : id === "save" ? v.saved : !!(v.keys as any)[id]; tile(x, 1044, cell[i].a, 27, on); engrave(c, q, x + cell[i].a / 2, 1064, size, 2.6, 0.5); script(c, n, x + cell[i].a + 9, 1065, size, 2.6, "rgba(30,10,4,.6)"); script(c, n, x + cell[i].a + 8, 1064, size, 2.4, "#f8ecd2"); });
+  if (!v.menu) memo(c, "toy-foot", footing(v), FOOT, (c) => {
+  const cw = measure(v.caption, 23) + 58; tile(c, W / 2 - cw / 2, 984, cw, 42, false); engrave(c, v.caption, W / 2, 1014, 23, 3.7, 0.5);
+  let total = 0; const size = 16, cell = room.keys.map(([q, n]) => { const a = measure(q, size) + 22, at = total; total += a + measure(n, size) + 38; return { a, at }; }), x0 = (W - total + 26) / 2; room.keys.forEach(([q, n, id], i) => { const x = x0 + cell[i].at, on = id === "dir" ? !!v.keys.dir : id === "save" ? v.saved : !!(v.keys as any)[id]; tile(c, x, 1044, cell[i].a, 27, on); engrave(c, q, x + cell[i].a / 2, 1065, size, 3, 0.5); script(c, n, x + cell[i].a + 9, 1066, size, 3, "rgba(30,10,4,.6)"); script(c, n, x + cell[i].a + 8, 1065, size, 2.8, "#f8ecd2"); });
   });
 }
-export const toy: Style = { id: "toy-theatre", name: "Toy theatre", async load() { [stage, front, parts, sheet] = await Promise.all([image(stageUrl), image(frontUrl), image(partsUrl), image(groundUrl)]); }, draw };
+const ui: Ui = {
+  dot: "#ffcf73",
+  card(c, [x, y, w, h]) {
+    const d = c.getTransform().a, g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, "#7a3340"); g.addColorStop(1, "#5a2230"); c.save(); c.shadowColor = "rgba(30,8,12,.6)"; c.shadowBlur = 26 * d; c.shadowOffsetX = 8 * d; c.shadowOffsetY = 14 * d; c.fillStyle = "#d9b27a"; c.beginPath(); c.roundRect(x - 9, y - 9, w + 18, h + 18, 12); c.fill(); c.restore();
+    c.fillStyle = g; c.beginPath(); c.roundRect(x, y, w, h, 6); c.fill(); c.strokeStyle = "rgba(20,4,8,.5)"; c.lineWidth = 3; c.stroke();
+    for (const [a, b] of [[x + 17, y + 17], [x + w - 17, y + 17], [x + 17, y + h - 17], [x + w - 17, y + h - 17]]) { const q = c.createRadialGradient(a - 2, b - 2, 0.5, a, b, 7); q.addColorStop(0, "#fff0b8"); q.addColorStop(0.5, "#d3a03e"); q.addColorStop(1, "#7c5316"); c.fillStyle = q; c.beginPath(); c.arc(a, b, 6, 0, 7); c.fill(); }
+  },
+  key: (c, [x, y, w, h], on) => tile(c, x, y, w, h, on),
+  text(c, s, x, y, size, align, on) { if (on === "card") { script(c, s, x + 1, y + 2, size, size * 0.17, "rgba(20,4,8,.6)", align); script(c, s, x, y, size, size * 0.17, "#f8ecd2", align); } else engrave(c, s, x, y, size, size * 0.17, align); },
+};
+export const toy: Style = { id: "toy-theatre", name: "Toy theatre", ui, async load() { [stage, front, parts, sheet] = await Promise.all([image(stageUrl), image(frontUrl), image(partsUrl), image(groundUrl)]); }, draw };

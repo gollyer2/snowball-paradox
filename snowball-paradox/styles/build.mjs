@@ -1,8 +1,10 @@
-// Packs the five looks into one offline page: STYLE-PREVIEWS.html
+// Packs the game into one offline page, SNOWBALL-PARADOX.html, and the zip that itch.io takes.
 import { build } from "vite";
 import { readFileSync, writeFileSync } from "node:fs";
-const r = await build({ root: "styles", configFile: false, logLevel: "error", build: { write: false, assetsInlineLimit: 1e9, modulePreload: false } });
+import { execFileSync } from "node:child_process";
+const r = await build({ configFile: false, publicDir: false, logLevel: "error", build: { write: false, assetsInlineLimit: 1e9, modulePreload: false } });
 const js = r.output.find((f) => f.type === "chunk").code.replaceAll("</script", "<\\/script");
-const page = readFileSync("styles/index.html", "utf8").replace(/<script type="module"[^>]*><\/script>/, () => `<script type="module">${js}</script>`);
-writeFileSync("STYLE-PREVIEWS.html", page);
-console.log("STYLE-PREVIEWS.html", (page.length / 1e6).toFixed(1), "MB");
+const page = readFileSync("index.html", "utf8").replace(/<script type="module"[^>]*><\/script>/, () => `<script type="module">${js}</script>`);
+writeFileSync("SNOWBALL-PARADOX.html", page);
+execFileSync("python", ["-c", "import zipfile;z=zipfile.ZipFile('SNOWBALL-PARADOX.zip','w',zipfile.ZIP_DEFLATED);z.write('SNOWBALL-PARADOX.html','index.html');z.close()"]);
+console.log("SNOWBALL-PARADOX.html", (page.length / 1e6).toFixed(1), "MB");

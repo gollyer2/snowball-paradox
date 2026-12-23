@@ -8,8 +8,12 @@ export type View = {
   loop: Loop; tick: number; time: number; hero: Frame; echoes: Frame[];
   caption: string; keys: Control; saved: boolean; watching: boolean; take: number;
   marks: { kind: string; id?: number; x: number; y: number; age: number }[];
+  /** A menu is open: leave out the clock, the caption and the keys. */
+  menu?: boolean;
 };
-export type Style = { id: string; name: string; load(): Promise<void>; draw(c: Ctx, v: View): void };
+/** What the menus and the signs in a room are made of. Text is told what it lies on. */
+export type Ui = { dot: string; card(c: Ctx, b: Box): void; key(c: Ctx, b: Box, on: boolean): void; text(c: Ctx, s: string, x: number, y: number, size: number, align: number, on: "card" | "key" | "lit"): void };
+export type Style = { id: string; name: string; ui: Ui; load(): Promise<void>; draw(c: Ctx, v: View): void };
 
 export function rng(seed: number) {
   let a = seed >>> 0;
@@ -129,14 +133,19 @@ export function script(c: Ctx, s: string, x: number, y: number, size: number, wi
   for (const st of letters(s, x, y, size, align, track)) { path(c, st, false); c.stroke(); }
 }
 
+export type KeyId = keyof Control | "save" | "rewind" | "help" | "menu";
+export const keyList: [string, string, KeyId][] = [
+  ["A D", "Roll", "dir"], ["Space", "Jump", "jump"], ["Shift", "Dash", "dash"], ["Q", "Flip", "flip"], ["W", "Swing", "swing"],
+  ["F", "Shelf", "build"], ["V", "Vault", "vault"], ["S", "Stop blue", "twin"], ["E", "Save echo", "save"], ["Z", "Rewind", "rewind"],
+];
 // ---- the room being played. Backdrops fill the 1920 by 1080 picture, everything else lives in the room's own units.
 export type Box = [number, number, number, number];
 export type Ground = { x: number; y: number; w: number; ice: boolean };
-export const room = { level: sampler as Level, w: W, h: H, z: 1 };
+export const room = { level: sampler as Level, w: W, h: H, z: 1, title: false, keys: [] as [string, string, KeyId][] };
 export let cliffs: Ground[] = [], ledges: Ground[] = [], roofs: Ground[] = [], ALL: Box = [0, 0, W, H];
-export function enter(level: Level) {
+export function enter(level: Level, title = false, keys = keyList) {
   const { w, h } = level.size ?? { w: 1280, h: 720 };
-  Object.assign(room, { level, w, h, z: W / w }); ALL = [0, 0, w, h];
+  Object.assign(room, { level, w, h, z: W / w, title, keys }); ALL = [0, 0, w, h];
   const solid = level.floors.filter((f) => ["snow", "ice", "belt"].includes(f.kind)), flat = (f: Level["floors"][number]) => ({ x: f.x, y: f.y, w: f.w, ice: f.kind === "ice" });
   roofs = solid.filter((f) => f.ceiling).map(flat);
   const stand = solid.filter((f) => !f.ceiling).sort((a, b) => a.x - b.x);
@@ -227,10 +236,7 @@ export function hillside(time: number, slope: (x: number) => number, hero: Point
 }
 
 export const names = ["Snowball", "Paradox"];
-export const keyList: [string, string, keyof Control | "save" | "rewind"][] = [
-  ["A D", "Roll", "dir"], ["Space", "Jump", "jump"], ["Shift", "Dash", "dash"], ["Q", "Flip", "flip"], ["W", "Swing", "swing"],
-  ["F", "Shelf", "build"], ["V", "Vault", "vault"], ["S", "Park blue", "twin"], ["E", "Save echo", "save"], ["Z", "Rewind", "rewind"],
-];
+
 export function scene(v: View) {
   const { loop, tick } = v, { net } = loop, L = room.level, start = v.loop.path;
   const age = (kind: string, x: number, d = 40) => v.marks.find((m) => m.kind === kind && Math.abs(m.x - x) < d)?.age ?? 999;

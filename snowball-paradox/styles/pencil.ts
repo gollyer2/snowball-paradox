@@ -1,5 +1,5 @@
 // Pencil test. One sheet on the animator's lightbox. Echoes are onion skins, the clock is the exposure sheet.
-import { standing, routes, around, W, H, R, rng, layer, put, path, wobble, rect, ring, gear, starShape, ridge, heightAt, noise, scene, memo, takes, footing, FULL, FOOT, cliffs, ledges, roofs, room, ALL, spikes, sized, powder, hillside, launchPad, racing, runner, dome, bowl, nestShape, ribbon, keyList, type Pad, type Scene, type Ctx, type Pt, type Rng, type Style, type Box, type View, type Frame } from "./kit.ts";
+import { standing, routes, around, W, H, R, rng, layer, put, path, wobble, rect, ring, gear, starShape, ridge, heightAt, noise, scene, memo, takes, footing, FULL, FOOT, cliffs, ledges, roofs, room, ALL, spikes, sized, powder, hillside, launchPad, racing, runner, dome, bowl, nestShape, ribbon, type Pad, type Scene, type Ctx, type Pt, type Rng, type Style, type Ui, type Box, type View, type Frame } from "./kit.ts";
 import { letters, measure } from "./lettering.ts";
 const LEAD = "#34343a", BLUE = "#4f86cc", RED = "#cf3f3a", SHEET = "#f9faf9";
 const SKINS = ["#cf3f3a", "#3f9b6c", "#c98a1d", "#8a5cc0", "#2f96a8"];
@@ -200,8 +200,9 @@ function draw(out: Ctx, v: View) {
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "destination-out"; c.fillStyle = gritty; out.save(); out.setTransform(1, 0, 0, 1, 0, 0);
   for (const [bx, by, bw, bh] of joined(spots)) { const x = Math.max(0, Math.floor(bx * k)), y = Math.max(0, Math.floor(by * k)), w = Math.min(c.canvas.width, Math.ceil((bx + bw) * k)) - x, h = Math.min(c.canvas.height, Math.ceil((by + bh) * k)) - y; if (w > 0 && h > 0) { c.fillRect(x, y, w, h); out.drawImage(c.canvas, x, y, w, h, x, y, w, h); } }
   c.restore(); out.restore(); out.restore();
+  if (room.title) memo(out, "pencil-title", 0, [0, 0, 460, 240], (c) => { name(c); grain(c); });
+  if (v.menu) return;
   memo(out, "pencil-foot" + turn, footing(v), FOOT, (c) => { foot(c, v, rng(700 + turn)); grain(c); });
-  if (room.z === 1) memo(out, "pencil-title", 0, [0, 0, 460, 240], (c) => { name(c); grain(c); });
   memo(out, "pencil-clock", Math.floor(v.tick / 6) + takes(v), [1160, 0, 720, 170], (c) => { clock(c, v); grain(c); });
   for (const [x, w] of [[1360, 11], [1230, 38], [1490, 38]]) { out.fillStyle = "#dfe6ee"; out.beginPath(); out.roundRect(x - w, 10, w * 2, 20, 10); out.fill(); out.strokeStyle = "rgba(60,70,84,.5)"; out.lineWidth = 1.6; out.beginPath(); out.roundRect(x - w, 10, w * 2, 20, 10); out.stroke(); }
 }
@@ -218,7 +219,13 @@ function clock(c: Ctx, v: View) {
 }
 function foot(c: Ctx, v: View, r: Rng) {
   const still = rng(77);
-  const cw = measure(v.caption, 20) + 90; blank(c, rect(W / 2 - cw / 2, 982, cw, 46)); write(c, v.caption, W / 2 - 26, 1012, 20, 3.6, LEAD, still, 0.5); blank(c, rect(290, 1034, 1340, 60));
-  let total = 0; const size = 14, cell = keyList.map(([k, t]) => { const a = measure(k, size) + 24, at = total; total += a + measure(t, size) + 42; return { a, at }; }), k0 = (W - total + 26) / 2; keyList.forEach(([k, t, id], i) => { const x = k0 + cell[i].at, on = id === "dir" ? !!v.keys.dir : id === "save" ? v.saved : !!(v.keys as any)[id], b = rect(x, 1042, cell[i].a, 27); if (on) hatch(c, b, 2.2, 6, r, RED, 2, 0.4); shape(c, b, still, 1.7, LEAD, 1, 2); write(c, k, x + cell[i].a / 2 - 1, 1063, size, 3, LEAD, still, 0.5); write(c, t, x + cell[i].a + 9, 1063, size, 2.7, LEAD, still); });
+  const cw = measure(v.caption, 23, 1.7) + 70; blank(c, rect(W / 2 - cw / 2, 982, cw, 46)); write(c, v.caption, W / 2 - 4, 1015, 23, 4, LEAD, still, 0.5); blank(c, rect(290, 1034, 1340, 60));
+  let total = 0; const size = 16, cell = room.keys.map(([k, t]) => { const a = measure(k, size) + 24, at = total; total += a + measure(t, size) + 42; return { a, at }; }), k0 = (W - total + 26) / 2; room.keys.forEach(([k, t, id], i) => { const x = k0 + cell[i].at, on = id === "dir" ? !!v.keys.dir : id === "save" ? v.saved : !!(v.keys as any)[id], b = rect(x, 1042, cell[i].a, 27); if (on) hatch(c, b, 2.2, 6, r, RED, 2, 0.4); shape(c, b, still, 1.7, LEAD, 1, 2); write(c, k, x + cell[i].a / 2 - 1, 1064, size, 3.2, LEAD, still, 0.5); write(c, t, x + cell[i].a + 9, 1064, size, 3, LEAD, still); });
 }
-export const pencil: Style = { id: "pencil-test", name: "Pencil test", load, draw };
+const ui: Ui = {
+  dot: RED,
+  card(c, [x, y, w, h]) { const r = rng(w + h); c.save(); c.shadowColor = "rgba(40,44,60,.3)"; c.shadowBlur = 22; c.shadowOffsetY = 7; blank(c, rect(x, y, w, h)); c.restore(); shape(c, rect(x, y, w, h), r, 3, LEAD, 2, 5); pull(c, straight([x + 14, y + 16], [x + 14, y + h - 16], 0), r, 1.4, BLUE, false, 1); },
+  key(c, [x, y, w, h], on) { const r = rng(x + y), b = rect(x, y, w, h); blank(c, b); if (on) hatch(c, b, 2.2, 7, r, "#f0b93c", 3.4, 0.8); shape(c, b, r, 2.4, LEAD, 1, 3); },
+  text: (c, s, x, y, size, align) => write(c, s, x - size * 0.08, y, size, size * 0.19, LEAD, rng(77), align),
+};
+export const pencil: Style = { id: "pencil-test", name: "Pencil test", ui, load, draw };

@@ -1,5 +1,5 @@
 // Linocut. Three blocks: ice blue, vermilion and a Prussian key block. Everything pale is bare paper.
-import { standing, routes, W, H, R, rng, layer, put, fill, path, wobble, rect, ring, gear, starShape, ridge, heightAt, noise, scene, memo, takes, footing, FULL, FOOT, script, cliffs, ledges, roofs, room, ALL, spikes, sized, powder, hillside, launchPad, racing, runner, dome, bowl, nestShape, ribbon, chevron, keyList, type Pad, type Ball, type Scene, type Ctx, type Pt, type Rng, type Style, type View, type Frame } from "./kit.ts";
+import { standing, routes, W, H, R, rng, layer, put, fill, path, wobble, rect, ring, gear, starShape, ridge, heightAt, noise, scene, memo, takes, footing, FULL, FOOT, script, cliffs, ledges, roofs, room, ALL, spikes, sized, powder, hillside, launchPad, racing, runner, dome, bowl, nestShape, ribbon, chevron, type Pad, type Ball, type Scene, type Ctx, type Pt, type Rng, type Style, type Ui, type View, type Frame } from "./kit.ts";
 import { letters, measure } from "./lettering.ts";
 const PAPER = "#edf1f0", ICE = "#93bfd4", RED = "#d5412c", INK = "#1a2747";
 const MOON = { x: 1500, y: 176, r: 66 };
@@ -244,7 +244,7 @@ function lanterns(c: Ctx, g: Scene["garlands"][number]) {
 }
 function draw(c: Ctx, v: View) {
   const s = scene(v), q = rng(Math.floor(v.time * 8)), still = rng(8);
-  memo(c, "lino", 0, FULL, (c) => put(c, (plates[String(room.z === 1)] ??= build(room.z === 1))));
+  memo(c, "lino", 0, FULL, (c) => put(c, (plates[String(room.title)] ??= build(room.title))));
   for (const b of hillside(v.time, (x) => slope(x) - 2, s.hero)) { c.save(); c.globalAlpha = b.dim; sized(c, b, () => ball(c, b, "#a9cbdc", 0)); c.restore(); }
   memo(c, "lino-front", 0, [660, 570, 1080, 410], (c) => put(c, front));
   // The moon is the clock. Every second presses one red cut beside it.
@@ -253,7 +253,7 @@ function draw(c: Ctx, v: View) {
     c.fillStyle = INK; cut(c, MOON.x + Math.cos(a) * (MOON.r + 3), MOON.y + Math.sin(a) * (MOON.r + 3), a, 34, 19, still);
     c.fillStyle = done || now ? RED : PAPER; cut(c, MOON.x + Math.cos(a) * (MOON.r + 7), MOON.y + Math.sin(a) * (MOON.r + 7), a, now ? 26 * ((v.tick % 60) / 60) + 3 : 26, 10, still);
   }
-  script(c, (Math.max(0, 600 - v.tick) / 60).toFixed(1), MOON.x, MOON.y + 18, 36, 7.5, INK, 0.5);
+  if (!v.menu) script(c, (Math.max(0, 600 - v.tick) / 60).toFixed(1), MOON.x, MOON.y + 18, 36, 7.5, INK, 0.5);
   c.save(); c.scale(room.z, room.z); memo(c, "lino-ground", 0, ALL, ground);
   // Paths the echoes will take, as chips along the way.
   memo(c, "lino-routes", takes(v), routes(v), (c) => {
@@ -332,16 +332,22 @@ function draw(c: Ctx, v: View) {
   c.restore();
   // Falling snow, cut fresh a few times a second.
   c.fillStyle = PAPER; const z = rng(99); for (let i = 0; i < 46; i++) { const x = (z() * W + Math.sin(v.time + i) * 14) % W, y = (z() * H + v.time * z.in(26, 52)) % H; cut(c, x, y, 0.9, z.in(4, 9), z.in(4, 7), q); }
-  memo(c, "lino-foot", footing(v), FOOT, (c) => hud(c, v));
+  if (!v.menu) memo(c, "lino-foot", footing(v), FOOT, (c) => hud(c, v));
   c.globalCompositeOperation = "source-over"; memo(c, "lino-salt", 0, FULL, (c) => c.drawImage(salt, 0, 0, W, H));
 }
 const r3 = (i: number) => i * 3;
 function hud(c: Ctx, v: View) {
-  const w = measure(v.caption, 19) + 48, strip = wobble(rect(W / 2 - w / 2, 983, w, 42), 1.6, 26, rng(12)); fill(c, strip, PAPER);
-  script(c, v.caption, W / 2, 1012, 19, 3.5, INK, 0.5);
-  let total = 0; const size = 14, cell = keyList.map(([k, n]) => { const a = measure(k, size) + 20, b = measure(n, size) + 40; const at = total; total += a + b; return { k, n, a, at }; });
+  const w = measure(v.caption, 23) + 52, strip = wobble(rect(W / 2 - w / 2, 983, w, 42), 1.6, 26, rng(12)); fill(c, strip, PAPER);
+  script(c, v.caption, W / 2, 1015, 23, 4, INK, 0.5);
+  let total = 0; const size = 16, cell = room.keys.map(([k, n]) => { const a = measure(k, size) + 20, b = measure(n, size) + 40; const at = total; total += a + b; return { k, n, a, at }; });
   const x0 = (W - total + 26) / 2; c.fillStyle = INK; c.fillRect(0, 1036, W, 44);
-  keyList.forEach(([k, n, id], i) => { const { a, at } = cell[i], x = x0 + at, on = id === "dir" ? !!v.keys.dir : id === "save" ? v.saved : !!(v.keys as any)[id];
-    fill(c, wobble(rect(x, 1045, a, 27), 0.8, 14, rng(i + 1)), on ? RED : PAPER); script(c, k, x + a / 2, 1066, size, 2.7, on ? PAPER : INK, 0.5); script(c, n, x + a + 9, 1066, size, 2.4, PAPER); });
+  room.keys.forEach(([k, n, id], i) => { const { a, at } = cell[i], x = x0 + at, on = id === "dir" ? !!v.keys.dir : id === "save" ? v.saved : !!(v.keys as any)[id];
+    fill(c, wobble(rect(x, 1045, a, 27), 0.8, 14, rng(i + 1)), on ? RED : PAPER); script(c, k, x + a / 2, 1067, size, 3, on ? PAPER : INK, 0.5); script(c, n, x + a + 9, 1067, size, 2.7, PAPER); });
 }
-export const lino: Style = { id: "linocut", name: "Linocut", async load() { plates[String(room.z === 1)] ??= build(room.z === 1); }, draw };
+const ui: Ui = {
+  dot: RED,
+  card(c, [x, y, w, h]) { fill(c, wobble(rect(x - 7, y - 7, w + 14, h + 14), 2.4, 30, rng(w)), PAPER); fill(c, wobble(rect(x, y, w, h), 1.8, 24, rng(h)), INK); const q = rng(w + h); c.fillStyle = "#33466f"; for (let i = 0; i < (w * h) / 9000; i++) cut(c, q.in(x + 16, x + w - 16), q.in(y + 12, y + h - 12), 0.02, q.in(14, 46), 2.2, q); },
+  key(c, [x, y, w, h], on) { fill(c, wobble(rect(x, y, w, h), 1.1, 16, rng(x + y)), on ? RED : PAPER); },
+  text: (c, s, x, y, size, align, on) => script(c, s, x, y, size, size * 0.18, on === "key" ? INK : PAPER, align),
+};
+export const lino: Style = { id: "linocut", name: "Linocut", ui, async load() { plates[String(room.title)] ??= build(room.title); }, draw };

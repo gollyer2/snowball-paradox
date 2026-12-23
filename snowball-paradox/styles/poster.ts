@@ -1,5 +1,5 @@
 // Ski poster. Flat litho colour, morning sun, sprayed grain instead of gradients, not one outline.
-import { heightOn, routes, W, H, R, rng, layer, put, fill, path, rect, ring, gear, starShape, noise, scene, memo, takes, footing, FULL, FOOT, cliffs, ledges, roofs, room, ALL, spikes, sized, powder, hillside, launchPad, racing, runner, dome, bowl, nestShape, ribbon, chevron, keyList, SCALE, type Pad, type Scene, type Ctx, type Pt, type Style, type View, type Frame } from "./kit.ts";
+import { heightOn, routes, W, H, R, rng, layer, put, fill, path, rect, ring, gear, starShape, noise, scene, memo, takes, footing, FULL, FOOT, cliffs, ledges, roofs, room, ALL, spikes, sized, powder, hillside, launchPad, racing, runner, dome, bowl, nestShape, ribbon, chevron, SCALE, type Pad, type Scene, type Ctx, type Pt, type Style, type Ui, type View, type Frame } from "./kit.ts";
 import { letters, measure } from "./lettering.ts";
 const SNOW = "#fdfbf3", SHADE = "#6fa3d0", DEEP = "#1c3f74", SKY = "#2e7cb6", AIR = "#a9d8d8", CORAL = "#ea5b3f", SUN = "#ffd25a", PINE = "#1b5a5c", PEACH = "#f9c6a6", ROCK = "#33568c";
 const GUESTS = ["#f2a63b", "#5bb0a4", "#e88a9a", "#8f86c9", "#b7c95a"];
@@ -136,12 +136,12 @@ function lamps(c: Ctx, g: Scene["garlands"][number]) {
 }
 function draw(c: Ctx, v: View) {
   const s = scene(v), P = (p: Pt[], col: string) => fill(c, p, col);
-  memo(c, "poster", 0, FULL, (c) => { put(c, base); if (room.z === 1) put(c, title, 0, 0, 560, 240); });
+  memo(c, "poster", 0, FULL, (c) => { put(c, base); if (room.title) put(c, title, 0, 0, 560, 240); });
   for (const b of hillside(v.time, (x) => heightOn(HILL, x) + 3, s.hero)) { c.save(); c.globalAlpha = b.dim; sized(c, b, () => ball(c, b, SNOW, SHADE, 0, "#7fabd4")); c.restore(); }
   memo(c, "poster-front", 0, [540, 580, 1190, 440], (c) => put(c, front));
   // The sun is the clock: ten rays, one sets every second.
   for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i / 10) * Math.PI * 2 + 0.314, left = Math.max(0, Math.min(1, i + 1 - v.tick / 60)), r0 = SUNAT.r + 14, r1 = r0 + 8 + 48 * left, w = 0.17; if (left > 0) P([[SUNAT.x + Math.cos(a - w) * r0, SUNAT.y + Math.sin(a - w) * r0], [SUNAT.x + Math.cos(a - w * 0.62) * r1, SUNAT.y + Math.sin(a - w * 0.62) * r1], [SUNAT.x + Math.cos(a + w * 0.62) * r1, SUNAT.y + Math.sin(a + w * 0.62) * r1], [SUNAT.x + Math.cos(a + w) * r0, SUNAT.y + Math.sin(a + w) * r0]], SUN); }
-  c.fillStyle = SUN; c.beginPath(); c.arc(SUNAT.x, SUNAT.y, SUNAT.r, 0, 7); c.fill(); say(c, (Math.max(0, 600 - v.tick) / 60).toFixed(1), SUNAT.x, SUNAT.y + 19, 38, 8, CORAL, 0.5);
+  c.fillStyle = SUN; c.beginPath(); c.arc(SUNAT.x, SUNAT.y, SUNAT.r, 0, 7); c.fill(); if (!v.menu) say(c, (Math.max(0, 600 - v.tick) / 60).toFixed(1), SUNAT.x, SUNAT.y + 19, 38, 8, CORAL, 0.5);
   c.save(); c.scale(room.z, room.z); memo(c, "poster-ground", 0, ALL, ground);
   // Echo routes are ski tracks: two thin parallel lines.
   memo(c, "poster-routes", takes(v), routes(v), (c) => {
@@ -175,11 +175,17 @@ function draw(c: Ctx, v: View) {
   c.restore();
   c.fillStyle = SNOW; const z = rng(5); for (let i = 0; i < 40; i++) { const x = (z() * W + Math.sin(v.time * 0.8 + i) * 18) % W, y = (z() * H + v.time * z.in(24, 48)) % H; c.beginPath(); c.arc(x, y, z.in(1.8, 4), 0, 7); c.fill(); }
   // Imprint band.
-  memo(c, "poster-foot", footing(v), FOOT, (c) => {
+  if (!v.menu) memo(c, "poster-foot", footing(v), FOOT, (c) => {
     const P = (p: Pt[], col: string) => fill(c, p, col);
-  P(rect(0, 1034, W, 46), CORAL); const cw = measure(v.caption, 19, 1.6) + 56; P(rect(W / 2 - cw / 2, 990, cw, 45), CORAL); say(c, v.caption, W / 2, 1021, 19, 3.6, SNOW, 0.5);
-  let total = 0; const size = 14, cell = keyList.map(([k, n]) => { const a = measure(k, size, 1.6) + 22, at = total; total += a + measure(n, size, 1.6) + 38; return { a, at }; }), x0 = (W - total + 26) / 2; keyList.forEach(([k, n, id], i) => { const x = x0 + cell[i].at, on = id === "dir" ? !!v.keys.dir : id === "save" ? v.saved : !!(v.keys as any)[id]; P(rect(x, 1043, cell[i].a, 27), on ? SUN : SNOW); say(c, k, x + cell[i].a / 2, 1063.5, size, 3, on ? "#8a2c22" : CORAL, 0.5); say(c, n, x + cell[i].a + 8, 1063.5, size, 2.7, SNOW); });
+  P(rect(0, 1034, W, 46), CORAL); const cw = measure(v.caption, 23, 1.6) + 64; P(rect(W / 2 - cw / 2, 990, cw, 45), CORAL); say(c, v.caption, W / 2, 1023, 23, 4.2, SNOW, 0.5);
+  let total = 0; const size = 16, cell = room.keys.map(([k, n]) => { const a = measure(k, size, 1.6) + 22, at = total; total += a + measure(n, size, 1.6) + 38; return { a, at }; }), x0 = (W - total + 26) / 2; room.keys.forEach(([k, n, id], i) => { const x = x0 + cell[i].at, on = id === "dir" ? !!v.keys.dir : id === "save" ? v.saved : !!(v.keys as any)[id]; P(rect(x, 1043, cell[i].a, 27), on ? SUN : SNOW); say(c, k, x + cell[i].a / 2, 1064.5, size, 3.3, on ? "#8a2c22" : CORAL, 0.5); say(c, n, x + cell[i].a + 8, 1064.5, size, 3, SNOW); });
   });
   memo(c, "poster-tooth", 0, FULL, (c) => c.drawImage(tooth, 0, 0, W, H));
 }
-export const poster: Style = { id: "ski-poster", name: "Ski poster", load, draw };
+const ui: Ui = {
+  dot: CORAL,
+  card(c, [x, y, w, h]) { fill(c, rect(x - 10, y - 10, w + 20, h + 20), SNOW); fill(c, rect(x, y, w, h), DEEP); },
+  key(c, [x, y, w, h], on) { fill(c, rect(x, y, w, h), on ? SUN : SNOW); },
+  text: (c, s, x, y, size, align, on) => say(c, s, x, y, size, size * 0.19, on === "card" ? SNOW : on === "lit" ? "#8a2c22" : DEEP, align),
+};
+export const poster: Style = { id: "ski-poster", name: "Ski poster", ui, load, draw };
