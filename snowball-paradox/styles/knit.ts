@@ -1,5 +1,5 @@
 // Knitwear. The valley is a jumper: a stitch chart worked in wool. Whatever moves is sewn on top.
-import { W, H, R, rng, layer, put, fill, path, rect, ring, gear, starShape, scene, memo, takes, footing, FULL, FOOT, script, cliffs, ledges, roofs, room, ALL, spikes, sized, powder, hillside, launchPad, keyList, SCALE, type Ball, type Ctx, type Pt, type Rng, type Style, type View, type Frame } from "./kit.ts";
+import { around, routes, lightBox, W, H, R, rng, layer, put, fill, path, rect, ring, gear, starShape, scene, memo, takes, footing, FULL, FOOT, script, cliffs, ledges, roofs, room, ALL, spikes, sized, powder, hillside, launchPad, racing, bowl, nestShape, ribbon, keyList, SCALE, type Pad, type Scene, type Ball, type Ctx, type Pt, type Rng, type Style, type View, type Frame, type Box } from "./kit.ts";
 import { letters, measure } from "./lettering.ts";
 const WOOL = { ground: [31, 82, 76], white: [240, 238, 230], mustard: [222, 164, 48], berry: [172, 42, 58], sky: [142, 190, 204], deep: [19, 55, 52], moss: [70, 128, 104], rose: [226, 150, 146] };
 const rgb = (c: number[], k = 1, a = 1) => `rgba(${c.map((n) => Math.min(255, Math.round(n * k))).join()},${a})`;
@@ -50,23 +50,31 @@ function chart(named: boolean) {
   word("SNOWBALL", 4, 4, WOOL.white); word("PARADOX", 7, 13, WOOL.white);
   return g;
 }
+/** One V of wool, worked out once: how much light each spot of a stitch catches, and which row its strand belongs to (0 its own, 1 the row above, -1 the gap between strands). */
+const FINEST = 128, LIGHT = new Float32Array(FINEST * FINEST), STRAND = new Int8Array(FINEST * FINEST);
+for (let j = 0; j < FINEST; j++) for (let i = 0; i < FINEST; i++) {
+  const f = (i + 0.5) / FINEST, v = (j + 0.5) / FINEST, side = f < 0.5 ? 0 : 1, m = side ? 1 - f : f; let best = -1, bd = 0, bv = 0, up = -1;
+  for (let k = 1; k >= 0; k--) {
+    const q = v + k; if (q > 1.62) continue;
+    const axis = 0.15 + 0.24 * (q / 1.6), dist = (m - axis) / (0.215 - 0.05 * Math.abs(q - 0.8)); if (Math.abs(dist) > 1) continue;
+    const z = Math.sqrt(1 - dist * dist) * Math.min(1, (q + 0.12) * 3.2) * Math.min(1, (1.66 - q) * 2.6) + (k ? 0 : 0.16);
+    if (z > best) { best = z; bd = dist; bv = q; up = k; }
+  }
+  LIGHT[j * FINEST + i] = up < 0 ? 0.34 : (0.5 + 0.5 * Math.min(1, best) - 0.17 * (side ? -bd : bd)) * (0.92 + 0.13 * Math.sin(bv * 11 + bd * 3.1)); STRAND[j * FINEST + i] = up;
+}
+/** Where on a stitch a point falls. u counts columns, v counts rows down. */
+const spot = (u: number, v: number) => Math.floor((v - Math.floor(v)) * FINEST) * FINEST + Math.floor((u - Math.floor(u)) * FINEST);
 function knitUp(g: number[][][]) {
-  const w = W * SCALE, h = H * SCALE, c = layer(), d = c.createImageData(w, h), cw = w / COLS, ch = h / ROWS, r = rng(3);
-  const tone = Array.from({ length: ROWS * COLS }, () => r.in(0.93, 1.05));
-  for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) {
-    const col = Math.min(COLS - 1, Math.floor(X / cw)), u = X / cw - col, side = u < 0.5 ? 0 : 1, m = side ? 1 - u : u, row = Math.floor(Y / ch);
-    let best = -1, bd = 0, bv = 0, bk = 0;
-    for (let k = row - 1; k <= row; k++) {
-      const v = (Y - k * ch) / ch; if (v < -0.02 || v > 1.62) continue;
-      const axis = 0.15 + 0.24 * (v / 1.6), dist = (m - axis) / (0.215 - 0.05 * Math.abs(v - 0.8)); if (Math.abs(dist) > 1) continue;
-      const z = Math.sqrt(1 - dist * dist) * Math.min(1, (v + 0.12) * 3.2) * Math.min(1, (1.66 - v) * 2.6) + (k === row ? 0.16 : 0);
-      if (z > best) { best = z; bd = dist; bv = v; bk = k; }
+  const w = W * SCALE, h = H * SCALE, c = layer(), d = c.createImageData(w, h), cw = w / COLS, ch = h / ROWS, r = rng(3), px = d.data;
+  const tone = Array.from({ length: ROWS * COLS }, () => r.in(0.93, 1.05)), cols = Array.from({ length: w }, (_, X) => Math.min(COLS - 1, Math.floor(X / cw))), across = cols.map((_, X) => spot(X / cw, 0)), sway = cols.map((_, X) => [Math.sin(X * 0.004), Math.cos(X * 0.004)]);
+  const grit = Float32Array.from({ length: 8192 }, () => 1 + (r() - 0.5) * 0.14);
+  for (let Y = 0, i = 0; Y < h; Y++) {
+    const row = Math.floor(Y / ch), down = spot(0, Y / ch), t = Math.sin(Y * 0.006) * 2, ts = 0.05 * Math.sin(t), tc = 0.05 * Math.cos(t), from = Math.floor(r() * 8192);
+    for (let X = 0; X < w; X++, i += 4) {
+      const col = cols[X], q = down + across[X], up = STRAND[q], k = up < 0 ? 0 : Math.max(0, Math.min(ROWS - 1, row - up)), wool = g[k][col];
+      const L = LIGHT[q] * grit[(from + X) & 8191] * tone[k * COLS + col] * (0.97 + sway[X][0] * tc + sway[X][1] * ts) * 1.04;
+      px[i] = wool[0] * L; px[i + 1] = wool[1] * L; px[i + 2] = wool[2] * L * 1.01; px[i + 3] = 255;
     }
-    const i = (Y * w + X) * 4, k = Math.max(0, Math.min(ROWS - 1, bk)), wool = g[k][col], s = side ? -bd : bd;
-    let L = best < 0 ? 0.34 : 0.5 + 0.5 * Math.min(1, best) - 0.17 * s;
-    if (best >= 0) L *= 0.92 + 0.13 * Math.sin(bv * 11 + bd * 3.1) + (r() - 0.5) * 0.14;
-    L *= tone[k * COLS + col] * (0.97 + 0.05 * Math.sin(X * 0.004 + Math.sin(Y * 0.006) * 2));
-    d.data[i] = wool[0] * L * 1.04; d.data[i + 1] = wool[1] * L * 1.04; d.data[i + 2] = wool[2] * L * 1.05; d.data[i + 3] = 255;
   }
   c.putImageData(d, 0, 0);
   // Stray fibres catch the light all over the cloth.
@@ -99,7 +107,7 @@ function button(c: Ctx, x: number, y: number, r: number, color: string, thread =
   c.fillStyle = "rgba(20,10,10,.75)"; for (const [a, b] of at) { c.beginPath(); c.arc(a, b, r * 0.13, 0, 7); c.fill(); }
   c.strokeStyle = thread; c.lineWidth = r * 0.14; c.lineCap = "round"; c.beginPath(); if (holes === 4) { c.moveTo(-q, -q); c.lineTo(q, q); c.moveTo(q, -q); c.lineTo(-q, q); } else { c.moveTo(-q, 0); c.lineTo(q, 0); } c.stroke(); c.restore();
 }
-function pompom(color: number[], seed: number, dark = 0.62) {
+function pompom(color: number[], seed: number, dark = 0.62, snow = true) {
   const n = 104, el = document.createElement("canvas"); el.width = el.height = n * 1.5; const c = el.getContext("2d")!, r = rng(seed); c.scale(1.5, 1.5); c.translate(n / 2, n / 2); c.lineCap = "round";
   c.fillStyle = rgb(color, 0.55); c.beginPath(); c.arc(0, 0, 33, 0, 7); c.fill();
   for (let i = 0; i < 1500; i++) { // Short clipped ends, from the rim inwards.
@@ -107,7 +115,7 @@ function pompom(color: number[], seed: number, dark = 0.62) {
     const x = Math.cos(a) * d, y = Math.sin(a) * d; c.strokeStyle = rgb(color, light); c.lineWidth = r.in(1.3, 2.4); c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a + r.near(0, 0.8)) * l, y + Math.sin(a + r.near(0, 0.8)) * l); c.stroke();
   }
   // Packed snow: a brighter crown, blue hollows and a few glints, all turning with the ball.
-  for (const [a, d, s] of [[0.5, 17, 11], [2.7, 21, 9], [4.4, 13, 10], [5.6, 25, 7]]) { c.save(); c.translate(Math.cos(a) * d, Math.sin(a) * d); c.rotate(a + 1.2); c.strokeStyle = rgb([92, 134, 170], 1, 0.62); c.lineWidth = 4.6; c.beginPath(); c.arc(0, 0, s, 0.2, 2.6); c.stroke(); c.strokeStyle = "rgba(255,255,255,.9)"; c.lineWidth = 2.6; c.beginPath(); c.arc(0, 2.8, s, 0.3, 2.5); c.stroke(); c.restore(); }
+  if (snow) for (const [a, d, s] of [[0.5, 17, 11], [2.7, 21, 9], [4.4, 13, 10], [5.6, 25, 7]]) { c.save(); c.translate(Math.cos(a) * d, Math.sin(a) * d); c.rotate(a + 1.2); c.strokeStyle = rgb([92, 134, 170], 1, 0.62); c.lineWidth = 4.6; c.beginPath(); c.arc(0, 0, s, 0.2, 2.6); c.stroke(); c.strokeStyle = "rgba(255,255,255,.9)"; c.lineWidth = 2.6; c.beginPath(); c.arc(0, 2.8, s, 0.3, 2.5); c.stroke(); c.restore(); }
   return el;
 }
 const tint = (c: number[], a = 0.5) => c.map((n) => n * (1 - a) + 250 * a);
@@ -124,7 +132,10 @@ function stitchText(c: Ctx, s: string, x: number, y: number, size: number, w: nu
 async function load() {
   const r = rng(12); feltTex = document.createElement("canvas"); feltTex.width = feltTex.height = 512; const t = feltTex.getContext("2d")!;
   for (let i = 0; i < 16000; i++) { const x = r.in(0, 512), y = r.in(0, 512), a = r.in(0, 6.3), l = r.in(3, 9); t.strokeStyle = r() < 0.5 ? "rgba(255,255,255,.16)" : "rgba(0,0,0,.2)"; t.lineWidth = r.in(0.5, 1.2); t.beginPath(); t.moveTo(x, y); t.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); t.stroke(); }
+  bobble = { on: pompom([255, 196, 70], 11, 0.8, false), off: pompom([150, 128, 118], 12, 0.6, false), red: pompom([214, 44, 62], 13, 0.62, false), blue: pompom([86, 160, 214], 14, 0.62, false) };
   pom = { pure: pompom([246, 249, 252], 9, 0.72), hero: pompom([252, 252, 252], 1, 0.76), blue: pompom([64, 128, 178], 2), g0: pompom(tint([222, 150, 158]), 3, 0.72), g1: pompom(tint([226, 178, 92]), 4, 0.72), g2: pompom(tint([150, 196, 160]), 5, 0.72), g3: pompom(tint([176, 158, 206]), 6, 0.72), g4: pompom(tint([230, 146, 108]), 7, 0.72), pale: pompom([150, 186, 206], 8) };
+  // Both jumpers, with and without the name, and the three nests are ready before anybody needs them.
+  for (const named of [true, false]) cloth[String(named)] ??= knitUp(chart(named)); cuff(1, false); cuff(2, false); cuff(1, true);
 }
 const backdrop = () => { const named = room.z === 1; return (cloth[String(named)] ??= knitUp(chart(named))); };
 function ground(c: Ctx) {
@@ -141,22 +152,116 @@ function ground(c: Ctx) {
   // Felt firs with a running stitch down the middle.
   if (room.z === 1) for (const [x, y, h] of [[815, 962, 150], [1120, 968, 175], [1052, 985, 120], [1630, 842, 170]]) { for (let i = 0; i < 3; i++) { const yy = y - h * 0.28 * i, w = h * (0.34 - i * 0.075); felt(c, [[x, yy - h * 0.46], [x + w, yy], [x - w, yy]], ["#2f6a50", "#37785a", "#408766"][i], "#d8e6cf", 4); } button(c, x, y - h * 1.03, 8, MUST, CREAM, 0, 2); }
 }
-function ball(c: Ctx, f: Frame, k: string, n: number) {
+function ball(c: Ctx, f: Ball, k: string, n: number) {
   const z = R * 2.62;
-  if (f.dash) for (let i = 0; i < 5; i++) yarn(c, [[f.x - 12, f.y - 14 + i * 7], [f.x - 56 - (i % 2) * 22, f.y - 14 + i * 7 + (i % 2 ? 3 : -3)]], CREAM, 3.4);
+  if (f.rush > 0.05) for (let i = 0; i < 5; i++) yarn(c, [[f.x - 12 * f.go, f.y - 14 + i * 7], [f.x - f.go * (12 + (46 + (i % 2) * 22) * f.rush), f.y - 14 + i * 7 + (i % 2 ? 3 : -3)]], CREAM, 3.4);
   c.save(); c.translate(f.x, f.y); c.fillStyle = "rgba(4,24,24,.4)"; c.beginPath(); c.ellipse(4, 7, R + 2, R + 1, 0, 0, 7); c.fill(); c.save(); c.rotate(f.spin); c.drawImage(pom[k], -z / 2, -z / 2, z, z); c.restore();
   const g = c.createRadialGradient(-7, -9, 2, 0, 0, R + 4); g.addColorStop(0, "rgba(255,255,255,.35)"); g.addColorStop(0.5, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(30,20,40,.32)"); c.fillStyle = g; c.beginPath(); c.arc(0, 0, R + 3, 0, 7); c.fill();
   // A knitted scarf stays level while the pompom rolls behind it. The tails lift with speed.
-  if (k === "hero" || n) { const BERRY = n ? THREADS[(n - 1) % 5] : "#c4202f"; c.restore(); const up = f.ground >= 0 ? 0 : Math.max(-10, Math.min(12, f.vy * 0.02)); for (const [dx, dy] of [[-15, 24], [-4, 27]]) yarn(c, [[f.x - 12, f.y + 8], [f.x - 17 + dx * 0.4, f.y + 15 - up * 0.5], [f.x - 14 + dx, f.y + dy - up * 1.6]], BERRY, 7); yarn(c, [[f.x - 19, f.y + 3], [f.x - 10, f.y + 8], [f.x + 1, f.y + 10], [f.x + 12, f.y + 8], [f.x + 20, f.y + 2]], BERRY, 8); c.save(); c.translate(f.x, f.y); }
+  if (k === "hero" || n) { const BERRY = n ? THREADS[(n - 1) % 5] : "#c4202f"; c.restore(); c.save(); c.translate(f.x, 0); c.scale(f.go, 1); c.translate(-f.x, 0); const up = f.ground >= 0 ? 0 : Math.max(-10, Math.min(12, f.vy * 0.02)); if (!f.snug) for (const [dx, dy] of [[-15, 24], [-4, 27]]) yarn(c, [[f.x - 12, f.y + 8], [f.x - 17 + dx * 0.4, f.y + 15 - up * 0.5], [f.x - 14 + dx, f.y + dy - up * 1.6]], BERRY, 7); yarn(c, [[f.x - 19, f.y + 3], [f.x - 10, f.y + 8], [f.x + 1, f.y + 10], [f.x + 12, f.y + 8], [f.x + 20, f.y + 2]], BERRY, 8); c.restore(); c.save(); c.translate(f.x, f.y); }
   if (n) { c.fillStyle = CREAM; c.beginPath(); c.arc(0, -4, 10, 0, 7); c.fill(); stitchText(c, String(n), 0, 2, 12, 2.8, "#4a1f27", 0.5); } c.restore();
 }
-function spring(c: Ctx, x: number, y: number, on: boolean, hit: number) {
-  const h = on ? 30 + 24 * Math.exp(-hit / 6) * Math.cos(hit * 0.7) : 14, p: Pt[] = []; for (let i = 0; i <= 60; i++) p.push([x + Math.sin((i / 60) * Math.PI * 9) * 21, y + 44 - (i / 60) * h]);
-  yarn(c, p, on ? MUST : "#9a8f86", 6); felt(c, soft(x - 34, y + 32 - h, 68, 13, 6), on ? BERRY : "#6d5a57", CREAM, 3);
+type Wool = { u: number; v: number; wool: (row: number, col: number) => number[]; light: number } | null;
+const FINE = 3, sewn = new Map<string, HTMLCanvasElement>();
+/** Knits any shape: `map` says which stitch covers each point, or nothing outside it. Kept once made. */
+function knitted(name: string, w: number, h: number, map: (x: number, y: number) => Wool) {
+  const had = sewn.get(name); if (had) return had;
+  const el = document.createElement("canvas"); el.width = Math.ceil(w * FINE); el.height = Math.ceil(h * FINE); const c = el.getContext("2d")!, d = c.createImageData(el.width, el.height), r = rng(el.width + el.height * 7);
+  for (let Y = 0; Y < el.height; Y++) for (let X = 0; X < el.width; X++) {
+    let R = 0, G = 0, B = 0, n = 0; // Two samples a side keep the edges smooth.
+    for (const [a, b] of [[0.25, 0.25], [0.75, 0.75], [0.25, 0.75], [0.75, 0.25]]) { const q = map((X + a) / FINE, (Y + b) / FINE); if (!q) continue; const o = spot(q.u, q.v), z = q.wool(Math.floor(q.v) - Math.max(0, STRAND[o]), Math.floor(q.u)), L = LIGHT[o] * q.light; R += z[0] * L; G += z[1] * L; B += z[2] * L; n++; }
+    if (!n) continue; const i = (Y * el.width + X) * 4, k = (1 + (r() - 0.5) * 0.13) / n; d.data[i] = R * k; d.data[i + 1] = G * k; d.data[i + 2] = B * k; d.data[i + 3] = n * 63.75;
+  }
+  c.putImageData(d, 0, 0); sewn.set(name, el); return el;
+}
+const lay = (c: Ctx, el: HTMLCanvasElement, x: number, y: number, lift = 0) => { c.save(); if (lift) shadow(c, true, lift * 1.5, lift); c.drawImage(el, x, y, el.width / FINE, el.height / FINE); c.restore(); };
+const SCARLET = [226, 34, 48], BONE = [250, 247, 240];
+/** A spike worked in the round: scarlet wool, stitches dropped row by row to a point, the tip in white. Its base sits at (0, 0). */
+function thorn(half: number, tall: number) {
+  const pitch = 5.3, m = 7, rows = Math.ceil(tall / pitch), at = (y: number) => half * Math.max(0.02, Math.min(1, (y + 2.2) / tall)), many = (row: number) => { const w = at((row + 0.7) * pitch); return w > 13.4 ? 7 : w > 8.8 ? 5 : w > 4.6 ? 3 : 1; };
+  const key = "thorn" + half + "/" + tall, el = knitted(key, half * 2 + m * 2, tall + m * 2, (px, py) => {
+    const x = px - half - m, y = py - m, w = at(y); if (y < -1.6 || y > tall + 2.4 * Math.sqrt(Math.max(0, 1 - (x / half) ** 2)) || Math.abs(x) > w) return null;
+    const n = x / w, round = Math.sqrt(1 - n * n), v = (y - 2.4 * round) / pitch, count = many(Math.floor(Math.max(0, v)));
+    return { u: (Math.asin(n) / Math.PI + 0.5) * count, v: v + 40, light: (0.66 + 0.52 * round - 0.3 * n) * (y > tall - 9 ? 0.74 + 0.26 * ((tall - y) / 9) : 1) * 1.06, wool: (row, col) => { const k = row - 40; return k < rows * 0.2 || (k === Math.ceil(rows * 0.2) && col % 2 === 0) ? BONE : SCARLET; } };
+  });
+  return { el, m };
+}
+function spike(c: Ctx, x: number, y: number, half: number, tall: number, turn = 0) {
+  const { el, m } = thorn(half, tall); c.save(); c.translate(x, y); c.rotate(turn);
+  // Pressed into the jumper: a close dark halo keeps the shape clear of any pattern behind it, then a longer shadow falls.
+  const k = c.getTransform().a, put = () => c.drawImage(el, -half - m, -tall - m, el.width / FINE, el.height / FINE); c.shadowColor = "#1c050b"; c.shadowBlur = 5.5 * k; put(); put(); put(); c.shadowColor = "rgba(8,6,12,.6)"; c.shadowBlur = 7 * k; c.shadowOffsetX = 3 * k; c.shadowOffsetY = 5 * k; put(); c.shadowColor = "transparent";
+  const r = rng(Math.round(x + tall)); c.lineCap = "round"; c.lineWidth = 0.55; for (let i = 0; i < 18; i++) { const u = r.in(0.05, 0.96), s = r() < 0.5 ? -1 : 1, w = half * u; c.strokeStyle = u < 0.22 ? "rgba(255,252,246,.5)" : "rgba(255,92,98,.36)"; c.beginPath(); c.moveTo(s * w * 0.94, -tall * (1 - u)); c.quadraticCurveTo(s * (w + 1.2), -tall * (1 - u) - 1, s * (w + r.in(1, 2.6)), -tall * (1 - u) + r.in(-2.6, 1.4)); c.stroke(); }
+  c.restore();
+}
+/** A length of ribbing with its edges rolled under. */
+const rib = (name: string, w: number, h: number, wool: number[]) => knitted(name + w + "/" + h, w, h, (x, y) => { const n = (y / h) * 2 - 1, e = Math.min(x, w - x); if (e < 3 && Math.hypot(3 - e, n * h * 0.5) > h * 0.5) return null; const col = Math.floor(x / 5.4); return { u: x / 5.4, v: y / 5 + 20, wool: () => wool, light: (0.6 + 0.56 * Math.sqrt(Math.max(0, 1 - n * n)) - 0.2 * n) * (col % 2 ? 0.6 : 1.12) }; });
+function thorns(c: Ctx, b: Scene["thorns"][number]) {
+  const h = b.bottom - b.top;
+  if (spikes(b).length > 1) { for (const [o, k, w] of [[-14, 1.22, 11.5], [14, 1.14, 11.5], [-28, 0.86, 11.5], [28, 0.8, 11.5], [0, 0.98, 13]]) spike(c, b.x + o, b.bottom + 1, w, Math.round(h * k), o * 0.0044); lay(c, rib("cuff", 88, 11, [70, 22, 34]), b.x - 44, b.bottom - 5, 4); return; }
+  // In the air: a knitted cord with spikes worked out of it on both sides.
+  const n = Math.max(2, Math.round((h - 44) / 30)), step = (h - 44) / n, tube = knitted("cord" + h, 18, h - 26, (x, y) => { const q = x / 9 - 1; if (Math.abs(q) > 0.99) return null; const round = Math.sqrt(1 - q * q); return { u: (Math.asin(q) / Math.PI + 0.5) * 3, v: (y - 2 * round) / 5.3 + 20, light: 0.62 + 0.5 * round - 0.28 * q, wool: () => [150, 24, 38] }; });
+  for (let i = 0; i < n; i++) for (const s of [-1, 1]) spike(c, b.x + s * 5, b.top + 22 + step * (i + (s > 0 ? 0.35 : 0.65)), 10, 22, (s * Math.PI) / 2);
+  spike(c, b.x, b.top + 20, 10, 27); spike(c, b.x, b.bottom - 20, 10, 27, Math.PI);
+  lay(c, tube, b.x - 9, b.top + 13, 4);
+}
+/** Tacking stitches mark where a ball is wanted. */
+function tacked(c: Ctx, x: number, y: number, color: string, time: number, call: number) {
+  const hot = call < 84 && Math.floor(call / 14) % 2 === 0; c.save(); c.lineCap = "round"; c.setLineDash([8, 7.4]); c.lineDashOffset = -time * 7;
+  for (const [dy, col, w] of [[1.8, "rgba(20,4,10,.6)", hot ? 6 : 4.6], [0, hot ? "#ffd76a" : color, hot ? 5 : 3.6]] as const) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(x, y + dy, 22, 0, Math.PI * 2); c.stroke(); } c.restore();
+}
+/** A coat button lying flat, seen a little from above. Pushed down, it sinks into the cloth and turns gold. */
+function press(c: Ctx, x: number, y: number, rx: number, up: number, color: string, on: boolean) {
+  const ry = rx * 0.25, top = y - up; if (on) { const g = c.createRadialGradient(x, top, 4, x, top, rx * 1.9); g.addColorStop(0, "rgba(255,214,110,.75)"); g.addColorStop(1, "rgba(255,200,80,0)"); c.fillStyle = g; c.fillRect(x - rx * 2, top - rx * 2, rx * 4, rx * 4); }
+  const body = (e: number) => { c.beginPath(); c.ellipse(x, y, rx + e, ry + e, 0, 0, Math.PI); c.ellipse(x, top, rx + e, ry + e, 0, Math.PI, Math.PI * 2); c.closePath(); };
+  c.save(); shadow(c, true, 6, 4); c.fillStyle = "#2b0c13"; body(2.2); c.fill(); shadow(c, false); c.fillStyle = color; body(0); c.fill();
+  const side = c.createLinearGradient(x - rx, 0, x + rx, 0); side.addColorStop(0, "rgba(0,0,0,.5)"); side.addColorStop(0.3, "rgba(0,0,0,.12)"); side.addColorStop(1, "rgba(0,0,0,.62)"); c.fillStyle = side; c.fill(); c.restore();
+  c.fillStyle = color; c.beginPath(); c.ellipse(x, top, rx, ry, 0, 0, 7); c.fill(); const g = c.createLinearGradient(x - rx, top - ry, x + rx, top + ry); g.addColorStop(0, "rgba(255,255,255,.62)"); g.addColorStop(0.5, "rgba(255,255,255,.06)"); g.addColorStop(1, "rgba(0,0,0,.28)"); c.fillStyle = g; c.fill();
+  c.fillStyle = color; c.beginPath(); c.ellipse(x, top + 0.8, rx * 0.74, ry * 0.7, 0, 0, 7); c.fill(); c.strokeStyle = "rgba(0,0,0,.32)"; c.lineWidth = 1.4; c.stroke();
+  const q = rx * 0.2, z = ry * 0.24, holes: Pt[] = [[-q, -z], [q, -z], [q, z], [-q, z]]; c.fillStyle = "rgba(24,6,10,.85)"; for (const [a, b] of holes) { c.beginPath(); c.ellipse(x + a, top + 0.8 + b, rx * 0.075, ry * 0.15, 0, 0, 7); c.fill(); }
+  c.strokeStyle = CREAM; c.lineWidth = 2.4; c.lineCap = "round"; c.beginPath(); c.moveTo(x - q, top + 0.8 - z); c.lineTo(x + q, top + 0.8 + z); c.moveTo(x + q, top + 0.8 - z); c.lineTo(x - q, top + 0.8 + z); c.stroke();
+}
+const DENIM = "#3b7fae";
+function plate(c: Ctx, p: Scene["plates"][number]) { felt(c, soft(p.x - 52, p.y - 4, 104, 17, 8), "#4a1c27", CREAM, 3); press(c, p.x, p.y - 3, 38, p.on ? 3 : 14, p.on ? MUST : p.lane === 2 ? DENIM : BERRY, p.on); }
+/** The nest is a ribbed cuff, turned up at both ends. Its bound edge shows whose it is. */
+function cuff(lane: number | undefined, on: boolean) {
+  const mark = on ? [240, 178, 52] : lane === 2 ? [84, 158, 210] : [206, 48, 66], body = [214, 188, 150];
+  return knitted("nest" + (on ? "on" : lane === 2 ? "blue" : "red"), 128, 62, (px, py) => {
+    const x = px - 64, y = py - 10, q = x / 57; if (Math.abs(q) >= 0.985) return null; const s = Math.sqrt(1 - q * q), lift = Math.max(0, Math.abs(q) - 0.9) * 34, t = (y + lift - s * 18) / (29 * s + 3); if (t < -0.06 || t > 1) return null;
+    const u = (Math.acos(-q) / Math.PI) * 23, col = Math.floor(u), edge = t < 0.24; return { u, v: t * 5.6 + 20, wool: (row) => (row - 20 < 1 ? mark : body), light: (0.62 + 0.55 * Math.sqrt(Math.max(0, 1 - ((t - 0.42) / 0.62) ** 2)) - 0.12 * q) * (edge ? 1.1 : col % 2 ? 0.58 : 1.08) };
+  });
+}
+function lap(c: Ctx, n: Scene["nests"][number]) {
+  const [rim, tuft] = n.on ? ["#eeb034", bobble.on] : n.lane === 2 ? ["#4f97cc", bobble.blue] : ["#cf3044", bobble.red]; lay(c, cuff(n.lane, n.on), n.x - 64, n.y - 35, 4); yarn(c, bowl(n.x, n.y, 0.05, 27, 0.03, 0.97), rim, 6.6);
+  for (const d of [-1, 1]) { c.save(); shadow(c, true, 4, 4); c.drawImage(tuft, n.x + d * 56 - 11, n.y - 40, 22, 22); c.restore(); }
+}
+/** Speed strip: knitted sideways, so every single stitch is an arrow, and mustard arrows of stitches race through it. */
+function strip(c: Ctx, b: { x: number; y: number; w: number }, time: number) {
+  const row = 6.4, turn = row * 6, el = knitted("strip" + b.w, b.w + turn * 2, 26, (x, y) => { const n = (y / 26) * 2 - 1; return { u: (y / 26) * 5, v: x / row + 24, light: 0.74 + 0.4 * Math.sqrt(1 - n * n * 0.98) - 0.16 * n, wool: (k, col) => ((k + Math.abs(col - 2)) % 6 < 3 ? [244, 190, 66] : [178, 34, 52]) }; });
+  const p = ribbon(b, 26); c.save(); shadow(c, true, 6, 4); fill(c, p, "#4a1220"); shadow(c, false); path(c, p); c.clip(); lay(c, el, b.x - turn * 2 + ((time * 215) % turn), b.y); c.restore(); yarn(c, [...p, p[0]], CREAM, 4.2);
+  c.save(); c.lineCap = "round"; for (const [i, m] of racing(b, time, 46, 330).entries()) { c.globalAlpha = m.a * 0.9; c.strokeStyle = CREAM; c.lineWidth = 2.6; const y = b.y - 9 - ((i * 17) % 26); c.setLineDash([9, 5]); c.beginPath(); c.moveTo(m.x - 18, y); c.lineTo(m.x + 20, y); c.stroke(); } c.restore();
+}
+/** Launch pad: a pocket. Buttoned shut it is asleep. Open, a coil of thick wool pushes up a stuffed pad. */
+function spring(c: Ctx, m: Pad, time: number) {
+  const { top, jolt, arrows } = launchPad(m, time), { x, y, on } = m;
+  felt(c, soft(x - 47, y + 5, 94, 48, 12), on ? "#2a1019" : "#5f7a80", on ? null : CREAM, 4);
+  if (on) {
+    const n = 4, foot = y + 47, step = (foot - top - 12) / n; for (let i = 0; i < n; i++) yarn(c, [[x + 28, foot - i * step - step * 0.55], [x - 28, foot - (i + 1) * step]], "#8f6018", 5); for (let i = 0; i < n; i++) yarn(c, [[x - 28, foot - i * step], [x + 28, foot - i * step - step * 0.55]], MUST, 8.6);
+    felt(c, [[x - 47, y + 32], [x + 47, y + 32], ...soft(x - 47, y + 32, 94, 21, 12).slice(0, 12)], "#5f7a80", null, 2); c.strokeStyle = CREAM; c.lineWidth = 2; c.setLineDash([6, 5]); path(c, [[x - 42, y + 37], [x + 42, y + 37]], false); c.stroke(); c.setLineDash([]);
+  } else { felt(c, [[x - 47, y + 7], [x + 47, y + 7], [x + 42, y + 23], [x, y + 39], [x - 42, y + 23]], "#4c646a", CREAM, 3); button(c, x, y + 24 + jolt * 0.6, 9, "#a9a196", CREAM, 0.3, 4); }
+  felt(c, soft(x - 50, top - 3 + jolt, 100, 15, 7), on ? BERRY : "#7f8f92", CREAM, 4);
+  for (const q of arrows) { c.globalAlpha = q.a; felt(c, q.p, MUST, "#2a1418", 2); c.globalAlpha = 1; }
+}
+let bobble: Record<"on" | "off" | "red" | "blue", HTMLCanvasElement>;
+/** Little pompoms on a cord, from a plate to what it switches on. */
+function bobbles(c: Ctx, g: Scene["garlands"][number]) {
+  yarn(c, g.wire, "#d9c9b4", 3.4);
+  for (const b of g.bulbs) { const lit = g.lit(b.u), z = 20; if (lit > 0.3) { const q = c.createRadialGradient(b.x, b.y + 6, 2, b.x, b.y + 6, 19); q.addColorStop(0, `rgba(255,206,96,${0.8 * lit})`); q.addColorStop(1, "rgba(255,196,80,0)"); c.fillStyle = q; c.fillRect(b.x - 20, b.y - 14, 40, 40); } c.save(); shadow(c, true, 3, 3); c.drawImage(lit > 0.3 ? bobble.on : bobble.off, b.x - z / 2, b.y + 6 - z / 2, z, z); c.restore(); }
 }
 function draw(c: Ctx, v: View) {
   const s = scene(v); memo(c, "knit", 0, FULL, (c) => put(c, backdrop()));
-  for (const b of hillside(v.time, (x) => 772 + Math.sin(x * 0.004) * 6)) { c.save(); c.globalAlpha = 0.6; sized(c, b, () => ball(c, b, "pure", 0)); c.restore(); }
+  // Whatever stands still is sewn once and copied. What moves is drawn as it goes.
+  const cel = (name: string, key: unknown, box: Box, paint: (c: Ctx) => void, moving = false) => (moving ? paint(c) : memo(c, "knit-" + name, String(key), box, paint));
+  for (const b of hillside(v.time, (x) => 772 + Math.sin(x * 0.004) * 6, s.hero)) { c.save(); c.globalAlpha = 0.6 * b.dim; sized(c, b, () => ball(c, b, "pure", 0)); c.restore(); }
   // Ten buttons down the placket. One comes undone each second.
   const sec = Math.floor(v.tick / 60);
   memo(c, "knit-buttons", sec, [1240, 10, 670, 110], (c) => {
@@ -166,39 +271,34 @@ function draw(c: Ctx, v: View) {
   stitchText(c, (Math.max(0, 600 - v.tick) / 60).toFixed(1), 1866, 77, 25, 4.4, CREAM, 1);
   c.save(); c.scale(room.z, room.z); memo(c, "knit-ground", 0, ALL, ground);
   // Basting thread marks where each echo will go.
-  memo(c, "knit-routes", takes(v), ALL, (c) => {
+  memo(c, "knit-routes", takes(v), routes(v), (c) => {
   const thread = ["#de969e", "#e2b25c", "#a9d0ae", "#c0aee0", "#ee9f78"]; c.lineCap = "round"; c.lineWidth = 2.6; c.setLineDash([8, 10]); v.loop.tracks.forEach((t, i) => { c.strokeStyle = thread[i % 5]; c.beginPath(); for (let j = 0; j < 601; j += 4) { const a = t[j]; if (j) c.lineTo(a.x, a.y); else c.moveTo(a.x, a.y); } c.stroke(); }); c.setLineDash([]);
   });
-  for (const w of s.winds) { if (w.on) for (let i = 0; i < 5; i++) { const p: Pt[] = [], tall = w.y - w.top; for (let j = 0; j < 22; j++) p.push([w.x - 53 + i * 26 + Math.sin(j * 0.55 + v.time * 5 + i) * 9, w.y - 6 - ((j * 13 + v.time * 160 + i * 70) % tall)]); const cutAt = p.findIndex((q, j) => j && q[1] > p[j - 1][1]); yarn(c, cutAt > 1 ? p.slice(0, cutAt) : p, CREAM, 3.6); }
-  felt(c, soft(w.x - 67, w.y - 13, 134, 14, 6), w.on ? SKY : "#6d5a57", CREAM, 3); }
-  // The belt is a zip, always closing to the right.
-  for (const b of s.belts) { c.fillStyle = "#e9dfcf"; c.fillRect(b.x, b.y - 4, b.w, 36); for (let i = 0; i < b.w / 10; i++) { const x = b.x + 2 + ((i * 10 + v.time * 82) % (b.w - 6)); c.fillStyle = "#b98d3a"; c.fillRect(x, b.y + 2, 5, 12); c.fillStyle = "#e6c06a"; c.fillRect(x + 4, b.y + 11, 5, 12); } c.strokeStyle = BERRY; c.lineWidth = 2; c.setLineDash([6, 5]); for (const y of [b.y - 2, b.y + 28]) { path(c, [[b.x + 3, y], [b.x + b.w - 3, y]], false); c.stroke(); } c.setLineDash([]); }
-  for (const m of s.springs) { spring(c, m.x, m.y, m.on, m.hit); for (const a of launchPad(m, v.time).arrows) { c.globalAlpha = a.a; felt(c, a.p, m.on ? MUST : "#8c9a96", "#2a1418", 1); c.globalAlpha = 1; } }
-  for (const t of s.trams) { const { mid, cy } = t; yarn(c, t.cable, CREAM, 5); yarn(c, [[t.x + 14, t.y + 4], [mid, cy], [t.x + 176, t.y + 4]], MUST, 4); button(c, mid, cy, 14, OAK); felt(c, soft(t.x, t.y, 190, 44, 16), BERRY); for (let i = 0; i < 4; i++) button(c, t.x + 34 + i * 41, t.y + 23, 9, MUST, BERRY, 0, 2); }
-  for (const l of s.lifts) { const m = l.x + l.w / 2; for (const x of [l.x + 12, l.x + l.w - 12]) yarn(c, [[x, l.head], [x, l.y + 6]], "#c9b9ae", 4); felt(c, soft(l.x, l.y, l.w, 26, 8), l.on ? MUST : "#6d5a57", CREAM, 4); c.fillStyle = CREAM; c.beginPath(); c.moveTo(m - 12, l.y + 19); c.lineTo(m, l.y + 7); c.lineTo(m + 12, l.y + 19); c.fill(); }
-  for (const b of s.planks) if (b.on) felt(c, soft(b.x, b.y, b.w, 18, 4), b.i % 2 ? MUST : BERRY, null, 3); else { c.strokeStyle = CREAM; c.lineWidth = 2.4; c.setLineDash([5, 5]); path(c, rect(b.x + 1, b.y + 2, b.w - 2, 13)); c.stroke(); c.setLineDash([]); }
-  memo(c, "knit-props", [...s.doors, ].map((d) => d.open).join() + [...s.plates, ...s.nests, ...s.stars].map((q) => q.on).join(), ALL, (c) => {
-  for (const d of s.doors) { const col = d.blue ? "#3f7fae" : BERRY; const arch = (w: number, h: number): Pt[] => [[d.x - w, d.y - 1], ...ring(d.x, d.y - h + w, w, w, 13, Math.PI, Math.PI * 2), [d.x + w, d.y - 1]]; felt(c, arch(40, 108), CREAM, col); if (d.open) { felt(c, arch(27, 90), "#f6c64f", null, 1); const g = c.createRadialGradient(d.x, d.y - 40, 4, d.x, d.y - 40, 90); g.addColorStop(0, "rgba(255,226,130,.65)"); g.addColorStop(1, "rgba(255,226,130,0)"); c.fillStyle = g; c.fillRect(d.x - 90, d.y - 130, 180, 130); } else { felt(c, arch(27, 90), col, CREAM, 2); button(c, d.x + 15, d.y - 26, 5, MUST, CREAM, 0, 2); }
-    button(c, d.x, d.y - 84, 17, "#fbfaf5", "transparent"); c.fillStyle = "#fbfaf5"; c.beginPath(); c.arc(d.x, d.y - 84, 12, 0, 7); c.fill(); c.strokeStyle = "#35201f"; c.lineWidth = 2.6; path(c, [[d.x, d.y - 93], [d.x, d.y - 84], [d.x + 6, d.y - 80]], false); c.stroke(); }
-  for (const p of s.plates) felt(c, soft(p.x - 45, p.y - (p.on ? 5 : 11), 90, p.on ? 9 : 14, 5), p.on ? MUST : BERRY, CREAM, 2);
-  for (const n of s.nests) { for (let i = 0; i < 4; i++) { const w = 54 - i * 3; yarn(c, Array.from({ length: 13 }, (_, j) => { const a = (j / 12) * Math.PI; return [n.x - Math.cos(a) * w, n.y - 7 + i * 6 + Math.sin(a) * 3] as Pt; }), i === 0 && n.on ? MUST : ["#8c6a50", "#77543d", "#8c6a50", "#6b4933"][i], 7); } }
-  for (const t of s.stars) { c.strokeStyle = CREAM; c.lineWidth = 2.6; c.setLineDash([2, 10]); path(c, [[t.x, t.y - 76], [t.x, t.y + 76]], false); c.stroke(); c.setLineDash([]); felt(c, starShape(t.x, t.y, t.on ? 40 : 32, 5, 0.52), t.on ? MUST : "#7d9c92", CREAM, t.on ? 7 : 3); button(c, t.x, t.y, 8, t.on ? BERRY : "#cfd8d2", CREAM, 0, 2); }
-  });
-  for (const g of s.cogs) { yarn(c, [[g.x, g.y - 60], [g.x, g.y - 2]], "#d6c3a8", 5); felt(c, gear(g.x, g.y - 62, 29, 9, g.on ? v.time * 1.6 : 0.2), g.on ? MUST : "#8b7a72", CREAM, 4); button(c, g.x, g.y - 62, 12, OAK, CREAM, g.on ? v.time * 1.6 : 0.2); }
-  for (const b of s.bells) { const a = b.age < 80 ? Math.sin(b.age * 0.32) * 0.5 * Math.exp(-b.age / 38) : 0; yarn(c, [[b.x + 37, b.y], [b.x + 37, b.y - 104], [b.x + 26, b.y - 113], [b.x, b.y - 110]], "#d6c3a8", 6); c.save(); c.translate(b.x, b.y - 108); c.rotate(a); yarn(c, [[0, 0], [0, 14]], BERRY, 4); shadow(c, true, 6, 5); const g = c.createRadialGradient(-8, 26, 3, 0, 36, 27); g.addColorStop(0, "#fff6cf"); g.addColorStop(0.3, "#eec254"); g.addColorStop(1, "#8a5d17"); c.fillStyle = g; c.beginPath(); c.arc(0, 35, 23, 0, 7); c.fill(); shadow(c, false); c.strokeStyle = "#5b3b0c"; c.lineWidth = 3; path(c, [[-22, 38], [22, 38]], false); c.stroke(); c.lineWidth = 5; path(c, [[0, 42], [0, 55]], false); c.stroke(); c.fillStyle = "#5b3b0c"; c.beginPath(); c.arc(0, 43, 4, 0, 7); c.fill(); c.restore(); if (b.on) { c.strokeStyle = CREAM; c.lineWidth = 3; for (const k of [-1, 1]) { c.beginPath(); c.arc(b.x, b.y - 72, 34, k > 0 ? -0.5 : Math.PI - 0.5, k > 0 ? 0.5 : Math.PI + 0.5); c.stroke(); } } }
-  // Organza strip to dash through, knitting needles to keep away from.
-  for (const g of s.glass) if (!g.broken) { c.save(); shadow(c, true, 6, 4); c.fillStyle = "rgba(170,222,238,.86)"; c.fillRect(g.x - 12, g.top, 24, g.bottom - g.top); shadow(c, false); c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 1; for (let y = g.top; y < g.bottom; y += 4) { path(c, [[g.x - 12, y], [g.x + 12, y]], false); c.stroke(); } c.strokeStyle = "#fff"; c.lineWidth = 3; for (let y = g.top + 28; y < g.bottom; y += 40) { path(c, [[g.x + 6, y - 7], [g.x - 5, y], [g.x + 6, y + 7]], false); c.stroke(); } c.restore(); } else { const z = rng(6); for (let i = 0; i < 12; i++) { const a = Math.min(g.age, 44), x = g.x - z.in(0, 7) * a * 0.45, y = Math.min(g.bottom - 4, g.top + z.in(10, 200) + a * a * 0.12); c.save(); c.translate(x, y); c.rotate(z() * 3 + a * 0.03); c.fillStyle = "rgba(180,228,242,.9)"; c.fillRect(-7, -5, z.in(8, 16), 9); c.restore(); } }
-  // Spikes: scarlet felt on a dark backing, tips bleached white. Nothing friendly is this shape or this red.
-  if (s.thorns.length) memo(c, "knit-spikes", 0, ALL, (c) => { for (const b of s.thorns) for (const p of spikes(b)) {
-    c.save(); shadow(c, true, 6, 5); c.lineJoin = "miter"; c.miterLimit = 6; c.strokeStyle = c.fillStyle = "#1d0a10"; c.lineWidth = 8; path(c, p); c.stroke(); c.fill(); shadow(c, false); c.restore();
-    felt(c, p, "#ee2b33", null, 1); c.fillStyle = "#fff"; c.strokeStyle = "rgba(255,190,180,.9)"; c.lineWidth = 2;
-    p.forEach((q, i) => { const a = p[(i + p.length - 1) % p.length], b2 = p[(i + 1) % p.length]; if (p.length > 3 && (Math.abs(q[0] - b.x) < 12 && q[1] > b.top && q[1] < b.bottom)) return; if (p.length === 3 && i !== 1) return; const t = 0.36; fill(c, [q, [q[0] + (a[0] - q[0]) * t, q[1] + (a[1] - q[1]) * t], [q[0] + (b2[0] - q[0]) * t, q[1] + (b2[1] - q[1]) * t]], "#fff"); });
-  } });
-  for (const h of s.halos) { yarn(c, [[h.x, h.head], [h.x, h.y - 27]], "#d6c3a8", 5); if (h.pinned) { c.save(); shadow(c, true, 6, 5); c.lineWidth = 9; c.strokeStyle = "#d9a86a"; c.beginPath(); c.arc(h.x, h.y, 27, 0, 7); c.stroke(); shadow(c, false); c.lineWidth = 1.4; c.strokeStyle = "#8b5b2b"; c.beginPath(); c.arc(h.x, h.y, 26, 0, 7); c.stroke(); c.fillStyle = "#c9a23e"; c.fillRect(h.x - 6, h.y - 37, 12, 9); c.restore(); } else { c.strokeStyle = h.near ? "#ffd76a" : CREAM; c.lineWidth = h.near ? 5 : 3.4; c.setLineDash([11, 11]); c.beginPath(); c.arc(h.x, h.y, 112, 0, 7); c.stroke(); c.setLineDash([]); } }
+  for (const [i, w] of s.winds.entries()) { if (w.on) for (let i = 0; i < 5; i++) { const p: Pt[] = [], tall = w.y - w.top; for (let j = 0; j < 22; j++) p.push([w.x - 53 + i * 26 + Math.sin(j * 0.55 + v.time * 5 + i) * 9, w.y - 6 - ((j * 13 + v.time * 160 + i * 70) % tall)]); const cutAt = p.findIndex((q, j) => j && q[1] > p[j - 1][1]); yarn(c, cutAt > 1 ? p.slice(0, cutAt) : p, CREAM, 3.6); }
+  cel("vent" + i, w.on, [w.x - 86, w.y - 32, 172, 54], (c) => felt(c, soft(w.x - 67, w.y - 13, 134, 14, 6), w.on ? SKY : "#6d5a57", CREAM, 3)); }
+  if (s.garlands.length) memo(c, "knit-lights", s.garlands.map((g) => g.key).join(), lightBox(), (c) => { for (const g of s.garlands) bobbles(c, g); });
+  for (const b of s.belts) strip(c, b, v.time);
+  s.springs.forEach((m, i) => cel("spring" + i, "", [m.x - 78, m.y - 30, 156, 108], (c) => spring(c, m, v.time), m.on || m.dead < 44));
+  s.trams.forEach((t, i) => { const mid = t.mid - t.x, cy = t.cy - t.y; cel("cable" + i, "", around(t.cable, 18), (c) => yarn(c, t.cable, CREAM, 5)); c.save(); c.translate(t.x, t.y); cel("car" + i, "", [-24, cy - 28, 238, 100 - cy], (c) => { yarn(c, [[14, 4], [mid, cy], [176, 4]], MUST, 4); button(c, mid, cy, 14, OAK); felt(c, soft(0, 0, 190, 44, 16), BERRY); for (let i = 0; i < 4; i++) button(c, 34 + i * 41, 23, 9, MUST, BERRY, 0, 2); }); c.restore(); });
+  s.lifts.forEach((l, i) => { const m = l.w / 2; for (const x of [l.x + 12, l.x + l.w - 12]) yarn(c, [[x, l.head], [x, l.y + 6]], "#c9b9ae", 4); c.save(); c.translate(l.x, l.y); cel("deck" + i, l.on, [-20, -18, l.w + 44, 66], (c) => { felt(c, soft(0, 0, l.w, 26, 8), l.on ? MUST : "#6d5a57", CREAM, 4); c.fillStyle = CREAM; c.beginPath(); c.moveTo(m - 12, 19); c.lineTo(m, 7); c.lineTo(m + 12, 19); c.fill(); }); c.restore(); });
+  if (s.planks.length) cel("planks", s.planks.map((b) => +b.on).join(""), around(s.planks.flatMap((b): Pt[] => [[b.x, b.y], [b.x + b.w, b.y + 18]]), 18), (c) => { for (const b of s.planks) if (b.on) felt(c, soft(b.x, b.y, b.w, 18, 4), b.i % 2 ? MUST : BERRY, null, 3); else { c.strokeStyle = CREAM; c.lineWidth = 2.4; c.setLineDash([5, 5]); path(c, rect(b.x + 1, b.y + 2, b.w - 2, 13)); c.stroke(); c.setLineDash([]); } });
+  s.doors.forEach((d, i) => cel("door" + i, d.open, [d.x - 98, d.y - 142, 196, 162], (c) => { const col = d.blue ? "#3f7fae" : BERRY; const arch = (w: number, h: number): Pt[] => [[d.x - w, d.y - 1], ...ring(d.x, d.y - h + w, w, w, 13, Math.PI, Math.PI * 2), [d.x + w, d.y - 1]]; felt(c, arch(40, 108), CREAM, col); if (d.open) { felt(c, arch(27, 90), "#f6c64f", null, 1); const g = c.createRadialGradient(d.x, d.y - 40, 4, d.x, d.y - 40, 90); g.addColorStop(0, "rgba(255,226,130,.65)"); g.addColorStop(1, "rgba(255,226,130,0)"); c.fillStyle = g; c.fillRect(d.x - 90, d.y - 130, 180, 130); } else { felt(c, arch(27, 90), col, CREAM, 2); button(c, d.x + 15, d.y - 26, 5, MUST, CREAM, 0, 2); }
+    button(c, d.x, d.y - 84, 17, "#fbfaf5", "transparent"); c.fillStyle = "#fbfaf5"; c.beginPath(); c.arc(d.x, d.y - 84, 12, 0, 7); c.fill(); c.strokeStyle = "#35201f"; c.lineWidth = 2.6; path(c, [[d.x, d.y - 93], [d.x, d.y - 84], [d.x + 6, d.y - 80]], false); c.stroke(); }));
+  s.plates.forEach((p, i) => cel("plate" + i, p.on, [p.x - 88, p.y - 96, 176, 184], (c) => plate(c, p)));
+  s.stars.forEach((t, i) => cel("star" + i, t.on, [t.x - 60, t.y - 86, 124, 176], (c) => { c.strokeStyle = CREAM; c.lineWidth = 2.6; c.setLineDash([2, 10]); path(c, [[t.x, t.y - 76], [t.x, t.y + 76]], false); c.stroke(); c.setLineDash([]); felt(c, starShape(t.x, t.y, t.on ? 40 : 32, 5, 0.52), t.on ? MUST : "#7d9c92", CREAM, t.on ? 7 : 3); button(c, t.x, t.y, 8, t.on ? BERRY : "#cfd8d2", CREAM, 0, 2); }));
+  for (const p of s.plates) if (!p.on) tacked(c, p.x, p.y - 51, p.lane === 2 ? "#8fcdf0" : CREAM, v.time, p.call);
+  for (const [i, n] of s.nests.entries()) { if (!n.on) tacked(c, n.x, n.y - 36, n.lane === 2 ? "#8fcdf0" : CREAM, v.time, 999); cel("press" + i, n.on, [n.x - 62, n.y - 66, 124, 128], (c) => press(c, n.x, n.y + 1, 26, n.on ? 2 : 10, n.on ? MUST : n.lane === 2 ? DENIM : BERRY, n.on)); }
+  s.cogs.forEach((g, i) => cel("cog" + i, "", [g.x - 52, g.y - 114, 110, 132], (c) => { yarn(c, [[g.x, g.y - 60], [g.x, g.y - 2]], "#d6c3a8", 5); felt(c, gear(g.x, g.y - 62, 29, 9, g.on ? v.time * 1.6 : 0.2), g.on ? MUST : "#8b7a72", CREAM, 4); button(c, g.x, g.y - 62, 12, OAK, CREAM, g.on ? v.time * 1.6 : 0.2); }, g.on));
+  s.bells.forEach((b, i) => cel("bell" + i, b.on, [b.x - 84, b.y - 146, 168, 166], (c) => { const a = b.age < 80 ? Math.sin(b.age * 0.32) * 0.5 * Math.exp(-b.age / 38) : 0; yarn(c, [[b.x + 37, b.y], [b.x + 37, b.y - 104], [b.x + 26, b.y - 113], [b.x, b.y - 110]], "#d6c3a8", 6); c.save(); c.translate(b.x, b.y - 108); c.rotate(a); yarn(c, [[0, 0], [0, 14]], BERRY, 4); shadow(c, true, 6, 5); const g = c.createRadialGradient(-8, 26, 3, 0, 36, 27); g.addColorStop(0, "#fff6cf"); g.addColorStop(0.3, "#eec254"); g.addColorStop(1, "#8a5d17"); c.fillStyle = g; c.beginPath(); c.arc(0, 35, 23, 0, 7); c.fill(); shadow(c, false); c.strokeStyle = "#5b3b0c"; c.lineWidth = 3; path(c, [[-22, 38], [22, 38]], false); c.stroke(); c.lineWidth = 5; path(c, [[0, 42], [0, 55]], false); c.stroke(); c.fillStyle = "#5b3b0c"; c.beginPath(); c.arc(0, 43, 4, 0, 7); c.fill(); c.restore(); if (b.on) { c.strokeStyle = CREAM; c.lineWidth = 3; for (const k of [-1, 1]) { c.beginPath(); c.arc(b.x, b.y - 72, 34, k > 0 ? -0.5 : Math.PI - 0.5, k > 0 ? 0.5 : Math.PI + 0.5); c.stroke(); } } }, b.age < 90));
+  // Organza strip to dash through, and spikes to keep away from.
+  s.glass.forEach((g, i) => cel("glass" + i, g.broken, g.broken ? [g.x - 172, g.top - 16, 204, g.bottom - g.top + 34] : [g.x - 30, g.top - 14, 64, g.bottom - g.top + 34], (c) => { if (!g.broken) { c.save(); shadow(c, true, 6, 4); c.fillStyle = "rgba(170,222,238,.86)"; c.fillRect(g.x - 12, g.top, 24, g.bottom - g.top); shadow(c, false); c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 1; for (let y = g.top; y < g.bottom; y += 4) { path(c, [[g.x - 12, y], [g.x + 12, y]], false); c.stroke(); } c.strokeStyle = "#fff"; c.lineWidth = 3; for (let y = g.top + 28; y < g.bottom; y += 40) { path(c, [[g.x + 6, y - 7], [g.x - 5, y], [g.x + 6, y + 7]], false); c.stroke(); } c.restore(); } else { const z = rng(6); for (let i = 0; i < 12; i++) { const a = Math.min(g.age, 44), x = g.x - z.in(0, 7) * a * 0.45, y = Math.min(g.bottom - 4, g.top + z.in(10, 200) + a * a * 0.12); c.save(); c.translate(x, y); c.rotate(z() * 3 + a * 0.03); c.fillStyle = "rgba(180,228,242,.9)"; c.fillRect(-7, -5, z.in(8, 16), 9); c.restore(); } } }, g.broken && g.age < 54));
+  s.thorns.forEach((b, i) => cel("thorn" + i, "", around(spikes(b).flat(), 50), (c) => thorns(c, b)));
+  s.halos.forEach((h, i) => cel("halo" + i, h.pinned + " " + h.near, [h.x - 124, Math.min(h.head, h.y - 124) - 8, 248, h.y + 134 - Math.min(h.head, h.y - 124)], (c) => { yarn(c, [[h.x, h.head], [h.x, h.y - 27]], "#d6c3a8", 5); if (h.pinned) { c.save(); shadow(c, true, 6, 5); c.lineWidth = 9; c.strokeStyle = "#d9a86a"; c.beginPath(); c.arc(h.x, h.y, 27, 0, 7); c.stroke(); shadow(c, false); c.lineWidth = 1.4; c.strokeStyle = "#8b5b2b"; c.beginPath(); c.arc(h.x, h.y, 26, 0, 7); c.stroke(); c.fillStyle = "#c9a23e"; c.fillRect(h.x - 6, h.y - 37, 12, 9); c.restore(); } else { c.strokeStyle = h.near ? "#ffd76a" : CREAM; c.lineWidth = h.near ? 5 : 3.4; c.setLineDash([11, 11]); c.beginPath(); c.arc(h.x, h.y, 112, 0, 7); c.stroke(); c.setLineDash([]); } }));
   for (const f of s.balls) if (f.rope) yarn(c, [[f.rope.x, f.rope.y + 26], [f.x, f.y]], MUST, 5.5);
-  for (const f of s.shelves) { felt(c, soft(f.x, f.y, f.w, 22, 9), CREAM, SKY); }
+  s.shelves.forEach((f, i) => cel("shelf" + i, f.x + " " + f.y, [f.x - 22, f.y - 18, f.w + 50, 62], (c) => felt(c, soft(f.x, f.y, f.w, 22, 9), CREAM, SKY)));
   c.fillStyle = "#fff"; for (const [x, y, z] of powder(v)) { c.beginPath(); c.arc(x, y, z, 0, 7); c.fill(); }
   s.blues.forEach((f) => ball(c, f, "pale", 0)); s.echoes.forEach((f, i) => sized(c, f, () => ball(c, f, "g" + (i % 5), i + 1))); if (s.twin) ball(c, s.twin, "blue", 0); sized(c, s.hero, () => ball(c, s.hero, "hero", 0));
+  for (const [i, n] of s.nests.entries()) memo(c, "knit-nest" + i, +n.on, [n.x - 84, n.y - 52, 168, 90], (c) => lap(c, n));
   const y = s.hero.y - 58 + Math.sin(v.time * 4) * 3; felt(c, [[s.hero.x - 12, y - 4], [s.hero.x + 12, y - 4], [s.hero.x, y + 12]], MUST, null, 3);
   c.restore();
   memo(c, "knit-foot", footing(v), FOOT, (c) => {
