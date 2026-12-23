@@ -127,3 +127,15 @@ All 127 tests pass. Chrome solved the room and took keyboard control in every lo
 STYLE-PREVIEWS.html now opens in the player's hands. Keys 1 to 5 swap only the drawing, so a jump, the clock, the echoes and held keys carry on. The room is split into six steps with a live line for each action. H shows the current step and returns the player's own echoes, N skips it, T plays at half speed and Z rewinds. On this page a tap on S parks or frees blue, and blue starts each run parked. The bells may ring up to seven seconds apart.
 
 All 128 tests pass, including a simulated slow player who only follows the lines. In Chrome a keyboard script won the room while changing the look 58 times. No person has tried it yet. Pylon registration stays local.
+
+## Any room, in any look
+
+Feedback from the player: the spikes in Knitwear did not read as spikes, the spring pads were invisible in Linocut and Pencil test, odd in Ski poster and worst in Toy theatre, and every look needs snowballs that really roll.
+
+- `enter(level)` in `styles/kit.ts` works out ground, ledges and ceilings from the level data, so all five looks draw the test room and all 32 rooms of the game. Pick a room from the list on the page, or use `[` and `]`.
+- Spikes share one outline: teeth on the ground, a barbed post in the air. Knitwear cuts them from scarlet felt with a dark backing and white points.
+- Launch pads share one motion: a window in the floor, a coil, a wide lid at floor level, and arrows that climb the way it throws once powered. Toy theatre has a jack-in-the-box modelled in Blender.
+- Snowballs gather snow as they roll, up to 1.42 times their size, throw powder and burst on landing. This is drawing only; the rules and the hit size are unchanged. Large snowballs roll down the far hill.
+- Toy theatre scenery is now one sheet of long pieces cut to length, so new rooms need no new renders.
+
+Checked: 160 stills (32 rooms in 5 looks) without an error, 128 rule tests, the test room won by real key presses while switching looks 58 times. Known: in a few rooms scenery passes in front of the clock in Linocut and Ski poster. The looks are not in the main game yet.
