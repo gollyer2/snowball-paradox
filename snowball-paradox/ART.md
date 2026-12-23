@@ -1,5 +1,7 @@
 # Winter in suspension
 
+*This page describes the first version. The game no longer uses any of this art. The five looks it has now are drawn by the code in `styles/` or modelled in Blender.*
+
 The outdoor spaces open to blue haze with pointed roofs, slender colonnades and curved brasswork. Reserve high contrast for the rim of the snow, doors and celestial instruments. The workshop trades the mountain silhouettes for a rose window. Garden trees echo the branches of the dial ornament. The final sunrise warms the distant stone.
 
 Use #13243A and #182637 for iron, #487E9D and #84D8E9 for shaded ice, #F1F8FA for powder, #A48BE2 for memories, and #D7B26B and #F2BB74 for brass and lamps. Snow has a stippled edge. Echoes have a crystalline core with six branches. The live ball carries a gold seed.

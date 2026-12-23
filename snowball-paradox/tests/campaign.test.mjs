@@ -4,14 +4,6 @@ import { Loop } from "../src/loop.ts";
 import { Circuit } from "../src/signals.ts";
 import { levels } from "../src/levels.ts";
 import { MAX, LIMIT, bindings } from "../src/world.ts";
-import {
-  MAIN,
-  marked,
-  defaults,
-  restore,
-  save,
-  complete,
-} from "../src/save.ts";
 import { routes, input, advance } from "./routes.mjs";
 
 for (const [i, level] of levels.entries())
@@ -90,58 +82,6 @@ test("a seventh recording never silently discards an earlier echo", () => {
   l.undo();
   assert.equal(l.tracks.length, MAX - 1);
 });
-test("progress survives storage, handles bad input and stops at the ending", () => {
-  const s = { ...defaults, slow: true, started: true };
-  const db = new Map(),
-    storage = { getItem: (k) => db.get(k), setItem: (k, v) => db.set(k, v) };
-  for (let i = 0; i < levels.length; i++) {
-    assert.equal(complete(s, i, levels.length), i === MAIN - 1);
-    assert.equal(s.current, Math.min(i + 1, MAIN - 1));
-    save(s, storage);
-    assert.deepEqual(restore(storage, levels.length), s);
-  }
-  assert.equal(s.cleared, 2 ** levels.length - 1);
-  assert.deepEqual(restore({ getItem: () => "{broken" }, 8), defaults);
-  assert.equal(
-    save(s, {
-      setItem: () => {
-        throw Error();
-      },
-    }),
-    false,
-  );
-  assert.equal(
-    restore({ getItem: () => '{"current":19,"unlocked":11}' }, 8).current,
-    0,
-  );
-});
-
-test("previous eight-level saves keep the correct puzzles and checkmarks", () => {
-  const old = restore(
-    {
-      getItem: () =>
-        JSON.stringify({
-          ...defaults,
-          cleared: 255,
-          unlocked: 7,
-          current: 4,
-          started: true,
-          slow: true,
-        }),
-    },
-    levels.length,
-  );
-  assert.equal(levels[old.current].name, "The Three Bells");
-  assert.equal(old.unlocked, 4);
-  assert.ok(old.slow);
-  assert.deepEqual(
-    levels.filter((_, i) => marked(old, i)).map((l) => l.art),
-    [1, 5, 2, 3, 4, 6, 8, 7],
-  );
-  let value = "";
-  save(old, { setItem: (_, s) => (value = s) });
-  assert.deepEqual(restore({ getItem: () => value }, levels.length), old);
-});
 test("changing any one post-start input by five ticks still produces a solution", () => {
   let attempts = 0;
   for (const [i, takes] of routes.entries()) {
@@ -168,59 +108,6 @@ test("changing any one post-start input by five ticks still produces a solution"
   console.log(attempts, "timing variations cleared");
 });
 
-test("six chapters, five levels apiece and two unnumbered archive puzzles", () => {
-  assert.equal(levels.length, 32);
-  for (const [chapter, skill] of [
-    "dash",
-    "flip",
-    "swing",
-    "build",
-    "twin",
-    "vault",
-  ].entries()) {
-    for (let offset = 0; offset < 5; offset++) {
-      const i = chapter * 5 + offset;
-      assert.equal(levels[i].skill, skill);
-      assert.equal(marked(defaults, i), false);
-    }
-  }
-  const s = restore(
-    {
-      getItem: () =>
-        JSON.stringify({
-          ...defaults,
-          edition: 2,
-          cleared: 4095,
-          current: 10,
-          unlocked: 11,
-        }),
-    },
-    32,
-  );
-  assert.equal(s.current, 28);
-  assert.deepEqual(
-    levels.filter((_, i) => marked(s, i)).map((l) => l.art),
-    [1, 5, 2, 9, 3, 4, 6, 11, 12, 8, 10, 7],
-  );
-  assert.equal(marked(s, 12), false);
-});
-test("resuming and solving out of order only marks the puzzle solved", () => {
-  const state = { ...defaults, started: true, current: 24 };
-  let raw;
-  const store = {
-    setItem: (_, value) => (raw = value),
-    getItem: () => raw,
-  };
-  save(state, store);
-  const resumed = restore(store, levels.length);
-  assert.equal(resumed.current, 24);
-  assert.equal(resumed.cleared, 0);
-  complete(resumed, resumed.current, levels.length);
-  save(resumed, store);
-  const solved = restore(store, levels.length);
-  assert.equal(solved.current, 25);
-  assert.equal(solved.cleared, 2 ** 24);
-});
 test("new mechanics have a physical effect on every solution", () => {
   for (const [i, lvl] of levels.slice(0, 30).entries()) {
     const l = new Loop(lvl);

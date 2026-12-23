@@ -156,3 +156,17 @@ Checked: all 130 rule tests. In Chrome the demonstration won in every look, and 
 Feedback from the player: the background snowballs passed in front of the houses in Toy theatre and floated in Ski poster. One shared routine painted them over the finished scenery along a guessed curve. Each look now has one slope that is both drawn and rolled on, and its houses and trees are painted again in front of the balls. Linocut and Pencil test had no slope and gained one. Two Toy theatre houses that hung above the snow were lowered. The dotted ring round a rope hook in Ski poster became dashes, because the dots looked like loose snowballs.
 
 Checked: 130 rule tests, both Chrome checks, and Firefox at 63 to 84 frames a second. Pylon registration stays local.
+
+## The whole game, in five looks
+
+Feedback from the player: the old levels were hard to understand. The campaign was planned again as eight chapters of five rooms and a last room with everything. Fourteen new rooms each teach one thing, 26 of the old rooms practise and combine it, and six confusing old rooms were dropped.
+
+- The first room of a chapter draws the path with every key on it. The next rooms say one step at a time, and the last ones only name the goal. H brings the path back and, pressed again, plays the step. When a run fails the game says why.
+- All 41 rooms were built in Knitwear first. The other four looks then drew the same rooms. The look can be changed at any moment.
+- A new shell in plain canvas replaces the Phaser one: title, chapter cards, level list, pause menu with half speed and skip, and a replay of all echoes after a win. Each look has its own instrument.
+- A dash now needs two thirds of a second of rest, because dashing over and over was faster than rolling.
+- The old shell, its tests and the font packages are gone from the folder and kept in the history. Four tests of the old save file and chapter count went with them. New tests cover the new save file and all 41 rooms.
+
+Checked: 100 rule tests, including every room solved and every instruction shown in order. In Chrome all 41 rooms were won with key presses in the packed page, about eight in each look, and all rooms were drawn in all five looks. The help, rewind, menus and saving were checked in Chrome and Edge. Headless Firefox at 2560 by 1440 ran at 67 to 91 frames a second. Difficulty was measured by pressing every key of a solution up to 0.2 seconds early or late: chapter openings still work 65 to 100 times in 100, chapter endings 27 to 80, and the last room 2.
+
+Not checked: no person has played these rooms yet, so whether they are easy to understand is unknown. Pylon registration stays local.
