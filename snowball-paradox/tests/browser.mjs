@@ -218,6 +218,62 @@ try {
   assert.equal(await tab.locator("#read").innerText(), pausedTime);
   await press("r");
   await step(35);
+  // Reproduce a click directly on the ring while waiting at the start.
+  // Start with the ring, then record the high bell. No movement key is
+  // held during either the mouse tap or the keyboard-only swing.
+  await press("Escape");
+  await click("select");
+  await click("book2");
+  await click("level12");
+  await tab.mouse.click(517, 164);
+  await step(20);
+  assert.equal(await tab.locator("#read").innerText(), "10.0 s");
+  assert.match(await read(), /Dotted halos/);
+  await snap("arch-no-ring");
+  await tab.keyboard.down("d");
+  await step(44);
+  await press("Space");
+  await step(38);
+  await press("e");
+  await tab.keyboard.up("d");
+  await step(38);
+  assert.match(await read(), /Ring ready.*Jump left/);
+  await tab.keyboard.down("a");
+  await press("Space");
+  await step(48);
+  await press("e");
+  await tab.keyboard.up("a");
+  await step(38);
+  assert.match(await read(), /2 echoes.*1 ring/);
+  assert.match(await read(), /Click to swing/);
+  await snap("arch-ready");
+  await tab.mouse.click(517, 164);
+  await step(18);
+  assert.match(await read(), /Catching ring/);
+  await step(51);
+  assert.match(await read(), /Swinging automatically/);
+  await snap("arch-tap");
+  await step(112);
+  assert.match(await read(), /Both bells rang/);
+  await press("r");
+  await step(35);
+  await tab.keyboard.down("d");
+  await step(50);
+  await tab.keyboard.up("d");
+  await step(13);
+  await press("w");
+  await step(30);
+  assert.match(await read(), /Swinging automatically/);
+  await step(115);
+  assert.match(await read(), /Both bells rang/);
+  await tab.keyboard.down("d");
+  await step(165);
+  await tab.keyboard.up("d");
+  assert.match(await read(), /Time flows again/);
+  await click("select");
+  await click("book0");
+  await click("level0");
+  await step(10);
   for (const [i, takes] of routes.entries()) {
     const level = i + 1;
     if (level > 30) {

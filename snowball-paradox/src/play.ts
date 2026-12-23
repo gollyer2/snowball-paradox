@@ -7,7 +7,8 @@ import { Choir } from "./choir.ts";
 import { MAX, LIMIT, HZ, bindings, type Skill, type Control } from "./world.ts";
 import { save, restore, defaults, complete, MAIN, marked } from "./save.ts";
 import { nearEcho } from "./physics.ts";
-import { guidance, releaseCue } from "./guidance.ts";
+import { guidance } from "./guidance.ts";
+import { SwingInput, releaseCue } from "./swing.ts";
 import { overlaps } from "./signals.ts";
 type Page =
   | "menu"
@@ -42,11 +43,15 @@ const timeLeft = (tick: number) =>
   (Math.ceil((LIMIT - tick) / 6) / 10).toFixed(1) + " s";
 const key = (k: string, s: string) => "<kbd>" + k + "</kbd> " + s;
 const power = (skill?: Skill) =>
-  skill
-    ? '<span class="power">' +
-      key(bindings[skill].key, bindings[skill].name) +
+  skill === "swing"
+    ? '<span class="power" id="swingKey">' +
+      key("Left click / W", "Swing") +
       "</span>"
-    : "";
+    : skill
+      ? '<span class="power">' +
+        key(bindings[skill].key, bindings[skill].name) +
+        "</span>"
+      : "";
 export class TheGame {
   data = { ...defaults };
   stage: Stage;
@@ -71,6 +76,7 @@ export class TheGame {
       : "Memory " + num(this.level + 1);
   }
   demo?: Walkthrough;
+  swing = new SwingInput();
   swingPointer?: number;
   waiting = true;
   fraction = 0;
@@ -104,14 +110,10 @@ export class TheGame {
           return;
         if (!this.enabled("swing")) return;
         this.audio.unlock(this.data);
+        if (!this.requestSwing()) return;
         this.swingPointer = e.pointerId;
         field.setPointerCapture(e.pointerId);
         this.keys.add(bindings.swing.code);
-        this.use("swing");
-        if (!this.world.net.anchors.length && this.data.hints)
-          this.notice(
-            "Jump into a dotted halo and press E to create your first ring.",
-          );
       },
       { signal },
     );
@@ -193,6 +195,8 @@ export class TheGame {
     this.rewinding = false;
     this.motion();
     this.keys.clear();
+    this.swing.reset();
+    this.swingPointer = undefined;
     this.jump = false;
     this.pressed.clear();
     const s = this.data,
@@ -345,7 +349,7 @@ export class TheGame {
                   (i + 1) +
                   "</b><span>" +
                   line.replace(
-                    /\b(A|D|E|F|Q|S|V|Space|Shift|Enter|left click)\b/g,
+                    /\b(A|D|E|F|Q|S|V|W|Space|Shift|Enter|left click)\b/g,
                     "<strong>$1</strong>",
                   ) +
                   "</span></li>",
@@ -423,7 +427,11 @@ export class TheGame {
           '</div></div><div class="time"><strong id="read"></strong><canvas id="clock" width="600" height="54"></canvas></div><div class="corner"><span id="echo"></span>' +
           (page === "play" ? b("hint", "Hint · H") : b("skip", "End replay")) +
           b("pause", "Ⅱ &nbsp; Pause") +
-          '</div></div><div class="task"><span></span></div><div class="controls">' +
+          "</div></div>" +
+          (page === "play" && this.world.level.sockets
+            ? '<div id="ropeCue" hidden></div>'
+            : "") +
+          '<div class="task"><span></span></div><div class="controls">' +
           (page === "play"
             ? "<span>" +
               key("A", "") +
@@ -602,6 +610,27 @@ export class TheGame {
       this.world.level.skill === name || this.world.level.secondary === name
     );
   }
+  get swingHeld() {
+    return this.keys.has(bindings.swing.code) || this.keys.has("KeyW");
+  }
+  requestSwing() {
+    if (!this.swing.start(this.world)) {
+      const { net, hero } = this.world;
+      this.notice(
+        net.socket(this.world.actors.at(-1)!)
+          ? "Press E now to turn the dotted halo into a gold ring."
+          : !net.anchors.length
+            ? "Dotted halos can’t carry you yet. Jump into one and press E to make a ring."
+            : hero.ground < 0 &&
+                this.world.level.sockets?.some((a) => !net.anchors.includes(a))
+              ? "Jump or swing into the next dotted halo. Press E to make it a ring."
+              : "No gold ring ahead. Press R to retry with your rings intact.",
+      );
+      return false;
+    }
+    this.use("swing");
+    return true;
+  }
   use(name: Skill) {
     this.waiting = false;
     this.ttl = 0;
@@ -660,7 +689,9 @@ export class TheGame {
       else if (k === "Backspace") this.action("undo");
       else if (k === "KeyH") this.action("hint");
       else if (k === "KeyE") this.action("finish");
-      else if (k === "KeyZ") {
+      else if (k === "KeyW" && this.enabled("swing") && !this.rewinding) {
+        if (this.requestSwing()) this.keys.add(k);
+      } else if (k === "KeyZ") {
         const l = this.world;
         if (!l.tick && this.rescue) {
           l.inputs = this.rescue;
@@ -669,6 +700,8 @@ export class TheGame {
           this.rescue = undefined;
         }
         this.keys.clear();
+        this.swing.reset();
+        this.swingPointer = undefined;
         this.pressed.clear();
         this.jump = false;
         this.waiting = true;
@@ -717,6 +750,82 @@ export class TheGame {
     this.banner = text;
     this.ttl = 2.2;
   }
+  ropeHud(l: Loop, message: string) {
+    const tag = document.getElementById("ropeCue");
+    const key = document.getElementById("swingKey");
+    if (!tag || !key) return message;
+    const p = l.actors.at(-1)!;
+    const socket = l.net.socket(p);
+    const ready = this.swing.available(l);
+    const target = this.swing.target;
+    const active = target && p.rope;
+    const auto = !this.swingHeld || this.swing.next;
+    const release = active && !auto && releaseCue(l, p);
+    const halo = l.level.sockets?.find((a) => !l.net.anchors.includes(a));
+    const location = socket ?? target ?? ready ?? halo;
+    const state = socket
+      ? "pin"
+      : release
+        ? "release"
+        : active
+          ? "attached"
+          : target
+            ? "approach"
+            : ready
+              ? "ready"
+              : "empty";
+    key.dataset.state = state;
+    tag.hidden =
+      !location ||
+      !!this.win ||
+      this.rewinding ||
+      !!this.stage.rewind ||
+      !this.data.hints;
+    if (location && !tag.hidden) {
+      tag.style.left = location.x / 12.8 + "%";
+      tag.style.top = (location.y - 54) / 7.2 + "%";
+      tag.dataset.state = state;
+      const label = socket
+        ? "E · Pin ring"
+        : release
+          ? "Release now"
+          : active
+            ? this.swing.next
+              ? "Next ring queued"
+              : "Swinging"
+            : target
+              ? "Catching ring…"
+              : ready
+                ? "Click to swing"
+                : "Jump in + E";
+      if (tag.textContent !== label) tag.textContent = label;
+    }
+    if (!this.data.hints || !target || socket) return message;
+    if (this.swing.next)
+      return this.level === 14
+        ? "Second swing queued. Tap Shift at the wall after the rope releases."
+        : "Second swing queued. You’ll catch the next ring as you fly across.";
+    if (
+      !active &&
+      target === l.level.sockets?.[1] &&
+      this.level === 14 &&
+      !p.broken
+    )
+      return "Second swing queued. Tap Shift at the violet wall to break through.";
+    if (!active) return "Rolling to the ring automatically. No jump needed.";
+    if (auto) {
+      if (ready) return "Click again now to queue the next ring.";
+      if (halo)
+        return this.level === 14
+          ? "Swinging automatically. Dash with Shift at the wall, then press E inside the halo."
+          : "Swinging automatically. Press E inside the second halo.";
+      if (l.level.charges)
+        return "Auto swing. After release, tap F near the peak to make ice.";
+      return "Swinging automatically. The rope will release on the way up.";
+    }
+    if (!release) return "Keep holding until the ring says “Release now”.";
+    return this.keys.has("KeyW") ? "Release W now to fly forward." : message;
+  }
   hud() {
     const l = this.world,
       n = l.tracks.length;
@@ -744,8 +853,10 @@ export class TheGame {
             ? l.net.socket(p)
               ? "E · Pin"
               : p.rope
-                ? releaseCue(l, p)
-                  ? "Release mouse"
+                ? releaseCue(l, p) && this.swingHeld && !this.swing.next
+                  ? this.keys.has("KeyW")
+                    ? "Release W"
+                    : "Release mouse"
                   : "Swinging"
                 : l.net.anchors.length +
                   (l.net.anchors.length === 1 ? " ring" : " rings")
@@ -778,6 +889,7 @@ export class TheGame {
     });
     let msg = guidance(l, this.level, this.waiting, this.data.hints);
     if (this.ttl > 0) msg = this.banner;
+    if (l.level.sockets) msg = this.ropeHud(l, msg);
     if (this.rewinding) msg = "Rewinding · Release Z to stop time.";
     else if (this.waiting && l.tick > 0)
       msg = l.net.socket(p)
@@ -829,10 +941,10 @@ export class TheGame {
       l.record();
       const saved = l.tracks.at(-1)!.at(-1)!;
       this.notice(
-        this.level === 12 && this.data.hints
+        l.level.sockets && this.data.hints
           ? guidance(l, this.level, true, true)
           : saved.ring
-            ? "Ring ready. Hold left click to catch it on your next run."
+            ? "Ring ready. Click or tap W to swing."
             : saved.steps?.length
               ? "Ice saved. Your next loop starts on this shelf."
               : "Echo " +
@@ -843,6 +955,8 @@ export class TheGame {
     this.audio.rewind();
     this.waiting = true;
     this.jump = false;
+    this.swing.reset();
+    this.swingPointer = undefined;
     this.pressed.clear();
     this.keys.clear();
     this.fraction = 0;
@@ -915,11 +1029,10 @@ export class TheGame {
           this.fraction--;
           l.advance(
             {
-              dir,
+              ...this.swing.input(l, dir, this.swingHeld),
               jump: this.jump,
               dash: this.pressed.has("dash"),
               flip: this.pressed.has("flip"),
-              swing: this.keys.has(bindings.swing.code),
               twin: this.keys.has(bindings.twin.code),
               vault: this.pressed.has("vault"),
               build: this.pressed.has("build"),

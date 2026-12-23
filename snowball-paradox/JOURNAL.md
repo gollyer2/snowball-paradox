@@ -99,3 +99,9 @@ Under the Arch gives the player three seconds to pair the bells. The shorter spi
 All 82 automated tests passed, including 378 single-input timing variations, every walkthrough, both recording orders in Under the Arch, and all six rope puzzles using the on-screen release cues. Chrome completed all 32 puzzles from the extracted ZIP and Edge completed them from the standalone file. Real-time browser tests passed for levels 1, 11 and 13, audio and preferences. These are automated playthroughs. Human difficulty remains unmeasured.
 
 The ZIP matched all 44 files in dist. Its SHA-256 is F3B15A1A0BE59D42610DC207A9B3547B65F0E8EDD440C284D0A51C01B017013F. The updated listing and screenshots are in press. Pylon registration stays local.
+
+## Swinging from a standstill
+
+Holding the mouse at the start used to run down the clock while the ring stayed out of reach. A single click or W now requests an approach, catch and release using normal movement and rope inputs. Holding the control still allows manual release. A second press can queue another gold ring. The game labels empty halos, ready rings, catches, swings and releases. An empty halo explains the E action without starting the clock. A little extra cord gives late catches more clearance.
+
+All 92 tests passed. The new tests cross Under the Arch with one tap from 51 resting positions. The six rope puzzles also have solutions with one tap per ring. Chrome played through the ZIP and Edge played through the standalone HTML, each completing all 32 puzzles. Tests clicked the ring with movement keys up, checked the W shortcut near the edge and played the manual route. The real-time browser check also crossed Under the Arch from rest with one click. The ZIP matched all 44 files in dist. Its SHA-256 is 38530BC4B87B7835370E1C3849A55B6BBB06EFF9B7DF933211EF863D81C789C4. Pylon registration stays local.

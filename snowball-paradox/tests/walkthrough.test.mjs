@@ -4,7 +4,8 @@ import { input, routes } from "./routes.mjs";
 import { levels } from "../src/levels.ts";
 import { Loop } from "../src/loop.ts";
 import { Walkthrough } from "../src/walkthrough.ts";
-import { guidance, releaseCue } from "../src/guidance.ts";
+import { guidance } from "../src/guidance.ts";
+import { releaseCue } from "../src/swing.ts";
 import { overlaps } from "../src/signals.ts";
 
 for (const [i, lvl] of levels.entries())

@@ -161,6 +161,25 @@ try {
   await p.keyboard.up("d");
   await p.waitForTimeout(540);
   assert.match(await p.locator("#echo").innerText(), /2 echoes.*1 ring/);
+  // Click directly on the ring in the scaled playfield with all keys up.
+  const field = await p.locator("#stage").boundingBox();
+  await p.mouse.click(
+    field.x + (field.width * 517) / 1280,
+    field.y + (field.height * 164) / 720,
+  );
+  await p.waitForFunction(
+    () => document.getElementById("echo").textContent.includes("Swinging"),
+    null,
+    { timeout: 2600 },
+  );
+  await until(7.0);
+  assert.match(await p.locator(".task").innerText(), /Both bells rang/);
+  await snap("arch-landing");
+  await press("r");
+  await p.waitForTimeout(540);
+  console.log(
+    "One click on the gold ring from a standstill crossed Under the Arch.",
+  );
   await p.mouse.move(400, 200);
   await p.mouse.down();
   await p.keyboard.down("d");

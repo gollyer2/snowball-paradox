@@ -194,6 +194,10 @@ export class Roller {
       prevY = this.y;
     if (this.rope) {
       // Integrate a pendulum with a tangential push from the roll keys.
+      // Pay out a little cord for a late grab at the edge of the launch
+      // platform. A short rope would miss the low bell or clip the arch.
+      if (this.rope === level.sockets?.[0] && this.ropeLength < 255)
+        this.ropeLength = Math.min(255, this.ropeLength + 3);
       const a = this.rope,
         L = this.ropeLength;
       this.speed +=

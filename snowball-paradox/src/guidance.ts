@@ -2,12 +2,7 @@ import type { Loop } from "./loop.ts";
 import { LIMIT, type Frame } from "./world.ts";
 import { overlaps } from "./signals.ts";
 
-export function releaseCue(l: Loop, p: Frame) {
-  const halo = l.level.sockets?.find((a) => a === p.rope);
-  if (!halo) return p.vy < -140;
-  const x = l.net.anchors.length > 1 ? halo.transferX : halo.releaseX;
-  return x < halo.x ? p.x <= x : p.x >= x;
-}
+import { releaseCue } from "./swing.ts";
 
 function archGuide(l: Loop, p: Frame) {
   const high = l.level.sensors[0];
@@ -16,28 +11,32 @@ function archGuide(l: Loop, p: Frame) {
   // since a saved attempt may have missed it entirely.
   const recorded = l.tracks.some((tr) => tr.some((f) => overlaps(f, high)));
   if (l.net.socket(p)) return "Press E now to turn this echo into a rope ring.";
+  if (p.rope) {
+    if (releaseCue(l, p))
+      return "Release the mouse now to fly to the right bank.";
+    return "Keep holding through the low bell and under the red tip.";
+  }
+  if (l.net.open) return "Both bells rang. Hold D all the way to the clock.";
   if (!recorded) {
+    if (p.x > 660)
+      return "The high bell still needs an echo. Press R, then jump left with A + Space.";
     if (l.net.seen[0] >= 0 && p.x < 160)
       return p.ground === 2
         ? "High bell rung. Press E here to save the jump."
         : "Land on the small left ledge and press E to save the bell.";
-    return "Jump left with A + Space. Press E on the high ledge to save the bell.";
+    return ring
+      ? "Ring ready. Jump left with A + Space and press E on the high ledge first."
+      : "Jump left with A + Space. Press E on the high ledge to save the bell.";
   }
   if (!ring)
     return p.ground < 0
       ? "Hold D toward the dotted halo. Press E as soon as it lights up."
       : "Hold D. Jump near the right edge, then press E inside the dotted halo.";
-  if (p.rope) {
-    if (releaseCue(l, p))
-      return "Release the mouse now. Keep holding D to reach the clock.";
-    return "Keep holding D and left click through the low bell and under the red tip.";
-  }
-  if (l.net.open) return "Both bells rang. Hold D all the way to the clock.";
   if (p.x > 660)
     return l.net.seen[1] >= 0
       ? "The bells need to ring within 3 seconds. Wait for the high echo or retry with R."
-      : "Missed the low bell. Press R, then hold D and left click from the start.";
-  return "Hold D and left click from the start. Let the ring catch you without jumping.";
+      : "Missed the low bell. Press R, then click once to swing from the start.";
+  return "Click once or tap W to swing without jumping. Roll right after you land.";
 }
 
 export function guidance(
@@ -192,18 +191,18 @@ export function guidance(
         ? "Jump right from the shelf to reach the clock."
         : p.x > 620
           ? "Make a shelf with F. Jump from it to the door."
-          : "Hold left click to swing, then build your last step in the air with F.";
+          : "Click once or tap W to swing. Make a shelf with F after release.";
     if (second && p.x > first.x) {
       if (index === 14 && !p.broken)
         return "Tap Shift to dash through the violet crystal.";
       if (missing)
         return "Keep holding D. Save the second ring with E in the far halo.";
       if (p.x < second.x)
-        return "Hold left click again to catch the second ring.";
+        return "Click again or tap W to catch the second ring.";
     }
     if (l.level.goal.x > first.x && p.x > (second ?? first).x)
       return "Keep holding D to reach the clock.";
-    return "Hold left click as you roll toward the gold ring. Release on the upswing.";
+    return "Click once or tap W to swing automatically. Hold instead to time the release.";
   }
   if (
     index === 17 &&

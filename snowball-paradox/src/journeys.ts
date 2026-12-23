@@ -174,7 +174,7 @@ const swing = [
     "Jump into the dotted halo. Press E in the air to leave a rope ring.",
     [
       "Hold D, jump near the edge and press E in the dotted halo. This gives your next snowball a fixed rope ring.",
-      "Hold D and left click from the start. The rope catches automatically. Release the mouse as you swing up and keep rolling right.",
+      "Click the gold ring once or tap W. You roll, catch and release automatically. Hold D after landing. To time the release yourself, hold left click until prompted.",
     ],
     [g(0, 333, 339), g(809, 430, 471)],
     { sockets: [halo(530, 171, 662)] },
@@ -189,7 +189,7 @@ const swing = [
     [
       "Jump right and press E on the high diamond to power the wind.",
       "Roll left. Jump near the edge and press E in the halo to pin a ring.",
-      "Hold A and left click. Release the mouse on the upswing. Stop over the wind, then drift left at the top.",
+      "Click the gold ring or tap W. Let the swing carry you into the wind. Roll left with A to the clock.",
     ],
     [
       g(930, 358, 350),
@@ -213,7 +213,7 @@ const swing = [
     [
       "Jump left with A + Space. Press E on the high ledge to save the bell.",
       "Hold D, jump near the edge and press E in the dotted halo to make a ring.",
-      "Hold D and left click from the start without jumping. Swing through the low bell. Release the mouse just past the red tip and keep holding D.",
+      "Click the gold ring once or tap W. Stay on the ground at the start. The swing catches the low bell and releases for you. Hold D after landing.",
     ],
     [g(0, 315, 340), g(820, 425, 460), g(0, 206, 125)],
     {
@@ -232,8 +232,8 @@ const swing = [
     "The second halo is out of reach. Use one echo to place another.",
     [
       "Roll right, jump near the edge and press E in the first halo.",
-      "Hold D and left click. Release on the upswing, then press E inside the far halo.",
-      "Hold D throughout. Swing from the first ring, release on the rise, then hold left click again. Release as you rise toward the bank.",
+      "Click once or tap W to swing. After the rope releases, press E inside the far halo.",
+      "Click once for the first swing. While swinging, click again to queue the second. Hold D after landing.",
     ],
     [g(0, 330, 286), g(985, 392, 295)],
     { sockets: [halo(425, 177, 628, 549), halo(858, 221, 969)] },
@@ -247,8 +247,8 @@ const swing = [
     "The crystal separates the two halos. Reach both, then swing to the clock.",
     [
       "Jump right from the edge and press E in the first halo.",
-      "Hold D and left click. Release on the rise and tap Shift at the wall. Press E in the far halo.",
-      "Repeat the swing and dash. Hold left click again as you break through. Release on the rise and keep holding D.",
+      "Click the gold ring or tap W to swing. Tap Shift at the wall just after release. Press E in the far halo.",
+      "Click once for the first swing and again to queue the second. Dash with Shift through the wall after release. Roll right to the clock.",
     ],
     [g(0, 323, 295), g(1014, 393, 266)],
     {
@@ -316,7 +316,7 @@ const craft = [
     "A ring can get you over the valley. Can ice get you up to the door?",
     [
       "Jump right from the edge and press E inside the halo to make a ring.",
-      "Hold D and left click. Release on the rise. Near the top, tap F to build a shelf. Jump right from it.",
+      "Click the ring or tap W. After the rope releases, tap F near the top of your flight to build a shelf. Jump right from it.",
     ],
     [g(0, 341, 335), g(1035, 255, 245)],
     { charges: 1, secondary: "swing", sockets: [halo(507, 175, 678)] },

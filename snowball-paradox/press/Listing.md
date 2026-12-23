@@ -14,14 +14,14 @@ Use **A / D** or **← / →** to roll and **Space** to jump. **E** saves your e
 
 - **Shift** dashes.
 - **Q** or **I** reverses gravity.
-- Hold the **left mouse button** to swing and release to fly.
+- Jump into a dotted halo and press **E** to leave a gold ring. Click once or tap **W** to swing. Hold and release for manual timing.
 - **F** builds a shelf in midair.
 - Hold **S** to keep the blue twin still.
 - **V** vaults off a nearby echo.
 
 Each puzzle shows which abilities are available. **R** retries the loop, **Backspace** removes the newest echo, and **Escape** pauses. Press **H** for a hint or a walkthrough. Press **N** to skip.
 
-Use a keyboard and a mouse or trackpad. The game saves level progress in your browser. Relaxed pace, reduced motion, fewer particles and separate volume controls are available in Settings.
+You can play with a keyboard alone or use a mouse or trackpad to swing. The game saves level progress in your browser. Relaxed pace, reduced motion, fewer particles and separate volume controls are available in Settings.
 
 ## Credits and AI disclosure
 

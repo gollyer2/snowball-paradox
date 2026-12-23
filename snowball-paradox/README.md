@@ -16,7 +16,7 @@ In the first memory, stop on the diamond to the left. Wait for the loop to end o
 | Space | Jump |
 | Shift | Dash in the direction you face |
 | Q or I | Reverse gravity from a surface |
-| Left mouse button (hold) | Swing on a gold ring, then release to fly |
+| Left click or W | Tap once to swing automatically. Hold to time the release yourself |
 | F | Build a shelf under you in midair |
 | S (hold) | Park the blue twin on solid ground |
 | V | Vault from a nearby echo |
@@ -29,7 +29,14 @@ In the first memory, stop on the diamond to the left. Wait for the loop to end o
 | H | Open a hint or watch the solution |
 | Escape | Pause, resume or go back |
 
-The bottom row shows the abilities available in that puzzle. Press Shift on either side of the keyboard to dash. On a rope level, hold the left mouse button anywhere on the playfield as you approach a solid ring. Release on the upswing. To turn a dotted halo into a ring, jump into the halo and press E. The ring appears in your next loop.
+The bottom row shows the abilities available in that puzzle. Press Shift on either side of the keyboard to dash.
+
+### Using the rings
+
+- **Dotted halo** means you need to make a ring. Jump inside and press **E** when the pin prompt appears. Your echo leaves a gold ring for the next loop. Clicking an empty halo explains what to do and leaves the clock stopped if you are still planning.
+- **Gold ring** means you can swing. Click once on the playfield or tap **W**. Your snowball rolls to the next ring, grabs it and releases on the upswing. You can start from rest without jumping or holding a movement key. After landing, roll to the clock.
+- For manual timing, hold the left mouse button or **W** until the ring says **Release now** and let go. Releasing early uses the automatic swing.
+- For two gold rings, click again during the first swing to queue the second. In Shatterflight, you still need to tap **Shift** to get through the wall. The walkthrough demonstrates the manual controls.
 
 If you get stuck, press **H** for a numbered plan with one step per loop. Choose **Watch solution** to see the moves in order. Watch the timer and the highlighted controls to learn when to move, use abilities and save echoes. Press Space to pause or resume the demonstration. Escape returns to your attempt with your echoes and position intact. Watching a solution leaves your completion marks unchanged.
 
@@ -60,7 +67,7 @@ The two bells need to ring within three seconds of each other. You can make the 
 
 1. Jump left with **A + Space**. When you land by the high bell, press **E** to save the jump.
 2. Hold **D** and jump near the right edge. Press **E** while the dotted halo lights up. The next loop starts with a gold ring.
-3. Hold **D** and the **left mouse button** together from the start. Skip the jump this time. The rope carries you through the low bell. When the release prompt appears just past the red tip, let go of the mouse and keep holding **D** to the clock.
+3. Click the gold ring once or tap **W** from the start. The rope carries you through the low bell and releases just past the red tip. After landing, hold **D** to reach the clock.
 
 If you miss the landing, press **R** to retry with both echoes. For more time to react, choose **Pause → Settings → Relaxed pace**.
 
