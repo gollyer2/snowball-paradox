@@ -261,7 +261,7 @@ function draw(c: Ctx, v: View) {
   const s = scene(v); memo(c, "knit", 0, FULL, (c) => put(c, backdrop()));
   // Whatever stands still is sewn once and copied. What moves is drawn as it goes.
   const cel = (name: string, key: unknown, box: Box, paint: (c: Ctx) => void, moving = false) => (moving ? paint(c) : memo(c, "knit-" + name, String(key), box, paint));
-  for (const b of hillside(v.time, (x) => 772 + Math.sin(x * 0.004) * 6, s.hero)) { c.save(); c.globalAlpha = 0.6 * b.dim; sized(c, b, () => ball(c, b, "pure", 0)); c.restore(); }
+  for (const b of hillside(v.time, () => 764, s.hero)) { c.save(); c.globalAlpha = b.dim; sized(c, b, () => ball(c, b, "pure", 0)); c.restore(); }
   // Ten buttons down the placket. One comes undone each second.
   const sec = Math.floor(v.tick / 60);
   memo(c, "knit-buttons", sec, [1240, 10, 670, 110], (c) => {

@@ -2,9 +2,10 @@
 import { around, routes, lightBox, W, H, R, path, scene, memo, takes, footing, FULL, FOOT, ALL, room, cliffs, ledges, roofs, spikes, sized, powder, hillside, launchPad, racing, ribbon, layer, put, SCALE, script, keyList, type Ctx, type Pt, type Pad, type Style, type Scene, type View, type Frame, type Box } from "./kit.ts";
 import { measure } from "./lettering.ts";
 import stageUrl from "./art/toy-stage.webp";
+import frontUrl from "./art/toy-front.webp";
 import partsUrl from "./art/toy-parts.webp";
 import groundUrl from "./art/toy-ground.webp";
-let stage: HTMLImageElement, parts: HTMLImageElement, sheet: HTMLImageElement;
+let stage: HTMLImageElement, front: HTMLImageElement, parts: HTMLImageElement, sheet: HTMLImageElement;
 const image = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 type Cell = [number, number, number, number, number, number]; // x, y, w, h on the sheet, then the pivot
 const C: Record<string, Cell> = {
@@ -96,7 +97,8 @@ function draw(c: Ctx, v: View) {
   // Whatever stands still is lit once and copied. What moves drops its own shadow as it goes.
   const cel = (name: string, key: unknown, box: Box, paint: (c: Ctx) => void, moving = false) => (moving ? paint(c) : memo(c, "toy-" + name, String(key), box, paint));
   const s = scene(v); memo(c, "toy", 0, FULL, (c) => { c.drawImage(stage, 0, 0, W, H); if (room.z === 1) { for (const x of [36, 416]) thread(c, [[x, -20], [x, 208]], "#c99a44", 2.4); prop(c, "title", 0, 0); } });
-  for (const b of hillside(v.time, (x) => 846 + Math.sin(x * 0.0061) * 34 + Math.sin(x * 0.0143 + 1) * 14, s.hero)) sized(c, b, () => { const n = ((Math.round((b.spin / TAU) * 12) % 12) + 12) % 12, x = 500 + n * 60; part(c, [x - 23, 837, 46, 46, x, 860], b.x, b.y, { from: sheet, lift: 0.5, alpha: b.dim }); });
+  for (const b of hillside(v.time, (x) => 841 + Math.sin(x * 0.0061) * 34 + Math.sin(x * 0.0143 + 1) * 14, s.hero)) sized(c, b, () => { const n = ((Math.round((b.spin / TAU) * 12) % 12) + 12) % 12, x = 500 + n * 60; part(c, [x - 23, 837, 46, 46, x, 860], b.x, b.y, { from: sheet, lift: 0.5, alpha: b.dim }); });
+  memo(c, "toy-front", 0, [720, 620, 1000, 400], (c) => c.drawImage(front, 0, 0, W, H));
   // Abacus: a bead slides across for every second played.
   const slid = Array.from({ length: 10 }, (_, i) => Math.max(0, Math.min(1, (v.tick / 60 - (i + 1) + 0.25) * 4))), bead = (c: Ctx, i: number, still: boolean) => { const go = slid[i], e = go * go * (3 - 2 * go), home = 1294 + (9 - i) * 23, away = 1858 - i * 23, j = i % 3; if (still === (go > 0 && go < 1)) return; part(c, [560 + j * 60 - 14, 146, 28, 48, 560 + j * 60, 170], home + (away - home) * e, 61, { lift: 0.7 }); };
   cel("beads", slid.map((q) => (q > 0 && q < 1 ? "-" : q)).join(""), [1240, 14, 680, 100], (c) => { for (let i = 0; i < 10; i++) bead(c, i, true); }); for (let i = 0; i < 10; i++) bead(c, i, false);
@@ -146,4 +148,4 @@ function draw(c: Ctx, v: View) {
   let total = 0; const size = 14, cell = keyList.map(([q, n]) => { const a = measure(q, size) + 22, at = total; total += a + measure(n, size) + 38; return { a, at }; }), x0 = (W - total + 26) / 2; keyList.forEach(([q, n, id], i) => { const x = x0 + cell[i].at, on = id === "dir" ? !!v.keys.dir : id === "save" ? v.saved : !!(v.keys as any)[id]; tile(x, 1044, cell[i].a, 27, on); engrave(c, q, x + cell[i].a / 2, 1064, size, 2.6, 0.5); script(c, n, x + cell[i].a + 9, 1065, size, 2.6, "rgba(30,10,4,.6)"); script(c, n, x + cell[i].a + 8, 1064, size, 2.4, "#f8ecd2"); });
   });
 }
-export const toy: Style = { id: "toy-theatre", name: "Toy theatre", async load() { [stage, parts, sheet] = await Promise.all([image(stageUrl), image(partsUrl), image(groundUrl)]); }, draw };
+export const toy: Style = { id: "toy-theatre", name: "Toy theatre", async load() { [stage, front, parts, sheet] = await Promise.all([image(stageUrl), image(frontUrl), image(partsUrl), image(groundUrl)]); }, draw };

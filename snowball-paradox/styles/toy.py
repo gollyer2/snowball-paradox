@@ -1,4 +1,5 @@
-# blender -b --factory-startup -P styles/toy.py -- plate|atlas|ground|props out.png [percent] [samples]
+# blender -b --factory-startup -P styles/toy.py -- plate|front|atlas|ground|props out.png [percent] [samples]
+# front renders only the houses and trees of the plate, to cut them out of it (pack-art.py)
 # props renders only the machines on the ground sheet, which is quicker while shaping them
 import bpy, json, math, random, sys, os
 from mathutils import Vector
@@ -114,6 +115,10 @@ def gear(cx, cy, r, teeth, dep=.24): return [(cx+math.cos((i+f)/teeth*2*math.pi)
 def star(cx, cy, r, n=5, inner=.48): return [(cx+math.cos(-math.pi/2+i*math.pi/n)*r*(inner if i % 2 else 1), cy+math.sin(-math.pi/2+i*math.pi/n)*r*(inner if i % 2 else 1)) for i in range(n*2)]
 def arch(x, y, w, h): return [(x-w, y)] + ring(x, y-h+w, w, 24, math.pi, 2*math.pi) + [(x+w, y)]
 # ---- the theatre -----------------------------------------------------------
+def village():
+    for x, y, s, c in ((800, 866, 1, OX), (862, 872, 1.15, MUST), (1092, 866, 1, NAVY), (1146, 876, .9, OX), (946, 880, .95, SAGE)):
+        w, h = 46*s, 32*s; box(x, y-h, w, h, 1.05, 1.4, paint(c)); cut([(x-7, y-h+3), (x+w/2, y-h-26*s), (x+w+7, y-h+3), (x+w+7, y-h-5), (x+w/2, y-h-36*s), (x-7, y-h-5)], 1.2, .5, SNOW, .02); box(x+w*.3, y-h*.72, w*.2, h*.34, 1.0, 1.05, mat("lamp", "#ffcf73", "glow"), 0); box(x+w*.62, y-h*.72, w*.2, h*.34, 1.0, 1.05, mat("lamp", "#ffcf73", "glow"), 0)
+    for x, y, h, d in ((792, 985, 185, .75), (1158, 972, 160, .8), (1036, 962, 120, 1.0), (1630, 852, 210, .7), (1578, 858, 140, .95)): lathe_tree(x, y, h, d)
 def plate():
     box(-80, -90, 2100, 1300, 4.2, 4.3, paint("#7d4f48"), 0)
     for i in range(12):  # Backboard planks, dusk painted straight across the joints.
@@ -131,9 +136,7 @@ def plate():
     range_([(-80, 640), (60, 520), (180, 425), (330, 560), (450, 470), (585, 345), (760, 540), (880, 600), (1010, 470), (1120, 540), (1270, 390), (1420, 530), (1560, 600), (1700, 430), (1830, 520), (2000, 470)], 1100, 3.0, "#93657a", 78)
     range_([(-80, 700), (110, 610), (260, 720), (400, 640), (560, 750), (700, 650), (850, 760), (1010, 690), (1130, 625), (1300, 760), (1480, 665), (1600, 750), (1760, 640), (2000, 760)], 1100, 2.2, "#77697f", 56)
     hill = [(-80, 850)] + [(x, 838+math.sin(x*.0061)*34+math.sin(x*.0143+1)*14) for x in range(0, 1960, 40)] + [(2000, 850), (2000, 1180), (-80, 1180)]; cut(hill, 1.5, .2, SNOW, .05)
-    for x, y, s, c in ((800, 866, 1, OX), (862, 872, 1.15, MUST), (1092, 846, 1, NAVY), (1146, 852, .9, OX), (946, 880, .95, SAGE)):
-        w, h = 46*s, 32*s; box(x, y-h, w, h, 1.05, 1.4, paint(c)); cut([(x-7, y-h+3), (x+w/2, y-h-26*s), (x+w+7, y-h+3), (x+w+7, y-h-5), (x+w/2, y-h-36*s), (x-7, y-h-5)], 1.2, .5, SNOW, .02); box(x+w*.3, y-h*.72, w*.2, h*.34, 1.0, 1.05, mat("lamp", "#ffcf73", "glow"), 0); box(x+w*.62, y-h*.72, w*.2, h*.34, 1.0, 1.05, mat("lamp", "#ffcf73", "glow"), 0)
-    for x, y, h, d in ((792, 985, 185, .75), (1158, 972, 160, .8), (1036, 962, 120, 1.0), (1630, 852, 210, .7), (1578, 858, 140, .95)): lathe_tree(x, y, h, d)
+    village()
     for bx in (1268, 1884): box(bx-9, 30, 18, 66, 0, .35, paint(OX)); ball(bx, 24, .17, 11, BRASS)
     wire([(1270, 62), (1882, 62)], .17, 3, BRASS)
     for x, y, s in ((960, 96, 1), (600, 120, .8), (1720, 250, .9)): cut(ring(x-42*s, y, 24*s, 12, math.pi*.5, math.pi*1.55)+ring(x, y-14*s, 33*s, 14, math.pi*1.08, math.pi*1.92)+ring(x+44*s, y+2*s, 22*s, 12, math.pi*1.45, math.pi*2.5), 2.6, .14, paint(IVORY)); wire([(x, -40), (x, y-40*s)], 2.6, 1, BRASS)
@@ -244,7 +247,7 @@ def atlas():
             a = i/6*math.pi/2+k*math.pi/2; p = lambda r, t: (cx+math.cos(a+t)*r, cy+math.sin(a+t)*r); cut([p(3, 0), p(42, .05), p(40, .75), p(14, .95)], -.05*(k % 2), .03, paint([OX, IVORY][k % 2]), .008)
         cyl(cx, cy, -.12, 6, .1, BRASS)
     cut([(1130, 424), (1156, 424), (1143, 442)], 0, .12, BRASS, .02)
-{"plate": plate, "atlas": atlas, "ground": ground, "props": props}[mode]()
+{"plate": plate, "front": village, "atlas": atlas, "ground": ground, "props": props}[mode]()
 # ---- light and camera ------------------------------------------------------
 def lamp(loc, target, size, power, col):
     d = bpy.data.lights.new("a", "AREA"); d.size = size; d.energy = power; d.color = col; o = bpy.data.objects.new("a", d); o.location = loc; o.rotation_euler = (Vector(target)-Vector(loc)).to_track_quat("-Z", "Y").to_euler(); sc.collection.objects.link(o)

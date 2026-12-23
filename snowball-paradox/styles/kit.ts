@@ -213,6 +213,13 @@ export function powder(v: View): [number, number, number][] {
   for (const m of v.marks) if (["land", "launch", "break"].includes(m.kind) && m.age < 26) { const q = rng(Math.round(m.x * 3 + m.y)); for (let i = 0; i < 12; i++) { const s = q.in(-3.4, 3.4); out.push([m.x + s * m.age, m.y + R - 3 - q.in(0.6, 3.2) * m.age + m.age * m.age * 0.09, (1 - m.age / 26) * q.in(2, 6)]); } }
   return out;
 }
+/** The part of a finished picture that stands in front of the far hill: whatever the stencil covers. Painted again after the rolling snowballs. */
+export function standing(picture: (c: Ctx) => void, stencil: Pt[][], edge = 0) {
+  const l = layer(); l.fillStyle = l.strokeStyle = "#000"; l.lineWidth = edge * 2; l.lineJoin = "round"; for (const p of stencil) { path(l, p); l.fill(); if (edge) l.stroke(); }
+  l.globalCompositeOperation = "source-in"; picture(l); l.globalCompositeOperation = "source-over"; return l;
+}
+/** Height at x along a line of points that runs from left to right. */
+export const heightOn = (line: Pt[], x: number) => { let i = 1; while (i < line.length - 1 && line[i][0] < x) i++; const [a, b] = [line[i - 1], line[i]]; return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]); };
 /** Snowballs rolling down the far hillside, growing all the way. They fade out behind anything the player has to read. */
 export function hillside(time: number, slope: (x: number) => number, hero: Point): (Ball & { dim: number })[] {
   const L = room.level, busy: Point[] = [hero, ...L.sensors.map((q) => ({ x: q.x, y: q.y - (q.kind === "star" ? 0 : 30) })), ...L.machines, L.goal, ...(L.sockets ?? []), ...(L.twin ? [L.twin.goal, L.twin.spawn] : []), L.spawn];

@@ -1,10 +1,12 @@
 // Ski poster. Flat litho colour, morning sun, sprayed grain instead of gradients, not one outline.
-import { routes, W, H, R, rng, layer, put, fill, path, rect, ring, gear, starShape, noise, scene, memo, takes, footing, FULL, FOOT, cliffs, ledges, roofs, room, ALL, spikes, sized, powder, hillside, launchPad, racing, runner, dome, bowl, nestShape, ribbon, chevron, keyList, SCALE, type Pad, type Scene, type Ctx, type Pt, type Style, type View, type Frame } from "./kit.ts";
+import { heightOn, routes, W, H, R, rng, layer, put, fill, path, rect, ring, gear, starShape, noise, scene, memo, takes, footing, FULL, FOOT, cliffs, ledges, roofs, room, ALL, spikes, sized, powder, hillside, launchPad, racing, runner, dome, bowl, nestShape, ribbon, chevron, keyList, SCALE, type Pad, type Scene, type Ctx, type Pt, type Style, type View, type Frame } from "./kit.ts";
 import { letters, measure } from "./lettering.ts";
 const SNOW = "#fdfbf3", SHADE = "#6fa3d0", DEEP = "#1c3f74", SKY = "#2e7cb6", AIR = "#a9d8d8", CORAL = "#ea5b3f", SUN = "#ffd25a", PINE = "#1b5a5c", PEACH = "#f9c6a6", ROCK = "#33568c";
 const GUESTS = ["#f2a63b", "#5bb0a4", "#e88a9a", "#8f86c9", "#b7c95a"];
 const SUNAT = { x: 1512, y: 186, r: 74 };
-let base: Ctx, title: Ctx, tooth: HTMLCanvasElement;
+let base: Ctx, front: Ctx, title: Ctx, tooth: HTMLCanvasElement;
+/** The far slope the snowballs roll along: three long curves joined up. */
+const HILL: Pt[] = ([[[-20, 690], [260, 640], [420, 770], [700, 788]], [[700, 788], [960, 802], [1090, 740], [1300, 742]], [[1300, 742], [1520, 744], [1700, 640], [1950, 590]]] as Pt[][]).flatMap(([a, b, d, e], n) => Array.from({ length: 25 - +!!n }, (_, i): Pt => { const t = (i + +!!n) / 24, u = 1 - t; return [0, 1].map((k) => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * d[k] + t * t * t * e[k]) as Pt; }));
 type Curve = (c: Ctx) => void;
 const poly = (p: Pt[]): Curve => (c) => path(c, p);
 const flat = (c: Ctx, s: Curve, color: string) => { c.fillStyle = color; s(c); c.fill(); };
@@ -45,14 +47,16 @@ async function load() {
   const N: Pt[] = [[1010, 800], [1130, 640], [1210, 600], [1290, 500], [1346, 470], [1390, 520], [1470, 566], [1540, 540], [1640, 430], [1700, 396], [1768, 470], [1850, 530], [1980, 620], [1980, 820]]; flat(c, poly(N), "#cfe4ea");
   flat(c, poly([[1010, 800], [1130, 640], [1210, 600], [1290, 500], [1346, 470], [1330, 556], [1272, 620], [1290, 700], [1200, 800]]), "#8dbbd9"); flat(c, poly([[1470, 566], [1540, 540], [1640, 430], [1700, 396], [1686, 480], [1630, 550], [1656, 640], [1560, 700], [1540, 800], [1400, 800]]), "#8dbbd9"); spray(c, poly(N), [0, 820], [0, 560], AIR, 1, [1000, 380, 940, 440]);
   // Two long slopes cross. Their edges do the work a line would do.
-  const s1: Curve = (k) => { k.beginPath(); k.moveTo(-20, 690); k.bezierCurveTo(260, 640, 420, 806, 700, 820); k.bezierCurveTo(960, 832, 1090, 740, 1300, 742); k.bezierCurveTo(1520, 744, 1700, 640, 1950, 590); k.lineTo(1950, 1100); k.lineTo(-20, 1100); k.closePath(); };
+  const s1: Curve = (k) => path(k, [...HILL, [1990, 1100], [-60, 1100]]);
   flat(c, s1, SNOW); spray(c, s1, [200, 1010], [760, 700], SHADE, 0.95, [0, 580, W, 500]); spray(c, s1, [1900, 960], [1500, 660], SHADE, 0.8, [900, 580, 1020, 500]);
   const s2: Curve = (k) => { k.beginPath(); k.moveTo(-20, 880); k.bezierCurveTo(340, 800, 640, 900, 860, 960); k.bezierCurveTo(1010, 1000, 1130, 930, 1280, 900); k.lineTo(1950, 860); k.lineTo(1950, 1100); k.lineTo(-20, 1100); k.closePath(); };
   flat(c, s2, "#8fbbdd"); spray(c, s2, [800, 1080], [800, 860], ROCK, 0.85, [0, 780, W, 300]);
-  c.strokeStyle = "#9cc3df"; c.lineWidth = 3; for (const o of [0, 9]) { c.beginPath(); c.moveTo(690 + o, 846); c.bezierCurveTo(780 + o, 826, 720 + o, 800, 830 + o, 786); c.bezierCurveTo(930 + o, 770, 850 + o, 742, 890 + o, 716); c.stroke(); }
-  for (const [x, y, k] of [[862, 826, 0.8], [930, 836, 1], [1140, 792, 0.7], [1094, 806, 0.86]]) chalet(c, x, y, k);
-  for (const [x, y, h] of [[1008, 822, 74], [838, 836, 82], [1070, 818, 62], [1200, 790, 60], [664, 846, 70], [635, 856, 96], [590, 846, 74]]) tree(c, x, y, h);
-  for (const [x, y, h] of [[806, 1000, 240], [1160, 975, 170], [1632, 850, 214], [1588, 856, 140]]) tree(c, x, y, h);
+  c.save(); s1(c); c.clip(); c.strokeStyle = "#9cc3df"; c.lineWidth = 3; for (const o of [0, 9]) { c.beginPath(); c.moveTo(676 + o, 862); c.bezierCurveTo(770 + o, 840, 690 + o, 812, 770 + o, 780); c.stroke(); } c.restore();
+  const homes = [[862, 826, 0.8], [930, 836, 1], [1140, 792, 0.7], [1094, 806, 0.86]], woods = [[1008, 822, 74], [838, 836, 82], [1070, 818, 62], [1200, 790, 60], [664, 846, 70], [635, 856, 96], [590, 846, 74], [806, 1000, 240], [1160, 975, 170], [1632, 850, 214], [1588, 856, 140]];
+  for (const [x, y, k] of homes) chalet(c, x, y, k);
+  for (const [x, y, h] of woods) tree(c, x, y, h);
+  // The same houses and trees by themselves, to stand in front of whatever rolls past.
+  front = layer(); for (const [x, y, k] of homes) chalet(front, x, y, k); for (const [x, y, h] of woods) tree(front, x, y, h);
   title = layer(560, 240); { const c = title;
   // Lettering: tall poster capitals, single weight.
   for (const [i, t] of ["SNOWBALL", "PARADOX"].entries()) { const size = 60, k = 350 / measure(t, size, 1.9); c.save(); c.translate(46, 108 + i * 86); c.scale(k, 1); c.lineWidth = 12.5; c.lineCap = "butt"; c.lineJoin = "miter"; c.miterLimit = 3; c.strokeStyle = SNOW; for (const st of letters(t, 0, 0, size, 0, 1.9)) { path(c, st, false); c.stroke(); } c.restore(); } }
@@ -133,7 +137,8 @@ function lamps(c: Ctx, g: Scene["garlands"][number]) {
 function draw(c: Ctx, v: View) {
   const s = scene(v), P = (p: Pt[], col: string) => fill(c, p, col);
   memo(c, "poster", 0, FULL, (c) => { put(c, base); if (room.z === 1) put(c, title, 0, 0, 560, 240); });
-  for (const b of hillside(v.time, (x) => 748 + Math.sin(x * 0.0043 - 0.7) * 58, s.hero)) { c.save(); c.globalAlpha = 0.7 * b.dim; sized(c, b, () => ball(c, b, SNOW, SHADE, 0, "#8fb8dc")); c.restore(); }
+  for (const b of hillside(v.time, (x) => heightOn(HILL, x) + 3, s.hero)) { c.save(); c.globalAlpha = b.dim; sized(c, b, () => ball(c, b, SNOW, SHADE, 0, "#7fabd4")); c.restore(); }
+  memo(c, "poster-front", 0, [540, 580, 1190, 440], (c) => put(c, front));
   // The sun is the clock: ten rays, one sets every second.
   for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i / 10) * Math.PI * 2 + 0.314, left = Math.max(0, Math.min(1, i + 1 - v.tick / 60)), r0 = SUNAT.r + 14, r1 = r0 + 8 + 48 * left, w = 0.17; if (left > 0) P([[SUNAT.x + Math.cos(a - w) * r0, SUNAT.y + Math.sin(a - w) * r0], [SUNAT.x + Math.cos(a - w * 0.62) * r1, SUNAT.y + Math.sin(a - w * 0.62) * r1], [SUNAT.x + Math.cos(a + w * 0.62) * r1, SUNAT.y + Math.sin(a + w * 0.62) * r1], [SUNAT.x + Math.cos(a + w) * r0, SUNAT.y + Math.sin(a + w) * r0]], SUN); }
   c.fillStyle = SUN; c.beginPath(); c.arc(SUNAT.x, SUNAT.y, SUNAT.r, 0, 7); c.fill(); say(c, (Math.max(0, 600 - v.tick) / 60).toFixed(1), SUNAT.x, SUNAT.y + 19, 38, 8, CORAL, 0.5);
@@ -158,7 +163,7 @@ function draw(c: Ctx, v: View) {
   for (const b of s.bells) { const a = b.age < 80 ? Math.sin(b.age * 0.32) * 0.5 * Math.exp(-b.age / 38) : 0; P(rect(b.x + 33, b.y - 116, 8, 116), DEEP); P(rect(b.x - 10, b.y - 116, 50, 7), DEEP); c.save(); c.translate(b.x, b.y - 110); c.rotate(a); c.fillStyle = CORAL; c.beginPath(); c.arc(0, 53, 7, 0, 7); c.fill(); const half = (k: number, col: string) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, 2); c.bezierCurveTo(k * 22, 4, k * 15, 34, k * 29, 48); c.lineTo(0, 48); c.fill(); }; half(-1, b.on ? "#f0a93a" : "#d98f2e"); half(1, SUN); c.restore(); }
   for (const g of s.glass) if (!g.broken) { P([[g.x - 13, g.bottom], [g.x - 13, g.top + 24], [g.x, g.top], [g.x, g.bottom]], "#7cc4d4"); P([[g.x, g.bottom], [g.x, g.top], [g.x + 13, g.top + 24], [g.x + 13, g.bottom]], "#d6f3f2"); for (let y = g.top + 46; y < g.bottom - 24; y += 38) P([[g.x + 5, y], [g.x - 6, y + 10], [g.x + 5, y + 20]], CORAL); } else { const z = rng(6); for (let i = 0; i < 12; i++) { const a = Math.min(g.age, 44), x = g.x - z.in(0, 7) * a * 0.45, y = Math.min(g.bottom - 5, g.top + z.in(10, 200) + a * a * 0.12); P(starShape(x, y, z.in(7, 14), 3, 0.5, z() * 6 + a * 0.04), i % 2 ? "#7cc4d4" : "#d6f3f2"); } }
   for (const b of s.thorns) for (const p of spikes(b)) { c.strokeStyle = SNOW; c.lineWidth = 6; c.lineJoin = "round"; path(c, p); c.stroke(); P(p, "#d3302a"); c.save(); path(c, p); c.clip(); const m = p.length > 3 ? b.x : p[1][0]; P(rect(m - 60, b.top - 40, 60, b.bottom - b.top + 80), "#9c2226"); c.restore(); }
-  for (const h of s.halos) { P(rect(h.x - 2, h.head, 4, h.y - h.head - 26), DEEP); if (h.pinned) { c.lineWidth = 11; c.strokeStyle = CORAL; c.beginPath(); c.arc(h.x, h.y, 25, 0, 7); c.stroke(); c.strokeStyle = SNOW; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(h.x, h.y, 25, i * 1.571 + 0.5, i * 1.571 + 1.07); c.stroke(); } } else { c.fillStyle = h.near ? SUN : SNOW; for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.283; c.beginPath(); c.arc(h.x + Math.cos(a) * 112, h.y + Math.sin(a) * 112, h.near ? 6 : 4.4, 0, 7); c.fill(); } } }
+  for (const h of s.halos) { P(rect(h.x - 2, h.head, 4, h.y - h.head - 26), DEEP); if (h.pinned) { c.lineWidth = 11; c.strokeStyle = CORAL; c.beginPath(); c.arc(h.x, h.y, 25, 0, 7); c.stroke(); c.strokeStyle = SNOW; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(h.x, h.y, 25, i * 1.571 + 0.5, i * 1.571 + 1.07); c.stroke(); } } else { c.lineCap = "butt"; for (const [w, col] of [[h.near ? 10 : 8, DEEP], [h.near ? 6 : 4, h.near ? SUN : SNOW]] as const) { c.strokeStyle = col; c.lineWidth = w; const e = w > 7 ? 0.015 : 0; for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.283; c.beginPath(); c.arc(h.x, h.y, 112, a - e, a + 0.22 + e); c.stroke(); } } } }
   for (const f of s.balls) if (f.rope) { c.strokeStyle = DEEP; c.lineWidth = 5; path(c, [[f.rope.x, f.rope.y + 24], [f.x, f.y]], false); c.stroke(); }
   for (const f of s.shelves) { P([[f.x, f.y], [f.x + f.w, f.y], [f.x + f.w - 16, f.y + 22], [f.x + 16, f.y + 22]], "#7cc4d4"); P([[f.x, f.y], [f.x + f.w, f.y], [f.x + f.w - 7, f.y + 9], [f.x + 7, f.y + 9]], SNOW); }
   for (const f of s.balls) if (f.rush > 0.05) for (let i = -2; i < 3; i++) { const y = f.y + i * 8, x = f.x - f.go * 14, l = (92 - Math.abs(i) * 18) * f.rush; P([[x, y - 2.6], [x, y + 2.6], [x - f.go * l, y]], SNOW); }

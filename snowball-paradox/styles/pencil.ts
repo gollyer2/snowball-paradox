@@ -1,5 +1,5 @@
 // Pencil test. One sheet on the animator's lightbox. Echoes are onion skins, the clock is the exposure sheet.
-import { routes, around, W, H, R, rng, layer, put, path, wobble, rect, ring, gear, starShape, ridge, heightAt, noise, scene, memo, takes, footing, FULL, FOOT, cliffs, ledges, roofs, room, ALL, spikes, sized, powder, hillside, launchPad, racing, runner, dome, bowl, nestShape, ribbon, keyList, type Pad, type Scene, type Ctx, type Pt, type Rng, type Style, type Box, type View, type Frame } from "./kit.ts";
+import { standing, routes, around, W, H, R, rng, layer, put, path, wobble, rect, ring, gear, starShape, ridge, heightAt, noise, scene, memo, takes, footing, FULL, FOOT, cliffs, ledges, roofs, room, ALL, spikes, sized, powder, hillside, launchPad, racing, runner, dome, bowl, nestShape, ribbon, keyList, type Pad, type Scene, type Ctx, type Pt, type Rng, type Style, type Box, type View, type Frame } from "./kit.ts";
 import { letters, measure } from "./lettering.ts";
 const LEAD = "#34343a", BLUE = "#4f86cc", RED = "#cf3f3a", SHEET = "#f9faf9";
 const SKINS = ["#cf3f3a", "#3f9b6c", "#c98a1d", "#8a5cc0", "#2f96a8"];
@@ -34,6 +34,11 @@ function pine(c: Ctx, x: number, y: number, h: number, r: Rng) {
   blank(c, [[x, y - h], [x + h * 0.27, y], [x - h * 0.27, y]], 0.9); pull(c, straight([x, y - h], [x, y + 6], 2), r, 1.8, LEAD, false, 1);
   for (let i = 0; i < h / 4.6; i++) { const t = i / (h / 4.6), yy = y - h + 6 + t * h * 0.96, w = h * 0.27 * t * r.in(0.6, 1.1) + 2; for (const s of [-1, 1]) pull(c, [[x + r.near(0, 2), yy - 3], [x + s * w * 0.55, yy + w * 0.12], [x + s * w, yy + w * r.in(0.25, 0.42)]], r, s > 0 ? 2.6 : 1.5, LEAD, false, 1, 0.8); }
 }
+/** The far slope the snowballs roll along, and what stands in front of it. */
+const slope = (x: number) => 806 + Math.sin(x * 0.0061) * 24 + Math.sin(x * 0.0143 + 1) * 10;
+const HILL: Pt[] = Array.from({ length: 52 }, (_, i) => [-50 + i * 40, slope(-50 + i * 40)]);
+const HOMES = [[795, 868, 48, 34], [850, 874, 62, 42], [1090, 872, 54, 36], [1142, 878, 44, 32], [966, 872, 66, 30]], PINES = [[776, 928, 150], [1176, 934, 128], [1635, 832, 190], [1590, 846, 130], [1684, 846, 118]];
+const STANDS: Pt[][] = [...HOMES.map(([x, y, w, h]): Pt[] => [[x, y], [x, y - h], [x - 7, y - h + 6], [x + w / 2, y - h - w * 0.55], [x + w + 7, y - h + 6], [x + w, y - h], [x + w, y]]), ...PINES.map(([x, y, h]): Pt[] => [[x, y - h], [x + h * 0.27, y], [x - h * 0.27, y]]), [[935, 872], [935, 794], [930, 794], [951, 730], [972, 794], [967, 794], [967, 872]]];
 function sketch(seed: number) {
   const r = rng(seed), c = layer(), under = layer();
   // Blue underdrawing: horizon, centre lines, and the arcs the action has to follow.
@@ -49,13 +54,13 @@ function sketch(seed: number) {
     for (let i = 0; i < p.length - 1; i++) { const [ax, ay] = p[i], [bx, by] = p[i + 1]; if (by > ay + 4) { const d = Math.min(base - ay, 60 + (by - ay) * 2.8); hatch(c, [[ax, ay], [bx, by], [bx + d * 0.1, by + d * 0.7], [ax + d * 0.34, ay + d], [ax + d * 0.05, ay + d * 0.5]], 1.98, 6.5, r, LEAD, 1.5, tone); } else if (ay - by > 26) { for (let j = 0; j < 2; j++) { const t = shapeRng(); pull(c, [[ax + (bx - ax) * t, ay + (by - ay) * t + 12], [ax + (bx - ax) * t - 10, ay + (by - ay) * t + 40], [ax + (bx - ax) * t - 6, ay + (by - ay) * t + 62]], r, 1.1, LEAD, false, 1); } } }
   };
   range(ridge(rng(31), -40, W + 40, 650, 300, 6, 0.8), 700, 0.34, 1.7); range(ridge(rng(58), -40, W + 40, 800, 190, 5, 0.8), 860, 0.5, 2.1);
-  blank(c, rect(-10, 800, W + 20, 300), 0.93);
+  blank(c, [...HILL, [W + 60, H + 10], [-60, H + 10]]); pull(c, HILL, r, 2.6, LEAD, false, 2, 1.2);
   // A village at the end of the valley.
   const house = (x: number, y: number, w: number, h: number) => { const g = w * 0.55; blank(c, [[x, y - h], [x + w / 2, y - h - g], [x + w, y - h], [x + w, y], [x, y]]); shape(c, [[x, y], [x, y - h], [x + w, y - h], [x + w, y]], r, 1.7, LEAD, 1, 3); pull(c, [[x - 7, y - h + 6], [x + w / 2, y - h - g], [x + w + 7, y - h + 6]], r, 2.8, LEAD, false, 2); hatch(c, rect(x + w * 0.55, y - h, w * 0.45, h), 1.3, 5, r, LEAD, 1.2, 0.55); shape(c, rect(x + w * 0.18, y - h * 0.68, w * 0.2, h * 0.32), r, 1.3, LEAD, 1, 1); };
-  house(795, 868, 48, 34); house(850, 874, 62, 42); house(1090, 872, 54, 36); house(1142, 878, 44, 32);
+  for (const [x, y, w, h] of HOMES.slice(0, 4)) house(x, y, w, h);
   blank(c, [[935, 870], [935, 790], [951, 735], [967, 790], [967, 870]]); shape(c, [[935, 872], [935, 792], [967, 792], [967, 872]], r, 1.8, LEAD, 1, 2); pull(c, [[930, 794], [951, 730], [972, 794]], r, 2.4, LEAD, false, 2); hatch(c, [[951, 733], [968, 792], [967, 872], [953, 872]], 1.4, 4.6, r, LEAD, 1.3, 0.6); shape(c, [[951, 730], [951, 714]], r, 1.8, LEAD, 1, 0); pull(c, [[945, 720], [957, 720]], r, 1.6); house(966, 872, 66, 30);
   for (let i = 0; i < 9; i++) { const y = 880 + i * 15; pull(c, [[770 + i * 9 + r.near(0, 20), y], [900, y + 5 + r.near(0, 3)], [1190 - r.in(0, 150), y - 2]], r, 1.1, LEAD, false, 1); }
-  pine(c, 776, 928, 150, r); pine(c, 1176, 934, 128, r); pine(c, 1635, 832, 190, r); pine(c, 1590, 846, 130, r); pine(c, 1684, 846, 118, r);
+  for (const [x, y, h] of PINES) pine(c, x, y, h, r);
   put(under, c); grain(under); return under;
 }
 function terrain(c: Ctx, seed: number) {
@@ -149,7 +154,8 @@ function draw(out: Ctx, v: View) {
   // A pencil test is shot from a few drawings of the same thing, nine a second. Every prop keeps its three; only what moves is drawn again.
   const cel = (c: Ctx, name: string, key: unknown, box: Box, paint: (c: Ctx, r: Rng) => void, moving = false) => memo(c, "pencil-" + name + (moving ? "" : "-" + turn), (moving ? boil + " " : "") + key, box, (l) => { paint(l, rng(500 + turn * 37 + name.charCodeAt(0) + name.charCodeAt(name.length - 1))); if (c === out) grain(l); });
   memo(out, "sheet" + turn, 0, FULL, (c) => { put(c, top); put(c, sheets[turn]); });
-  for (const b of hillside(v.time, (x) => 868 + Math.sin(x * 0.004) * 8, s.hero)) if (b.dim > 0.5) sized(out, b, () => ball(out, b, r, "#9fb4c4", 0, 1.6));
+  for (const b of hillside(v.time, slope, s.hero)) if (b.dim > 0.5) sized(out, b, () => ball(out, b, r, "#9fb4c4", 0, 1.6));
+  memo(out, "pencil-front" + turn, 0, [690, 630, 1060, 320], (c) => put(c, standing((l) => { put(l, top); l.globalCompositeOperation = "source-atop"; put(l, sheets[turn]); }, STANDS, 2)));
   out.save(); out.scale(room.z, room.z); memo(out, "terrain" + turn, 0, ALL, (c) => terrain(c, turn));
   memo(out, "pencil-routes", takes(v), routes(v), (c) => { v.loop.tracks.forEach((t, i) => { c.strokeStyle = SKINS[i]; c.lineWidth = 1.2; c.globalAlpha = 0.6; c.beginPath(); for (let j = 0; j < 601; j += 4) { const a = t[j]; if (j) c.lineTo(a.x, a.y); else c.moveTo(a.x, a.y); } c.stroke(); for (let j = 4; j < 600; j += 8) { const a = t[j - 3], b = t[j], d = Math.hypot(b.x - a.x, b.y - a.y); if (d < 5) continue; const nx = (-(b.y - a.y) / d) * 5, ny = ((b.x - a.x) / d) * 5; c.beginPath(); c.moveTo(b.x - nx, b.y - ny); c.lineTo(b.x + nx, b.y + ny); c.stroke(); } c.globalAlpha = 1; }); grain(c); });
   s.winds.forEach((w, i) => {

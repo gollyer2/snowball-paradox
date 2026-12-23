@@ -1,5 +1,5 @@
 // Linocut. Three blocks: ice blue, vermilion and a Prussian key block. Everything pale is bare paper.
-import { routes, W, H, R, rng, layer, put, fill, path, wobble, rect, ring, gear, starShape, ridge, heightAt, noise, scene, memo, takes, footing, FULL, FOOT, script, cliffs, ledges, roofs, room, ALL, spikes, sized, powder, hillside, launchPad, racing, runner, dome, bowl, nestShape, ribbon, chevron, keyList, type Pad, type Ball, type Scene, type Ctx, type Pt, type Rng, type Style, type View, type Frame } from "./kit.ts";
+import { standing, routes, W, H, R, rng, layer, put, fill, path, wobble, rect, ring, gear, starShape, ridge, heightAt, noise, scene, memo, takes, footing, FULL, FOOT, script, cliffs, ledges, roofs, room, ALL, spikes, sized, powder, hillside, launchPad, racing, runner, dome, bowl, nestShape, ribbon, chevron, keyList, type Pad, type Ball, type Scene, type Ctx, type Pt, type Rng, type Style, type View, type Frame } from "./kit.ts";
 import { letters, measure } from "./lettering.ts";
 const PAPER = "#edf1f0", ICE = "#93bfd4", RED = "#d5412c", INK = "#1a2747";
 const MOON = { x: 1500, y: 176, r: 66 };
@@ -38,6 +38,7 @@ function fir(k: Ctx, b: Ctx, x: number, y: number, h: number, r: Rng) {
       if (i > 2) cut(c, x - s * w * 0.3, yy - h * 0.05, s > 0 ? 2.4 : 0.74, w * 0.35, 2.4, q);
     }
   });
+  return shape;
 }
 /** Clears paper and blue under a block of ground, with a pale edge around it. */
 function clear(b: Ctx, p: Pt[], w: number) { for (const [c, col] of [[bare, PAPER], [b, ICE]] as const) { c.fillStyle = c.strokeStyle = col; c.lineWidth = w; c.lineJoin = "round"; path(c, p); c.stroke(); c.fill(); } }
@@ -81,6 +82,10 @@ function ledge(k: Ctx, b: Ctx, x: number, y: number, w: number, r: Rng) {
   k.restore();
   snowline(k, b, x, y, w, r, 23);
 }
+/** The far slope: one clean cut from edge to edge, for the snowballs to roll along. */
+const slope = (x: number) => 778 + Math.sin(x * 0.0052) * 22 + Math.sin(x * 0.0127 + 1) * 8;
+const HILL: Pt[] = Array.from({ length: 51 }, (_, i) => [-40 + i * 40, slope(-40 + i * 40)]);
+let front: Ctx;
 function build(named: boolean) {
   const r = rng(41), k = layer(), b = layer();
   b.fillStyle = ICE; b.fillRect(0, 0, W, H);
@@ -120,11 +125,14 @@ function build(named: boolean) {
   range(ridge(rng(31), -40, W + 40, 640, 330, 7, 1.15), 640, 1, 5);
   range(ridge(rng(58), -40, W + 40, 800, 230, 6, 1.2), 800, 0.8, 6);
   // Mist in the valley, one long horizontal push after another.
+  const hill: Pt[] = [...HILL, [W + 40, H + 20], [-40, H + 20]];
+  carve(k, () => { k.lineWidth = 15; k.lineJoin = "round"; path(k, HILL, false); k.stroke(); }); fill(k, hill, INK); k.save(); path(k, hill); k.clip();
   carve(k, () => {
     for (let y = 770; y < 1090; y += 13)
       for (let x = r.in(-40, 90); x < W; x += r.in(120, 330)) if (r() < 0.6) cut(k, x, y + r.near(0, 6), r.near(0, 0.05), r.in(70, 240), r.in(3, 8), r);
   });
-  for (const [x, y, h] of [[1090, 905, 190], [1030, 935, 260], [1160, 930, 210], [800, 950, 240], [742, 930, 170], [1652, 830, 250], [1600, 850, 180]]) fir(k, b, x, y, h, r);
+  k.restore();
+  const woods: Pt[][] = []; for (const [x, y, h] of [[1090, 905, 190], [1030, 935, 260], [1160, 930, 210], [800, 950, 240], [742, 930, 170], [1652, 830, 250], [1600, 850, 180]]) woods.push(fir(k, b, x, y, h, r));
   carve(k, () => { for (let y = 938; y < 1090; y += 12) for (let x = 740 + r.in(0, 60); x < 1210; x += r.in(60, 170)) cut(k, x, y + r.near(0, 5), r.near(0, 0.06), r.in(40, 130), r.in(4, 8), r); });
   // Title and moon ring.
   // Lettering is left standing as bare paper: thick stems, thin joins, chisel ends.
@@ -139,7 +147,7 @@ function build(named: boolean) {
       }
     }
   });
-  const plate = layer(); plate.fillStyle = PAPER; plate.fillRect(0, 0, W, H); put(plate, b, 3, -2); put(plate, k);
+  const plate = layer(); plate.fillStyle = PAPER; plate.fillRect(0, 0, W, H); put(plate, b, 3, -2); put(plate, k); front = standing((l) => put(l, plate), woods, 4);
   salt ??= noise(1280, 720, 9, (v, q) => (v > 0.988 ? [237, 241, 240, 90 + q() * 150] : [0, 0, 0, 0]));
   return plate;
 }
@@ -237,7 +245,8 @@ function lanterns(c: Ctx, g: Scene["garlands"][number]) {
 function draw(c: Ctx, v: View) {
   const s = scene(v), q = rng(Math.floor(v.time * 8)), still = rng(8);
   memo(c, "lino", 0, FULL, (c) => put(c, (plates[String(room.z === 1)] ??= build(room.z === 1))));
-  for (const b of hillside(v.time, (x) => 776 + Math.sin(x * 0.005) * 10, s.hero)) { c.save(); c.globalAlpha = 0.5 * b.dim; sized(c, b, () => ball(c, b, "#a9cbdc", 0)); c.restore(); }
+  for (const b of hillside(v.time, (x) => slope(x) - 2, s.hero)) { c.save(); c.globalAlpha = b.dim; sized(c, b, () => ball(c, b, "#a9cbdc", 0)); c.restore(); }
+  memo(c, "lino-front", 0, [660, 570, 1080, 410], (c) => put(c, front));
   // The moon is the clock. Every second presses one red cut beside it.
   for (let i = 0; i < 10; i++) {
     const a = -Math.PI / 2 + ((i + 0.5) / 10) * Math.PI * 2, done = v.tick / 60 >= i + 1, now = Math.floor(v.tick / 60) === i;

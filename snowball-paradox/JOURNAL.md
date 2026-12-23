@@ -150,3 +150,9 @@ Feedback from the player: the Knitwear spikes did not look knitted, the speed st
 - Anything that stands still is painted once and copied. Pencil test no longer stalls nine times a second, and the first Knitwear room opens in 25 ms instead of 507. In headless Firefox at 2560 by 1440 every look now runs at 60 to 82 frames a second.
 
 Checked: all 130 rule tests. In Chrome the demonstration won in every look, and a keyboard script won the room while switching looks 59 times. The test room and all 32 rooms were drawn in all five looks without an error, and with nothing cut off by the new copies. Two checks were wrong and are fixed: the frame rate of the first look was measured while the others were still loading, and the demonstration was checked up to an old winning moment. No person has tried this version. The looks are not in the main game yet. Pylon registration stays local.
+
+## Snowballs on a real slope
+
+Feedback from the player: the background snowballs passed in front of the houses in Toy theatre and floated in Ski poster. One shared routine painted them over the finished scenery along a guessed curve. Each look now has one slope that is both drawn and rolled on, and its houses and trees are painted again in front of the balls. Linocut and Pencil test had no slope and gained one. Two Toy theatre houses that hung above the snow were lowered. The dotted ring round a rope hook in Ski poster became dashes, because the dots looked like loose snowballs.
+
+Checked: 130 rule tests, both Chrome checks, and Firefox at 63 to 84 frames a second. Pylon registration stays local.
