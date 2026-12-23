@@ -1,6 +1,6 @@
 import { Loop } from "../src/loop.ts";
 import { SwingInput } from "../src/swing.ts";
-import { HZ, LIMIT, MAX, skillKeys, type Control, type Skill, type Track } from "../src/world.ts";
+import { HZ, LIMIT, MAX, R, skillKeys, type Control, type Skill, type Track } from "../src/world.ts";
 import { sampler, demo, inputAt } from "./level.ts";
 import { coach, stageOf } from "./coach.ts";
 import { levels } from "../src/levels.ts";
@@ -16,7 +16,7 @@ const loop = new Loop(sampler), swing = new SwingInput();
 let style: Style, take = 0, watching = false, hold = 0, clock = 0, time = 0, started = false, frozen = false, rewinding = false, last: Control = { dir: 0 };
 let marks: View["marks"] = [];
 // Blue starts every run parked. S frees it and parks it again.
-let parked = true, stage = 0, line = 0, lines: number[] = [0], wasted = false, speed = 1, wanted = 0;
+let parked = true, dead = -1, stage = 0, line = 0, lines: number[] = [0], wasted = false, speed = 1, wanted = 0;
 // The player's own echoes wait here while a step is being shown.
 let mine: Track[] | null = null, solved: Track[] = [];
 const held = new Set<string>(), taps = new Set<string>(), ready = new Set<string>();
@@ -86,6 +86,10 @@ function step() {
   if (!watching && guided()) { while (coach[stage][line][1]?.(loop, parked)) line++; lines[loop.tick] = line; }
   for (const m of marks) m.age++;
   for (const e of loop.events) if (e.kind !== "tick") marks.unshift({ kind: e.kind, id: e.id, x: e.at.x, y: e.at.y, age: 0 });
+  // Rolling over a machine with no power gets an answer: it rattles, its lights blink and the caption says why.
+  const h = loop.hero, cold = h.ground < 0 ? -1 : loop.level.machines.findIndex((m) => m.kind !== "wind" && !loop.net.powered(m.power) && Math.abs(h.x - m.x) < 34 && Math.abs(h.y + R - m.y) < 6);
+  if (cold >= 0 && cold !== dead) { const m = loop.level.machines[cold]; marks.unshift({ kind: "dead", id: m.power, x: m.x, y: m.y, age: 0 }); }
+  dead = cold;
   marks = marks.filter((m) => m.age < 400).slice(0, 60);
   if (loop.state !== "rolling") hold = loop.state === "won" ? 170 : 40;
 }
@@ -102,8 +106,10 @@ function after() {
 }
 const words = () => {
   if (loop.state === "won") return "Everyone is home.";
-  if (!guided() && loop.state === "rolling") return !started && loop.tick ? "Paused. Press any key to go on." : loop.level.hint[Math.min(loop.tracks.length, loop.level.hint.length - 1)].replaceAll("\u2019", "'");
+  if (!guided() && loop.state === "rolling" && !marks.some((m) => m.kind === "dead" && m.age < 170)) return !started && loop.tick ? "Paused. Press any key to go on." : loop.level.hint[Math.min(loop.tracks.length, loop.level.hint.length - 1)].replaceAll("\u2019", "'");
   if (watching) return "Watch. " + demo[take].title;
+  const cold = loop.state === "rolling" && started && marks.find((m) => m.kind === "dead" && m.age < 170);
+  if (cold && !loop.net.powered(cold.id)) return "This spring is off. " + (loop.level.sensors[cold.id!].kind === "plate" ? "A ball on the plate switches it on." : "Touch the cog to switch it on.");
   if (loop.state === "lost") return "Missed. Your echoes stay. Z rewinds instead.";
   if (loop.state === "end") return "Saved. The clock turns back.";
   if (!started && loop.tick) return "Paused. Press any key to go on.";

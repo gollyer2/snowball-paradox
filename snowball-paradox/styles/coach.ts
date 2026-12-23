@@ -9,7 +9,7 @@ export const coach: Line[][] = [
   [
     ["A rolls left. Tap Shift to dash through the glass.", (l) => l.hero.broken > 0],
     ["Keep rolling left, then stop on the plate.", (l) => l.net.active[0]],
-    ["Good. E saves this run as an echo."],
+    ["Good. The plate switched the spring on. E saves this run as an echo."],
   ],
   [
     ["Tap Q to fall up onto the ceiling.", (l) => l.hero.flipped],
@@ -26,11 +26,11 @@ export const coach: Line[][] = [
     ["E now. It hangs an echo in the ring."],
   ],
   [
-    ["Hold D and jump over the spring with Space.", (l) => l.hero.ground === 3],
+    ["Hold D. The strip speeds you up. Jump over the spring with Space.", (l) => l.hero.ground === 3],
     ["Stop on the tram and ride it across.", (l) => l.net.left(sampler.floors[3], l.tick) > 990],
     ["Hold D onto the ice. Jump the thorns early.", (l) => l.net.active[5]],
-    ["Stop on the lift and ride it up.", (l) => l.hero.ground === 5 && l.net.height(sampler.floors[5], l.tick) < 698],
-    ["Hold D into the far spring.", (l) => l.hero.boost > 0 && l.hero.y < 660],
+    ["Stop on the lift and ride it up.", (l) => l.hero.ground === 5 && l.net.height(sampler.floors[5], l.tick) < 658],
+    ["Hold D into the far spring.", (l) => l.hero.boost > 0 && l.hero.y < 620],
     ["Here comes the bell.", (l) => l.net.seen[7] > 0],
     ["Rung. E saves this run."],
   ],
@@ -45,11 +45,11 @@ export const coach: Line[][] = [
     ["Up the spring, then tap W to swing from the ring.", (l) => !!l.hero.rope],
     ["Hold D. You let go by yourself.", (l) => !l.hero.rope && l.hero.x > 1300],
     ["Now Shift. Dash over to the wind.", (l) => l.hero.x > 1775],
-    ["Let go. The wind lifts you.", (l) => l.hero.y < 400],
+    ["Let go. The wind lifts you.", (l) => l.hero.y < 360],
     ["A rolls left, over the bell and the bridge.", (l) => l.hero.ground === 13 && l.hero.x < 1330],
     ["Jump off the end with Space.", (l) => l.hero.ground < 0 && l.hero.x < 1300 && l.hero.vy > -190],
     ["F now. It makes a shelf in the air.", (l) => l.hero.steps.length > 0],
-    ["Jump up with Space and stop at the clock.", (l) => near(l.hero.x, 1100, 36) && l.hero.y < 230],
+    ["Jump up with Space and stop at the clock.", (l) => near(l.hero.x, 1100, 36) && l.hero.y < 190],
     ["Stay here until the clock opens."],
   ],
 ];

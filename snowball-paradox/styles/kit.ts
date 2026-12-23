@@ -1,4 +1,4 @@
-import { R, floorY, type Frame, type Point, type Control, type Level } from "../src/world.ts";
+import { R, floorY, gravity, launchRise, launchSpeed, type Device, type Frame, type Point, type Control, type Level } from "../src/world.ts";
 import type { Loop } from "../src/loop.ts";
 import { sampler } from "./level.ts";
 import { letters } from "./lettering.ts";
@@ -73,6 +73,21 @@ export function gear(x: number, y: number, r: number, teeth: number, turn = 0, d
     }
   return p;
 }
+/** A flat-bottomed button seen from the side, its top corners rounded. */
+export function dome(x: number, y: number, w: number, h: number, r = h * 0.8): Pt[] {
+  const k = Math.min(r, h), q = Math.min(r * 1.5, w);
+  return [[x - w, y], ...ring(x - w + q, y - h + k, q, k, 7, Math.PI, Math.PI * 1.5), ...ring(x + w - q, y - h + k, q, k, 7, Math.PI * 1.5, Math.PI * 2), [x + w, y]];
+}
+/** The front of a nest is a bowl that curls up on both sides of the ball. t runs from its rim (0) to its underside (1). */
+export function bowl(x: number, y: number, t: number, n = 27, a0 = 0, a1 = 1): Pt[] {
+  return Array.from({ length: n }, (_, i) => { const u = a0 + ((a1 - a0) * i) / (n - 1), a = Math.PI * (1 - u), s = Math.sin(a); return [x + Math.cos(a) * (57 - 5 * t * s), y - 25 + s * (18 + 29 * t) - Math.max(0, Math.abs(u * 2 - 1) - 0.86) * 22 * (1 - t)] as Pt; });
+}
+export const nestShape = (x: number, y: number): Pt[] => [...bowl(x, y, 0), ...bowl(x, y, 1).reverse()];
+/** A strip lies flush with the ground and is cut like an arrow: notched behind, pointed ahead. */
+export const ribbon = (b: { x: number; y: number; w: number }, h = 24, k = 0): Pt[] => [[b.x + k, b.y + k * 0.6], [b.x + b.w - 12 - k * 0.4, b.y + k * 0.6], [b.x + b.w - k, b.y + h / 2], [b.x + b.w - 12 - k * 0.4, b.y + h - k * 0.6], [b.x + k, b.y + h - k * 0.6], [b.x + 11 + k, b.y + h / 2]];
+export const chevron = (x: number, y: number, w: number, h: number, t = w * 0.52): Pt[] => [[x - w / 2, y - h / 2], [x - w / 2 + t, y - h / 2], [x + w / 2, y], [x - w / 2 + t, y + h / 2], [x - w / 2, y + h / 2], [x + w / 2 - t, y]];
+/** A chevron racing along a strip. It grows in at the notch and shrinks away into the point. */
+export const runner = (m: { x: number; a: number }, y: number, h = 17): Pt[] => { const k = 0.25 + 0.75 * m.a; return chevron(m.x, y, 19 * k, h * k, 9 * k); };
 export function starShape(x: number, y: number, r: number, n = 5, inner = 0.45, turn = -Math.PI / 2): Pt[] {
   return Array.from({ length: n * 2 }, (_, i) => {
     const a = turn + (i * Math.PI) / n, k = i % 2 ? r * inner : r;
@@ -134,6 +149,28 @@ export function enter(level: Level) {
     if (last && last.y === g.y && last.ice === g.ice && Math.abs(last.x + last.w - g.x) < 3) last.w = g.x + g.w - last.x; else cliffs.push(g);
   }
   for (const f of cliffs) { if (f.x <= 0) { f.x -= 20; f.w += 20; } if (f.x + f.w >= w - 4) f.w += 24; }
+  garlands = wiring(level);
+}
+/** A string of lights from every plate to what it switches on. `u` runs from the plate to the machine. */
+export type Garland = { id: number; to: Point; wire: Pt[]; hooks: Pt[]; bulbs: { x: number; y: number; u: number; a: number }[] };
+export let garlands: Garland[] = [];
+function wiring(L: Level) {
+  const out: Garland[] = [];
+  L.sensors.forEach((q, id) => {
+    if (q.kind !== "plate") return;
+    const uses = [...L.machines.filter((m) => m.power === id).map((m) => ({ x: m.x, y: m.y, l: m.x - 50, r: m.x + 50, rise: 0 })), ...L.floors.filter((f) => f.power === id).map((f) => ({ x: f.x + f.w / 2, y: f.y, l: f.x, r: f.x + f.w, rise: f.rise ?? 0 }))];
+    for (const m of uses) {
+      const go = Math.sign(m.x - q.x) || 1, x0 = q.x + go * 52, x1 = go > 0 ? m.l : m.r, span = (x1 - x0) * go, end = go > 0 ? m.y : m.y - m.rise, flat = Math.abs(end - q.y) < 8; // A sloping bridge is met at its near end.
+      if (span < 44 || span > 620) continue; // Side by side, or too far to follow by eye.
+      // Along one floor the string is pinned to the front of it. Between two heights it hangs free.
+      const n = flat ? Math.max(1, Math.round(span / 92)) : 1, y0 = flat ? q.y + 47 : q.y + 5, y1 = flat ? y0 : end + 5, sag = flat ? 11 : 22 + span * 0.09;
+      const at = (u: number): Pt => { const k = u * n - Math.min(n - 1, Math.floor(u * n)); return [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u + sag * 4 * k * (1 - k)]; };
+      const wire = Array.from({ length: n * 12 + 1 }, (_, i) => at(i / (n * 12))), many = Math.max(3, Math.round(span / 30.7 / n) * n);
+      const bulbs = Array.from({ length: many }, (_, i) => { const u = (i + 0.5) / many, [x, y] = at(u), [ax, ay] = at(u - 0.004), [bx, by] = at(u + 0.004); return { x, y, u, a: Math.atan2((by - ay) * go, (bx - ax) * go) }; });
+      out.push({ id, to: { x: m.x, y: m.y }, wire: flat ? [[q.x + go * 40, q.y + 4], ...wire, [x1 + go * 6, end + 26]] : wire, hooks: flat ? Array.from({ length: n + 1 }, (_, i) => at(i / n)) : [], bulbs });
+    }
+  });
+  return out;
 }
 enter(sampler);
 /** Danger as outlines: a row of teeth on the ground, or a barbed post hanging in the air. */
@@ -146,13 +183,19 @@ export function spikes(b: { x: number; top: number; bottom: number }): Pt[][] {
   return [[[b.x, b.top - 6], ...right, [b.x, b.bottom + 6], ...left]];
 }
 // ---- snowballs. They pick up snow as they roll, so a long run ends with a visibly bigger ball.
-export type Ball = Frame & { k: number };
+export type Ball = Frame & { k: number; go: number; rush: number; snug?: boolean }; // snug: lying in a nest
 const heft = new WeakMap<object, number[]>();
 export function grown(track: Frame[], tick: number, blue = false) {
   let sums = heft.get(track); if (!sums) heft.set(track, (sums = [0]));
   if (sums.length > track.length) sums.length = track.length;
   for (let i = sums.length; i < track.length; i++) sums.push(sums[i - 1] + (track[i].ground >= 0 ? Math.abs(track[i].spin - track[i - 1].spin) : 0));
   return 1 + 0.42 * (1 - Math.exp(-(blue ? 0 : sums[Math.min(tick, sums.length - 1)] ?? 0) / 48));
+}
+/** Which way a ball is heading, and 0 to 1 for how far past plain rolling speed it is. A dash counts as full. */
+function pace(track: Frame[], tick: number) {
+  const a = track[tick - 1], b = track[tick], v = a && b ? (b.x - a.x) * 60 : 0;
+  let go = 0; for (let i = tick; i > 0 && !go; i--) { const d = (track[i]?.x ?? 0) - (track[i - 1]?.x ?? 0); if (track[i] && track[i - 1] && Math.abs(d) > 0.2) go = Math.sign(d); }
+  return { go: go || 1, rush: b?.dash ? 1 : Math.max(0, Math.min(1, (Math.abs(v) - 300) / 180)) };
 }
 /** Paints a ball at its grown size, keeping the point it rolls on where it is. */
 export function sized(c: Ctx, f: Ball, paint: () => void) {
@@ -170,9 +213,10 @@ export function powder(v: View): [number, number, number][] {
   for (const m of v.marks) if (["land", "launch", "break"].includes(m.kind) && m.age < 26) { const q = rng(Math.round(m.x * 3 + m.y)); for (let i = 0; i < 12; i++) { const s = q.in(-3.4, 3.4); out.push([m.x + s * m.age, m.y + R - 3 - q.in(0.6, 3.2) * m.age + m.age * m.age * 0.09, (1 - m.age / 26) * q.in(2, 6)]); } }
   return out;
 }
-/** Snowballs rolling down the far hillside, growing all the way. */
-export function hillside(time: number, slope: (x: number) => number): Ball[] {
-  return [0, 1, 2].map((i) => { const u = (time / 19 + i / 3 + 0.12) % 1, right = i !== 1, x = right ? -70 + u * 2060 : 1990 - u * 2060, k = 0.45 + u * (1.5 + i * 0.25); return { x, y: slope(x) - R, spin: ((right ? 1 : -1) * u * 2060) / (R * (0.5 + k * 0.6)), ground: 0, vy: 0, k }; });
+/** Snowballs rolling down the far hillside, growing all the way. They fade out behind anything the player has to read. */
+export function hillside(time: number, slope: (x: number) => number, hero: Point): (Ball & { dim: number })[] {
+  const L = room.level, busy: Point[] = [hero, ...L.sensors.map((q) => ({ x: q.x, y: q.y - (q.kind === "star" ? 0 : 30) })), ...L.machines, L.goal, ...(L.sockets ?? []), ...(L.twin ? [L.twin.goal, L.twin.spawn] : []), L.spawn];
+  return [0, 1, 2].map((i) => { const u = (time / 19 + i / 3 + 0.12) % 1, right = i !== 1, x = right ? -70 + u * 2060 : 1990 - u * 2060, k = 0.34 + u * (0.72 + i * 0.14), y = slope(x) - R, near = Math.min(...busy.map((p) => Math.hypot(p.x * room.z - x, p.y * room.z - y))); return { x, y, spin: ((right ? 1 : -1) * u * 2060) / (R * (0.5 + k * 0.6)), ground: 0, vy: 0, k, go: right ? 1 : -1, rush: 0, dim: Math.max(0, Math.min(1, (near - 80) / 70)) }; });
 }
 
 export const names = ["Snowball", "Paradox"];
@@ -185,14 +229,16 @@ export function scene(v: View) {
   const age = (kind: string, x: number, d = 40) => v.marks.find((m) => m.kind === kind && Math.abs(m.x - x) < d)?.age ?? 999;
   const floors = L.floors.map((f) => ({ ...f, y0: f.y, x: net.left(f, tick), y: net.height(f, tick), on: f.kind === "tram" ? net.departure >= 0 : net.powered(f.power) }));
   const of = (kind: string) => floors.filter((f) => f.kind === kind);
-  const sensors = L.sensors.map((q, i) => ({ ...q, on: net.active[i], age: net.seen[i] < 0 ? 999 : tick - net.seen[i] })), kind = (k: string) => sensors.filter((q) => q.kind === k);
-  const machine = (k: string) => L.machines.filter((m) => m.kind === k).map((m) => ({ ...m, top: m.top ?? 0, on: net.powered(m.power), hit: Math.min(99, age("launch", m.x)) }));
-  const hero: Ball = { ...v.hero, k: grown(start, tick) }, twin: Ball | undefined = v.hero.twin && { ...v.hero.twin, k: 1 };
-  const echoes: Ball[] = v.echoes.map((e, i) => ({ ...e, k: grown(v.loop.tracks[i], tick) }));
+  const sensors = L.sensors.map((q, i) => ({ ...q, on: net.active[i], age: net.seen[i] < 0 ? 999 : tick - net.seen[i], call: Math.min(...L.machines.filter((m) => m.power === i).map((m) => age("dead", m.x)), 999) })), kind = (k: string) => sensors.filter((q) => q.kind === k);
+  // `dead` counts from the moment a ball last rolled over a machine that had no power.
+  const machine = (k: string) => L.machines.filter((m) => m.kind === k).map((m) => ({ ...m, top: m.top ?? 0, on: net.powered(m.power), wake: sensors[m.power]?.age ?? 999, hit: Math.min(99, age("launch", m.x)), dead: age("dead", m.x) }));
+  const snug = (f: Frame) => sensors.some((q) => q.kind === "nest" && Math.hypot(q.x - f.x, q.y - R - f.y) < 42);
+  const calm = { go: 1, rush: 0 }, hero: Ball = { ...v.hero, k: grown(start, tick), ...pace(start, tick), snug: snug(v.hero) }, twin: Ball | undefined = v.hero.twin && { ...v.hero.twin, k: 1, ...calm };
+  const echoes: Ball[] = v.echoes.map((e, i) => ({ ...e, k: grown(v.loop.tracks[i], tick), ...pace(v.loop.tracks[i], tick), snug: snug(e) }));
   const shelves = [...net.floors.slice(L.floors.length), ...v.hero.steps ?? []];
   // Several echoes leave blue in the same spot. Draw one ghost per place.
   const blues: Ball[] = [];
-  v.echoes.forEach((e) => { if (e.twin && !blues.some((b) => Math.hypot(b.x - e.twin!.x, b.y - e.twin!.y) < 8)) blues.push({ ...e.twin, k: 1 }); });
+  v.echoes.forEach((e) => { if (e.twin && !blues.some((b) => Math.hypot(b.x - e.twin!.x, b.y - e.twin!.y) < 8)) blues.push({ ...e.twin, k: 1, ...calm }); });
   const blocks = (L.blocks ?? []).map((b, i) => ({ ...b, broken: !!(((b.lane === 2 ? v.hero.twin : v.hero)?.broken ?? 0) & (1 << i)), age: age("break", b.x, 60) }));
   const door = (at: Point, blue: boolean, open: boolean) => ({ ...at, blue, open });
   return {
@@ -205,6 +251,12 @@ export function scene(v: View) {
     glass: blocks.filter((b) => b.glass), thorns: blocks.filter((b) => !b.glass),
     doors: [door(L.goal, false, net.open), ...(L.twin ? [door(L.twin.goal, true, Math.abs(v.hero.twin!.x - L.twin.goal.x) <= 38)] : [])],
     shelves, blues, hero, twin, echoes, balls: [...echoes, hero],
+    // Lights run out from the plate when it goes down. A dead machine sends a blink back to ask for it.
+    garlands: garlands.map((g) => {
+      const q = sensors[g.id], first = (net.owners[g.id] & (net.owners[g.id] - 1)) === 0, call = age("dead", g.to.x);
+      const lit = (u: number) => q.on ? +(!first || q.age >= u * 20) : call < 84 ? Math.max(0, 1 - Math.abs(1 - u - ((call % 28) / 28) * 1.3 + 0.15) * 6) : 0;
+      return { ...g, on: q.on, call, lit, key: q.on && (!first || q.age > 21) ? "on" : !q.on && call >= 84 ? "off" : "run" + (q.on ? q.age : call) };
+    }),
   };
 }
 export type Scene = ReturnType<typeof scene>;
@@ -212,9 +264,9 @@ export { R, floorY, type Frame, type Point };
 
 const store = new Map<string, { key: string; l: Ctx }>(), ids = new WeakMap<object, number>();
 let serial = 0;
-/** Paint once at the exact screen resolution, then copy pixels until the key changes. */
+/** Paint once at the exact screen resolution, then copy pixels until the key changes. Move the canvas first and the copy moves with it. */
 export function memo(c: Ctx, name: string, key: string | number, box: [number, number, number, number], paint: (l: Ctx) => void) {
-  const k = c.getTransform().a, full = k + "|" + room.level.name + "|" + key, x = Math.floor(box[0] * k), y = Math.floor(box[1] * k);
+  const { a: k, e, f } = c.getTransform(), full = k + "|" + room.level.name + "|" + key, x = Math.floor(box[0] * k), y = Math.floor(box[1] * k);
   let m = store.get(name);
   if (!m || m.key !== full) {
     const w = Math.ceil(box[2] * k) + 1, h = Math.ceil(box[3] * k) + 1, el = m?.l.canvas ?? document.createElement("canvas");
@@ -222,15 +274,33 @@ export function memo(c: Ctx, name: string, key: string | number, box: [number, n
     const l = el.getContext("2d")!; l.setTransform(1, 0, 0, 1, 0, 0); l.globalAlpha = 1; l.globalCompositeOperation = "source-over"; l.setLineDash([]); l.clearRect(0, 0, w, h); l.setTransform(k, 0, 0, k, -x, -y);
     paint(l); store.set(name, (m = { key: full, l }));
   }
-  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(m.l.canvas, x, y); c.restore();
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(m.l.canvas, x + e, y + f); c.restore();
 }
+/** The part of the room that holds these points, so a layer is no bigger than what is painted on it. */
+export function around(points: Iterable<Pt>, edge: number): Box {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const [x, y] of points) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  x0 = Math.max(0, x0 - edge); y0 = Math.max(0, y0 - edge); return x1 < x0 ? [0, 0, 1, 1] : [x0, y0, Math.min(room.w, x1 + edge) - x0, Math.min(room.h, y1 + edge) - y0];
+}
+/** Where the saved echoes have been, and where the strings of lights hang. */
+export const routes = (v: View) => around(v.loop.tracks.flatMap((t) => t.filter((_, i) => i % 6 === 0).map((f): Pt => [f.x, f.y])), 30);
+export const lightBox = () => around(garlands.flatMap((g) => g.wire), 36);
 export const FULL: [number, number, number, number] = [0, 0, W, H], FOOT: [number, number, number, number] = [0, 970, W, 110];
 /** Changes whenever the set of saved echoes changes. */
 export const takes = (v: View) => v.loop.tracks.map((t) => ids.get(t) ?? (ids.set(t, ++serial), serial)).join();
 export const footing = (v: View) => v.caption + v.saved + JSON.stringify(v.keys);
-/** Everything a launch pad needs: how far the lid has sprung, and arrows that climb the way it throws. */
-export function launchPad(m: { x: number; y: number; on: boolean; hit: number; direction?: number }, time: number) {
-  const up = m.on ? 34 * Math.exp(-m.hit / 9) * Math.abs(Math.cos(m.hit * 0.36)) : 0, lean = (m.direction ?? 1) * 0.3;
-  const arrows = [0, 1].map((i) => { const u = m.on ? (time * 1.3 + i / 2) % 1 : 0.2 + i * 0.5, d = 34 + u * 46, x = m.x + Math.sin(lean) * d, y = m.y - Math.cos(lean) * d; const at = (a: number, b: number): Pt => [x + a * Math.cos(lean) - b * Math.sin(lean), y + a * Math.sin(lean) + b * Math.cos(lean)]; return { a: m.on ? Math.sin(u * Math.PI) : 1, p: [at(-15, 5), at(0, -9), at(15, 5), at(15, 13), at(0, -1), at(-15, 13)] }; });
-  return { top: m.y - up, arrows };
+/** Where a launch pad's lid is, and the marks that climb along the path it throws a ball on. */
+export type Pad = Device & { on: boolean; hit: number; wake: number; dead: number };
+export function launchPad(m: Pad, time: number) {
+  const up = m.on ? 36 * Math.exp(-m.hit / 9) * Math.abs(Math.cos(m.hit * 0.36)) + 9 * Math.exp(-m.wake / 8) * Math.abs(Math.sin(m.wake * 0.45)) : 0, side = launchSpeed(m);
+  const arrows = !m.on ? [] : [0, 1, 2].map((i) => {
+    const u = (time * 0.85 + i / 3) % 1, t = 0.055 + u * 0.2, x = m.x + side * t, y = m.y - launchRise * t + (gravity / 2) * t * t, a = Math.atan2(side, launchRise - gravity * t), cos = Math.cos(a), sin = Math.sin(a), k = 1 - u * 0.25;
+    const at = (p: number, q: number): Pt => [x + k * (p * cos - q * sin), y + k * (p * sin + q * cos)];
+    return { a: Math.min(1, Math.sin(u * Math.PI) * 1.6), x, y, turn: a, k, p: [at(-16, 6), at(0, -9), at(16, 6), at(16, 15), at(0, 0), at(-16, 15)] };
+  });
+  return { top: m.y - up, jolt: m.dead < 40 ? Math.sin(m.dead * 1.5) * 3.4 * Math.exp(-m.dead / 9) : 0, arrows };
+}
+/** Marks that race along a strip: each has a place, and fades in and out at the ends. */
+export function racing(b: { x: number; w: number }, time: number, gap: number, speed = 210) {
+  const n = Math.max(2, Math.round(b.w / gap)), step = b.w / n;
+  return Array.from({ length: n }, (_, i) => { const d = (i * step + time * speed) % b.w; return { x: b.x + d, u: d / b.w, a: Math.min(1, d / 16, (b.w - d) / 16) }; });
 }
