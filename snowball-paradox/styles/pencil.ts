@@ -1,9 +1,9 @@
 // Pencil test. One sheet on the animator's lightbox. Echoes are onion skins, the clock is the exposure sheet.
-import { W, H, R, rng, layer, put, path, rect, ring, gear, starShape, ridge, heightAt, noise, scene, memo, takes, footing, FULL, FOOT, cliffs, ledges, roofs, room, ALL, spikes, sized, powder, hillside, launchPad, keyList, type Ctx, type Pt, type Rng, type Style, type Box, type View, type Frame } from "./kit.ts";
+import { routes, around, W, H, R, rng, layer, put, path, wobble, rect, ring, gear, starShape, ridge, heightAt, noise, scene, memo, takes, footing, FULL, FOOT, cliffs, ledges, roofs, room, ALL, spikes, sized, powder, hillside, launchPad, racing, runner, dome, bowl, nestShape, ribbon, keyList, type Pad, type Scene, type Ctx, type Pt, type Rng, type Style, type Box, type View, type Frame } from "./kit.ts";
 import { letters, measure } from "./lettering.ts";
 const LEAD = "#34343a", BLUE = "#4f86cc", RED = "#cf3f3a", SHEET = "#f9faf9";
 const SKINS = ["#cf3f3a", "#3f9b6c", "#c98a1d", "#8a5cc0", "#2f96a8"];
-let sheets: Ctx[] = [], top: Ctx, tooth: HTMLCanvasElement;
+let sheets: Ctx[] = [], top: Ctx, tooth: HTMLCanvasElement, gritty: CanvasPattern;
 
 /** A drawn line: a few light passes that disagree slightly, heavier in the middle of the pull. */
 function pull(c: Ctx, p: Pt[], r: Rng, w = 2, color = LEAD, close = false, passes = 2, jit = 1) {
@@ -29,7 +29,7 @@ function hatch(c: Ctx, p: Pt[], ang: number, gap: number, r: Rng, color = LEAD, 
 }
 function blank(c: Ctx, p: Pt[], a = 1) { c.globalAlpha = a; c.fillStyle = SHEET; path(c, p); c.fill(); c.globalAlpha = 1; }
 function write(c: Ctx, s: string, x: number, y: number, size: number, w: number, color: string, r: Rng, align = 0) { for (const st of letters(s, x, y, size, align, 1.7)) { const lean = st.map(([a, b]) => [a + (y - b) * 0.12, b] as Pt); pull(c, lean, r, w, color, false, 1, size * 0.016); } }
-const grain = (c: Ctx) => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "destination-out"; c.fillStyle = c.createPattern(tooth, "repeat")!; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); };
+const grain = (c: Ctx) => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "destination-out"; c.fillStyle = gritty; c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.restore(); };
 function pine(c: Ctx, x: number, y: number, h: number, r: Rng) {
   blank(c, [[x, y - h], [x + h * 0.27, y], [x - h * 0.27, y]], 0.9); pull(c, straight([x, y - h], [x, y + 6], 2), r, 1.8, LEAD, false, 1);
   for (let i = 0; i < h / 4.6; i++) { const t = i / (h / 4.6), yy = y - h + 6 + t * h * 0.96, w = h * 0.27 * t * r.in(0.6, 1.1) + 2; for (const s of [-1, 1]) pull(c, [[x + r.near(0, 2), yy - 3], [x + s * w * 0.55, yy + w * 0.12], [x + s * w, yy + w * r.in(0.25, 0.42)]], r, s > 0 ? 2.6 : 1.5, LEAD, false, 1, 0.8); }
@@ -73,7 +73,7 @@ function terrain(c: Ctx, seed: number) {
 }
 async function load() {
   tooth = noise(512, 512, 4, (v, r) => [0, 0, 0, v < 0.24 ? 70 + r() * 130 : v < 0.5 ? 26 : 0]);
-  top = layer(W, H, 1.5); top.fillStyle = SHEET; top.fillRect(0, 0, W, H); const r = rng(8);
+  top = layer(W, H, 1.5); gritty = top.createPattern(tooth, "repeat")!; top.fillStyle = SHEET; top.fillRect(0, 0, W, H); const r = rng(8);
   for (let i = 0; i < 4200; i++) { top.strokeStyle = r() < 0.5 ? "rgba(120,130,140,.05)" : "rgba(255,255,255,.7)"; top.lineWidth = r.in(0.5, 1.4); const x = r.in(0, W), y = r.in(0, H), a = r.in(0, 6.3); top.beginPath(); top.moveTo(x, y); top.lineTo(x + Math.cos(a) * 12, y + Math.sin(a) * 12); top.stroke(); }
   // Where a hand has rested and rubbed.
   for (const [x, y, w, a] of [[590, 560, 230, 0.05], [1340, 330, 210, 0.045], [260, 420, 190, 0.04], [1700, 560, 160, 0.05]]) { const g = top.createRadialGradient(x, y, 0, x, y, w); g.addColorStop(0, `rgba(70,74,84,${a})`); g.addColorStop(1, "rgba(70,74,84,0)"); top.fillStyle = g; top.fillRect(x - w, y - w, w * 2, w * 2); }
@@ -86,49 +86,115 @@ function ball(c: Ctx, f: Frame, r: Rng, color: string, n: number, w = 2.2) {
   const a = f.spin, at = (d: number, t: number): Pt => [f.x + Math.cos(a + t) * d, f.y + Math.sin(a + t) * d]; pull(c, [at(12, 0.2), at(9, 0.9), at(12, 1.7)], r, 1.7, color, false, 1); pull(c, [at(7, 3), at(5, 3.9), at(9, 4.6)], r, 1.7, color, false, 1);
   hatch(c, [...ring(f.x, f.y, R - 1, R - 1, 14, 0.1, 2.1), ...ring(f.x - 6, f.y - 5, R - 3, R - 3, 10, 0.1, 2.1).reverse()], 2.3, 4, r, color, 1.5, 0.6);
 }
+const OCHRE = "#c98a1d", DARKRED = "#8e1f1f";
+/** Lead or colour pressed hard, so the shape stands out from the shading round it. */
+function solid(c: Ctx, p: Pt[], color: string, r: Rng, a = 0.8) { blank(c, p); c.globalAlpha = a; c.fillStyle = color; path(c, p); c.fill(); c.globalAlpha = 1; hatch(c, p, 2.2, 3.4, r, color, 2.6, 0.7); }
+/** One firm outline with a lighter second pass. */
+const contour = (c: Ctx, p: Pt[], r: Rng, w = 3.4, color = LEAD) => { pull(c, p, r, w, color, true, 1, 0.5); pull(c, p, r, w * 0.6, color, true, 1, 1); };
+/** A clean margin rubbed out of the drawing behind a prop. */
+const rub = (c: Ctx, p: Pt[], w = 9) => { c.strokeStyle = SHEET; c.lineWidth = w; c.lineJoin = "round"; path(c, p); c.stroke(); };
+/** Red pencil for the player, blue for the blue ball: a broken circle where one has to rest. */
+function wanted(c: Ctx, x: number, y: number, color: string, r: Rng, call: number) {
+  const near = hot(call); for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283 + 0.2; pull(c, ring(x, y, 22, 22, 4, a, a + 0.42), r, near ? 5 : 3, color, false, 2, 0.6); }
+  pull(c, [[x, y - 7], [x, y + 7]], r, 1.6, color, false, 1); pull(c, [[x - 5, y + 2], [x, y + 8], [x + 5, y + 2]], r, 1.8, color, false, 1);
+}
+function plate(c: Ctx, p: Scene["plates"][number], r: Rng) {
+  const { x, y, on } = p, foot: Pt[] = [[x - 47, y - 5], [x + 47, y - 5], [x + 53, y + 12], [x - 53, y + 12]], cap = dome(x, y - 4, 35, on ? 7 : 19, 11), col = p.lane === 2 ? BLUE : LEAD;
+  rub(c, foot); rub(c, cap, 11); if (!on) wanted(c, x, y - 47, p.lane === 2 ? BLUE : RED, r, p.call);
+  if (on) solid(c, cap, OCHRE, r); else { blank(c, cap); hatch(c, dome(x + 17, y - 4, 18, 18, 10), 2.2, 4, r, col, 2, 0.75); } contour(c, cap, r, 4.4, on ? LEAD : col);
+  solid(c, foot, LEAD, r); contour(c, foot, r, 3); for (let i = 0; i < 7; i++) pull(c, [[x - 40 + i * 13, y + 9], [x - 36 + i * 13, y - 1]], r, 4.2, on ? "#f3cd7a" : SHEET, false, 2, 0.4);
+  if (on) for (const d of [-1, 1]) for (let i = 0; i < 3; i++) { const a = [-0.2, -0.65, -1.05][i], q: Pt = [x + d * (45 - i * 2), y - 13 - i * 5]; pull(c, [q, [q[0] + d * Math.cos(a) * 14, q[1] + Math.sin(a) * 14]], r, 3.4, OCHRE, false, 2, 0.5); }
+}
+function nestBack(c: Ctx, n: Scene["nests"][number], r: Rng) {
+  const cap = dome(n.x, n.y + 2, 27, n.on ? 7 : 14, 9), col = n.lane === 2 ? BLUE : LEAD; if (!n.on) wanted(c, n.x, n.y - 36, n.lane === 2 ? BLUE : RED, r, 999);
+  if (n.on) solid(c, cap, OCHRE, r); else { blank(c, cap); hatch(c, cap, 2.2, 5, r, col, 1.8, 0.6); } contour(c, cap, r, 3, n.on ? LEAD : col);
+}
+/** The nest is woven from long bent strokes, darkest underneath, with straw sticking out at both ends. */
+function nestFront(c: Ctx, n: Scene["nests"][number], r: Rng) {
+  const { x, y, on } = n, body = nestShape(x, y), col = on ? "#a8690c" : n.lane === 2 ? "#2f62a6" : LEAD; rub(c, body, 8); blank(c, body);
+  if (on) { c.globalAlpha = 0.6; c.fillStyle = "#ecb84e"; path(c, body); c.fill(); c.globalAlpha = 1; } else if (n.lane === 2) { c.globalAlpha = 0.22; c.fillStyle = BLUE; path(c, body); c.fill(); c.globalAlpha = 1; }
+  c.save(); path(c, body); c.clip(); hatch(c, [...bowl(x, y, 0.52), ...bowl(x, y, 1).reverse()], 0.15, 3.6, r, col, 2.4, 0.7);
+  for (const [k, t] of [0.12, 0.34, 0.56, 0.78].entries()) for (let u = 0.02 + (k % 2) * 0.08, i = 0; u < 0.94; i++) { const l = r.in(0.16, 0.25), q = bowl(x, y, t + (i % 2 ? 0.05 : -0.05), 6, u, Math.min(0.98, u + l)).map(([a, b], j) => [a, b + (j / 5 - 0.5) * (i % 2 ? 7 : -7)] as Pt); pull(c, q, r, 3.4, col, false, 1, 0.5); u += l * 0.8; }
+  c.restore(); contour(c, body, r, 4, col); for (const [a, b, t, l] of [[-52, -20, -2.5, 14], [-54, -14, -3.0, 12], [-34, -9, -2.2, 14], [52, -20, -0.6, 14], [54, -14, -0.12, 12], [36, -10, -0.95, 13]]) pull(c, [[x + a, y + b], [x + a + Math.cos(t) * l, y + b + Math.sin(t) * l]], r, 3.2, col, false, 2, 0.6);
+}
+/** Speed strip: an arrow of solid lead. Its chevrons are lifted out with the corner of an eraser. */
+function strip(c: Ctx, b: { x: number; y: number; w: number }, r: Rng) { const p = ribbon(b, 26); rub(c, p, 11); solid(c, p, LEAD, r, 0.86); contour(c, p, r, 3.6); }
+function spring(c: Ctx, m: Pad, time: number, r: Rng) {
+  const { top, jolt, arrows } = launchPad(m, time), { x, y, on } = m, pit = rect(x - 45, y + 5, 90, 47); rub(c, pit, 13);
+  if (on) {
+    blank(c, pit); hatch(c, rect(x - 45, y + 40, 90, 12), 2.2, 4, r, LEAD, 1.8, 0.7); const n = 4, foot = y + 47, step = (foot - top - 12) / n;
+    for (let i = 0; i < n; i++) pull(c, [[x + 27, foot - i * step - step * 0.55], [x - 27, foot - (i + 1) * step]], r, 3.6, LEAD, false, 2, 0.4);
+    for (let i = 0; i < n; i++) { const a: Pt = [x - 28, foot - i * step], q: Pt = [x + 28, foot - i * step - step * 0.55]; c.lineCap = "round"; for (const [w, col] of [[11.5, LEAD], [6.5, "#eab33f"]] as const) { c.strokeStyle = col; c.lineWidth = w; path(c, [a, q], false); c.stroke(); } }
+  } else { solid(c, pit, LEAD, r); c.fillStyle = SHEET; for (let i = 0; i < 2; i++) { const v = y + 31 + i * 12; path(c, wobble([[x - 21, v], [x, v - 14], [x + 21, v], [x + 21, v + 7], [x, v - 7], [x - 21, v + 7]], 0.6, 12, r)); c.fill(); } }
+  contour(c, pit, r, 3.4); const lid = rect(x - 51, top - 3 + jolt, 102, 14); rub(c, lid, 11); if (on) solid(c, lid, OCHRE, r); else { blank(c, lid); hatch(c, lid, 2.2, 4.4, r, LEAD, 1.8, 0.7); } contour(c, lid, r, 4);
+  for (const a of arrows) if (a.a > 0.3) { rub(c, a.p, 7); solid(c, a.p, OCHRE, r); contour(c, a.p, r, 2.6); }
+}
+/** Bulbs on a drawn wire, from a plate to what it switches on. */
+function bulbs(c: Ctx, g: Scene["garlands"][number], r: Rng) {
+  c.lineJoin = c.lineCap = "round"; c.strokeStyle = SHEET; c.lineWidth = 9; path(c, g.wire, false); c.stroke(); pull(c, g.wire, r, 2.2, LEAD, false, 1, 0.5);
+  for (const b of g.bulbs) { const lit = g.lit(b.u) > 0.4, q = ring(b.x, b.y + 8, 6.4, 7, 11); rub(c, q, lit ? 13 : 8); if (lit) { c.fillStyle = "#f0b93c"; path(c, q); c.fill(); hatch(c, q, 2.2, 4, r, OCHRE, 2, 0.7); for (let i = 0; i < 5; i++) { const a = 0.25 + i * 0.66; pull(c, [[b.x + Math.cos(a) * 10, b.y + 8 + Math.sin(a) * 10], [b.x + Math.cos(a) * 15, b.y + 8 + Math.sin(a) * 15]], r, 1.8, OCHRE, false, 1, 0.4); } } else blank(c, q); contour(c, q, r, 2); pull(c, [[b.x - 3, b.y + 1], [b.x + 3, b.y + 1]], r, 3, LEAD, false, 1, 0.3); }
+}
+/** Boxes that touch become one, so no pixel is handled twice. */
+function joined(all: Box[]) {
+  const out: Box[] = [];
+  for (let b of all) {
+    for (let i = 0; i < out.length; ) { const o = out[i]; if (b[0] > o[0] + o[2] || o[0] > b[0] + b[2] || b[1] > o[1] + o[3] || o[1] > b[1] + b[3]) { i++; continue; } const x = Math.min(b[0], o[0]), y = Math.min(b[1], o[1]); b = [x, y, Math.max(b[0] + b[2], o[0] + o[2]) - x, Math.max(b[1] + b[3], o[1] + o[3]) - y]; out.splice(i, 1); i = 0; }
+    out.push(b);
+  }
+  return out;
+}
+const hot = (call: number) => call < 84 && Math.floor(call / 14) % 2 === 0;
 function draw(out: Ctx, v: View) {
-  const s = scene(v), boil = Math.floor(v.time * 9), r = rng(500 + (boil % 4) * 37);
-  memo(out, "sheet" + (boil % 3), 0, FULL, (c) => { put(c, top); put(c, sheets[boil % 3]); });
-  for (const b of hillside(v.time, (x) => 868 + Math.sin(x * 0.004) * 8)) sized(out, b, () => ball(out, b, r, "#9fb4c4", 0, 1.6));
-  out.save(); out.scale(room.z, room.z); memo(out, "terrain" + (boil % 3), 0, ALL, (c) => terrain(c, boil % 3));
-  memo(out, "pencil-routes", takes(v), ALL, (c) => { v.loop.tracks.forEach((t, i) => { c.strokeStyle = SKINS[i]; c.lineWidth = 1.2; c.globalAlpha = 0.6; c.beginPath(); for (let j = 0; j < 601; j += 4) { const a = t[j]; if (j) c.lineTo(a.x, a.y); else c.moveTo(a.x, a.y); } c.stroke(); for (let j = 4; j < 600; j += 8) { const a = t[j - 3], b = t[j], d = Math.hypot(b.x - a.x, b.y - a.y); if (d < 5) continue; const nx = (-(b.y - a.y) / d) * 5, ny = ((b.x - a.x) / d) * 5; c.beginPath(); c.moveTo(b.x - nx, b.y - ny); c.lineTo(b.x + nx, b.y + ny); c.stroke(); } c.globalAlpha = 1; }); grain(c); });
-  // Props are redrawn nine times a second, the rate a pencil test is shot at. The balls move every frame.
-  memo(out, "pencil-props", boil, ALL, (c) => {
-  for (const w of s.winds) { if (w.on) for (let i = 0; i < 4; i++) { const p: Pt[] = [], o = (v.time * 210 + i * 78) % (w.y - w.top); for (let j = 0; j < 9; j++) p.push([w.x - 51 + i * 33 + Math.sin(j * 0.8 + i) * 8, w.y + 12 - o - j * 9]); pull(c, p.filter((q) => q[1] < w.y - 14), r, 2, BLUE, false, 1); }
-  const vent = rect(w.x - 65, w.y - 12, 128, 12); blank(c, vent); shape(c, vent, r, 2, LEAD, 1, 3); for (let x = w.x - 53; x < w.x + 59; x += 13) pull(c, [[x, w.y - 10], [x + 5, w.y - 2]], r, 1.6, w.on ? BLUE : LEAD, false, 1); }
-  for (const b of s.belts) { const y = b.y + 14, e = b.x + b.w, belt = [...ring(b.x + 16, y, 13, 13, 8, Math.PI / 2, Math.PI * 1.5), ...ring(e - 14, y, 13, 13, 8, -Math.PI / 2, Math.PI / 2)]; blank(c, rect(b.x - 2, b.y + 2, b.w + 4, 28)); pull(c, belt, r, 2.3, LEAD, true, 2); for (let x = b.x + 16; x < e; x += (b.w - 30) / 3) pull(c, circle(x, y, 7, r), r, 1.4, LEAD, false, 1); for (let i = 0; i < 5; i++) { const x = b.x + 8 + ((i * 25 + v.time * 82) % (b.w - 14)); pull(c, [[x, b.y - 2], [x + 6, b.y + 2]], r, 2.2, LEAD, false, 1); } }
-  for (const b of s.planks) { const q = rect(b.x, b.y, b.w, 16); if (b.on) { blank(c, q); hatch(c, q, 2.2, 5, r, "#c98a1d", 2.2, 0.7); shape(c, q, r, 2.1, LEAD, 1, 2); } else if (b.i % 2 === 0) pull(c, straight([b.x, b.y + 2], [b.x + b.w, b.y + 2], 0), r, 1.8, BLUE, false, 1); }
-  for (const d of s.doors) { const col = d.blue ? BLUE : RED; const a = (w: number, h: number): Pt[] => [[d.x - w, d.y], ...ring(d.x, d.y - h + w, w, w, 11, Math.PI, Math.PI * 2), [d.x + w, d.y]]; blank(c, a(38, 106)); pull(c, a(38, 106), r, 2.7, LEAD, false, 2); pull(c, a(28, 94), r, 1.8, LEAD, false, 1); if (d.open) { for (let i = 0; i < 9; i++) { const g = Math.PI + (i / 8) * Math.PI; pull(c, [[d.x + Math.cos(g) * 48, d.y - 66 + Math.sin(g) * 48], [d.x + Math.cos(g) * 68, d.y - 66 + Math.sin(g) * 68]], r, 2.2, "#c98a1d", false, 1); } } else hatch(c, a(27, 93), 1.45, 5, r, col, 2.6, 0.7); blank(c, circle(d.x, d.y - 74, 15, r)); pull(c, circle(d.x, d.y - 74, 15, r), r, 2.1); pull(c, [[d.x, d.y - 84], [d.x, d.y - 74], [d.x + 7, d.y - 70]], r, 2.2, LEAD, false, 1); }
-  for (const p of s.plates) { const pd = rect(p.x - 44, p.y - (p.on ? 5 : 12), 88, p.on ? 6 : 12); blank(c, pd); hatch(c, pd, 2.2, 5, r, p.on ? "#c98a1d" : LEAD, 2, 0.7); shape(c, pd, r, 2.2, LEAD, 1, 3); }
-  for (const n of s.nests) for (let i = 0; i < 12; i++) { const u = (i % 6) / 5 - 0.5; pull(c, [[n.x + u * 82 - 16, n.y - 8 + (i > 5 ? 7 : 0) - Math.abs(u) * 12], [n.x + u * 82, n.y + 2 + (i > 5 ? 5 : 0)], [n.x + u * 82 + 17, n.y - 4 - Math.abs(u) * 10]], r, 2, n.on ? "#c98a1d" : LEAD, false, 1, 2); }
-  for (const t of s.stars) { pull(c, straight([t.x, t.y - 78], [t.x, t.y + 76], 0), r, 1.2, BLUE, false, 1); const st = starShape(t.x, t.y, 32, 5, 0.42); blank(c, st); if (t.on) { hatch(c, st, 2.2, 5, r, "#c98a1d", 3, 0.85); for (let i = 0; i < 10; i++) { const a = i * 0.628; pull(c, [[t.x + Math.cos(a) * 42, t.y + Math.sin(a) * 42], [t.x + Math.cos(a) * 55, t.y + Math.sin(a) * 55]], r, 2, "#c98a1d", false, 1); } } shape(c, st, r, 2.3, LEAD, 1, 5); }
-  for (const g of s.cogs) { pull(c, straight([g.x, g.y - 36], [g.x, g.y], 0), r, 3); const e = gear(g.x, g.y - 62, 27, 8, g.on ? v.time * 1.6 : 0.2); blank(c, e); if (g.on) hatch(c, e, 2.2, 5, r, "#c98a1d", 2.6, 0.75); pull(c, e, r, 2, LEAD, true, 2, 0.7); blank(c, circle(g.x, g.y - 62, 8, r)); pull(c, circle(g.x, g.y - 62, 8, r), r, 2); }
-  for (const b of s.bells) { const a = b.age < 80 ? Math.sin(b.age * 0.32) * 0.5 * Math.exp(-b.age / 38) : 0; pull(c, [[b.x + 36, b.y], [b.x + 36, b.y - 55], [b.x + 35, b.y - 108]], r, 2.8); pull(c, straight([b.x + 36, b.y - 108], [b.x - 4, b.y - 108]), r, 2.6); const q = ([[-4, 0], [-14, 10], [-18, 34], [-27, 47], [0, 50], [27, 47], [18, 34], [14, 10], [4, 0]] as Pt[]).map(([x, y]) => [b.x + x * Math.cos(a) - y * Math.sin(a), b.y - 105 + x * Math.sin(a) + y * Math.cos(a)] as Pt); blank(c, q); if (b.on) hatch(c, q, 2.2, 5, r, "#c98a1d", 2.6, 0.8); else hatch(c, q.slice(4), 2.2, 4.5, r, LEAD, 1.4, 0.55); pull(c, q, r, 2.3, LEAD, true, 2); pull(c, circle(b.x - Math.sin(a) * 56, b.y - 105 + 55, 4, r), r, 2.4, LEAD, false, 1); if (b.on) for (const k of [-1, 1]) pull(c, ring(b.x, b.y - 74, 42, 42, 6, k > 0 ? -0.5 : Math.PI - 0.5, k > 0 ? 0.5 : Math.PI + 0.5), r, 2, LEAD, false, 1); }
-  for (const g of s.glass) if (!g.broken) { const q: Pt[] = [[g.x - 11, g.bottom], [g.x - 12, g.top + 16], [g.x + 2, g.top], [g.x + 13, g.top + 20], [g.x + 11, g.bottom]]; blank(c, q, 0.7); hatch(c, q, 2.35, 9, r, BLUE, 2, 0.6); shape(c, q, r, 2.2, BLUE, 2, 4); } else { const z = rng(6); for (let i = 0; i < 12; i++) { const a = Math.min(g.age, 44), x = g.x - z.in(0, 7) * a * 0.45, y = Math.min(g.bottom - 5, g.top + z.in(10, 200) + a * a * 0.12); pull(c, starShape(x, y, z.in(6, 12), 3, 0.5, z() * 6 + a * 0.04), r, 1.8, BLUE, true, 1); } }
-  for (const b of s.thorns) for (const q of spikes(b)) { blank(c, q); hatch(c, q, 1.9, 3.6, r, RED, 3, 0.95); pull(c, [...q, q[0]], r, 3, "#8e1f1f", false, 2); }
-  for (const h of s.halos) { pull(c, straight([h.x, h.head], [h.x, h.y - 26], 0), r, 1.8); if (h.pinned) { blank(c, circle(h.x, h.y, 28, r)); pull(c, circle(h.x, h.y, 28, r), r, 2.8); pull(c, circle(h.x, h.y, 20, r), r, 2.2); hatch(c, [...ring(h.x, h.y, 27, 27, 18), ...ring(h.x, h.y, 20, 20, 18).reverse()], 2.2, 4, r, "#c98a1d", 2.4, 0.8); } else for (let i = 0; i < 18; i++) { const a = (i / 18) * 6.283; pull(c, ring(h.x, h.y, 112, 112, 4, a, a + 0.2), r, h.near ? 3.4 : 1.9, h.near ? RED : BLUE, false, 1); } }
-  for (const f of s.shelves) { const q = rect(f.x, f.y, f.w, 20); blank(c, q); hatch(c, q, 0.8, 9, r, BLUE, 2, 0.7); shape(c, q, r, 2.6); }
-  grain(c); });
+  const s = scene(v), boil = Math.floor(v.time * 9), turn = boil % 3, r = rng(500 + (boil % 4) * 37);
+  // A pencil test is shot from a few drawings of the same thing, nine a second. Every prop keeps its three; only what moves is drawn again.
+  const cel = (c: Ctx, name: string, key: unknown, box: Box, paint: (c: Ctx, r: Rng) => void, moving = false) => memo(c, "pencil-" + name + (moving ? "" : "-" + turn), (moving ? boil + " " : "") + key, box, (l) => { paint(l, rng(500 + turn * 37 + name.charCodeAt(0) + name.charCodeAt(name.length - 1))); if (c === out) grain(l); });
+  memo(out, "sheet" + turn, 0, FULL, (c) => { put(c, top); put(c, sheets[turn]); });
+  for (const b of hillside(v.time, (x) => 868 + Math.sin(x * 0.004) * 8, s.hero)) if (b.dim > 0.5) sized(out, b, () => ball(out, b, r, "#9fb4c4", 0, 1.6));
+  out.save(); out.scale(room.z, room.z); memo(out, "terrain" + turn, 0, ALL, (c) => terrain(c, turn));
+  memo(out, "pencil-routes", takes(v), routes(v), (c) => { v.loop.tracks.forEach((t, i) => { c.strokeStyle = SKINS[i]; c.lineWidth = 1.2; c.globalAlpha = 0.6; c.beginPath(); for (let j = 0; j < 601; j += 4) { const a = t[j]; if (j) c.lineTo(a.x, a.y); else c.moveTo(a.x, a.y); } c.stroke(); for (let j = 4; j < 600; j += 8) { const a = t[j - 3], b = t[j], d = Math.hypot(b.x - a.x, b.y - a.y); if (d < 5) continue; const nx = (-(b.y - a.y) / d) * 5, ny = ((b.x - a.x) / d) * 5; c.beginPath(); c.moveTo(b.x - nx, b.y - ny); c.lineTo(b.x + nx, b.y + ny); c.stroke(); } c.globalAlpha = 1; }); grain(c); });
+  s.winds.forEach((w, i) => {
+    if (w.on) cel(out, "wind" + i, "", [w.x - 72, w.top - 6, 144, w.y - w.top + 6], (c, r) => { for (let i = 0; i < 4; i++) { const p: Pt[] = [], o = (v.time * 210 + i * 78) % (w.y - w.top); for (let j = 0; j < 9; j++) p.push([w.x - 51 + i * 33 + Math.sin(j * 0.8 + i) * 8, w.y + 12 - o - j * 9]); pull(c, p.filter((q) => q[1] < w.y - 14), r, 2, BLUE, false, 1); } }, true);
+    cel(out, "vent" + i, w.on, [w.x - 78, w.y - 26, 156, 36], (c, r) => { const vent = rect(w.x - 65, w.y - 12, 128, 12); blank(c, vent); shape(c, vent, r, 2, LEAD, 1, 3); for (let x = w.x - 53; x < w.x + 59; x += 13) pull(c, [[x, w.y - 10], [x + 5, w.y - 2]], r, 1.6, w.on ? BLUE : LEAD, false, 1); });
+  });
+  s.garlands.forEach((g, i) => { const run = g.key.startsWith("run"); cel(out, "lights" + i, run ? "" : g.key, around(g.wire, 36), (c, r) => bulbs(c, g, r), run); });
+  s.belts.forEach((b, i) => cel(out, "strip" + i, "", [b.x - 40, b.y - 14, b.w + 80, 58], (c, r) => strip(c, b, r)));
+  if (s.planks.length) cel(out, "planks", s.planks.map((b) => +b.on).join(""), around(s.planks.flatMap((b): Pt[] => [[b.x, b.y], [b.x + b.w, b.y + 16]]), 12), (c, r) => { for (const b of s.planks) { const q = rect(b.x, b.y, b.w, 16); if (b.on) { blank(c, q); hatch(c, q, 2.2, 5, r, "#c98a1d", 2.2, 0.7); shape(c, q, r, 2.1, LEAD, 1, 2); } else if (b.i % 2 === 0) pull(c, straight([b.x, b.y + 2], [b.x + b.w, b.y + 2], 0), r, 1.8, BLUE, false, 1); } });
+  s.doors.forEach((d, i) => cel(out, "door" + i, d.open, [d.x - 80, d.y - 146, 160, 156], (c, r) => { const col = d.blue ? BLUE : RED, a = (w: number, h: number): Pt[] => [[d.x - w, d.y], ...ring(d.x, d.y - h + w, w, w, 11, Math.PI, Math.PI * 2), [d.x + w, d.y]]; blank(c, a(38, 106)); pull(c, a(38, 106), r, 2.7, LEAD, false, 2); pull(c, a(28, 94), r, 1.8, LEAD, false, 1); if (d.open) { for (let i = 0; i < 9; i++) { const g = Math.PI + (i / 8) * Math.PI; pull(c, [[d.x + Math.cos(g) * 48, d.y - 66 + Math.sin(g) * 48], [d.x + Math.cos(g) * 68, d.y - 66 + Math.sin(g) * 68]], r, 2.2, "#c98a1d", false, 1); } } else hatch(c, a(27, 93), 1.45, 5, r, col, 2.6, 0.7); blank(c, circle(d.x, d.y - 74, 15, r)); pull(c, circle(d.x, d.y - 74, 15, r), r, 2.1); pull(c, [[d.x, d.y - 84], [d.x, d.y - 74], [d.x + 7, d.y - 70]], r, 2.2, LEAD, false, 1); }));
+  s.plates.forEach((p, i) => cel(out, "plate" + i, p.on + " " + hot(p.call), [p.x - 78, p.y - 84, 156, 110], (c, r) => plate(c, p, r)));
+  s.nests.forEach((n, i) => cel(out, "ring" + i, n.on, [n.x - 50, n.y - 74, 100, 92], (c, r) => nestBack(c, n, r)));
+  s.stars.forEach((t, i) => cel(out, "star" + i, t.on, [t.x - 66, t.y - 92, 132, 182], (c, r) => { pull(c, straight([t.x, t.y - 78], [t.x, t.y + 76], 0), r, 1.2, BLUE, false, 1); const st = starShape(t.x, t.y, 32, 5, 0.42); blank(c, st); if (t.on) { hatch(c, st, 2.2, 5, r, "#c98a1d", 3, 0.85); for (let i = 0; i < 10; i++) { const a = i * 0.628; pull(c, [[t.x + Math.cos(a) * 42, t.y + Math.sin(a) * 42], [t.x + Math.cos(a) * 55, t.y + Math.sin(a) * 55]], r, 2, "#c98a1d", false, 1); } } shape(c, st, r, 2.3, LEAD, 1, 5); }));
+  s.cogs.forEach((g, i) => cel(out, "cog" + i, g.on, [g.x - 54, g.y - 112, 108, 122], (c, r) => { pull(c, straight([g.x, g.y - 36], [g.x, g.y], 0), r, 3); const e = gear(g.x, g.y - 62, 27, 8, g.on ? v.time * 1.6 : 0.2); blank(c, e); if (g.on) hatch(c, e, 2.2, 5, r, "#c98a1d", 2.6, 0.75); pull(c, e, r, 2, LEAD, true, 2, 0.7); blank(c, circle(g.x, g.y - 62, 8, r)); pull(c, circle(g.x, g.y - 62, 8, r), r, 2); }, g.on));
+  s.bells.forEach((b, i) => cel(out, "bell" + i, b.on, [b.x - 64, b.y - 130, 128, 140], (c, r) => { const a = b.age < 80 ? Math.sin(b.age * 0.32) * 0.5 * Math.exp(-b.age / 38) : 0; pull(c, [[b.x + 36, b.y], [b.x + 36, b.y - 55], [b.x + 35, b.y - 108]], r, 2.8); pull(c, straight([b.x + 36, b.y - 108], [b.x - 4, b.y - 108]), r, 2.6); const q = ([[-4, 0], [-14, 10], [-18, 34], [-27, 47], [0, 50], [27, 47], [18, 34], [14, 10], [4, 0]] as Pt[]).map(([x, y]) => [b.x + x * Math.cos(a) - y * Math.sin(a), b.y - 105 + x * Math.sin(a) + y * Math.cos(a)] as Pt); blank(c, q); if (b.on) hatch(c, q, 2.2, 5, r, "#c98a1d", 2.6, 0.8); else hatch(c, q.slice(4), 2.2, 4.5, r, LEAD, 1.4, 0.55); pull(c, q, r, 2.3, LEAD, true, 2); pull(c, circle(b.x - Math.sin(a) * 56, b.y - 105 + 55, 4, r), r, 2.4, LEAD, false, 1); if (b.on) for (const k of [-1, 1]) pull(c, ring(b.x, b.y - 74, 42, 42, 6, k > 0 ? -0.5 : Math.PI - 0.5, k > 0 ? 0.5 : Math.PI + 0.5), r, 2, LEAD, false, 1); }, b.age < 90));
+  s.glass.forEach((g, i) => cel(out, "glass" + i, g.broken, g.broken ? [g.x - 170, g.top - 16, 204, g.bottom - g.top + 30] : [g.x - 28, g.top - 16, 56, g.bottom - g.top + 30], (c, r) => { if (!g.broken) { const q: Pt[] = [[g.x - 11, g.bottom], [g.x - 12, g.top + 16], [g.x + 2, g.top], [g.x + 13, g.top + 20], [g.x + 11, g.bottom]]; blank(c, q, 0.7); hatch(c, q, 2.35, 9, r, BLUE, 2, 0.6); shape(c, q, r, 2.2, BLUE, 2, 4); } else { const z = rng(6); for (let i = 0; i < 12; i++) { const a = Math.min(g.age, 44), x = g.x - z.in(0, 7) * a * 0.45, y = Math.min(g.bottom - 5, g.top + z.in(10, 200) + a * a * 0.12); pull(c, starShape(x, y, z.in(6, 12), 3, 0.5, z() * 6 + a * 0.04), r, 1.8, BLUE, true, 1); } } }, g.broken && g.age < 54));
+  s.thorns.forEach((b, i) => { const all = spikes(b); cel(out, "thorn" + i, "", around(all.flat(), 10), (c, r) => { for (const q of all) { blank(c, q); hatch(c, q, 1.9, 3.6, r, RED, 3, 0.95); pull(c, [...q, q[0]], r, 3, "#8e1f1f", false, 2); } }); });
+  s.halos.forEach((h, i) => cel(out, "halo" + i, h.pinned + " " + h.near, [h.x - 126, Math.min(h.head, h.y - 126) - 8, 252, h.y + 134 - Math.min(h.head, h.y - 126)], (c, r) => { pull(c, straight([h.x, h.head], [h.x, h.y - 26], 0), r, 1.8); if (h.pinned) { blank(c, circle(h.x, h.y, 28, r)); pull(c, circle(h.x, h.y, 28, r), r, 2.8); pull(c, circle(h.x, h.y, 20, r), r, 2.2); hatch(c, [...ring(h.x, h.y, 27, 27, 18), ...ring(h.x, h.y, 20, 20, 18).reverse()], 2.2, 4, r, "#c98a1d", 2.4, 0.8); } else for (let i = 0; i < 18; i++) { const a = (i / 18) * 6.283; pull(c, ring(h.x, h.y, 112, 112, 4, a, a + 0.2), r, h.near ? 3.4 : 1.9, h.near ? RED : BLUE, false, 1); } }));
+  s.shelves.forEach((f, i) => cel(out, "shelf" + i, "", [f.x - 16, f.y - 14, f.w + 32, 48], (c, r) => { const q = rect(f.x, f.y, f.w, 20); blank(c, q); hatch(c, q, 0.8, 9, r, BLUE, 2, 0.7); shape(c, q, r, 2.6); }));
+  const lively = s.springs.filter((m) => m.on || m.dead < 44); s.springs.forEach((m, i) => { if (!lively.includes(m)) cel(out, "spring" + i, "", [m.x - 74, m.y - 34, 148, 104], (c, r) => spring(c, m, 0, r)); });
+  s.trams.forEach((t, i) => cel(out, "cable" + i, "", around(t.cable, 14), (c, r) => pull(c, straight(t.cable[0], t.cable[1]), r, 1.8)));
+  // Everything that moves goes on one sheet of its own, drawn every frame.
   const k = out.getTransform().a; if (!ink || ink.canvas.width !== out.canvas.width || inkAt !== k) { ink = layer(room.w, room.h, k); inkAt = k; } const c = ink; c.clearRect(0, 0, room.w, room.h);
-  // Launch pad: a clean window rubbed out of the tone, a heavy coil, a lid shaded hard in red.
-  for (const m of s.springs) { const { top, arrows } = launchPad(m, v.time), { x, y } = m, pit = rect(x - 45, y + 1, 90, 54), col = m.on ? RED : LEAD; blank(c, rect(x - 52, y - 4, 104, 66)); hatch(c, rect(x - 45, y + 38, 90, 17), 2.2, 5, r, LEAD, 1.4, 0.5); shape(c, pit, r, 3, LEAD, 2, 4);
-    const p: Pt[] = []; for (let i = 0; i <= 34; i++) p.push([x + Math.sin(i * 0.56) * 27, y + 50 - (i / 34) * (y + 38 - top)]); pull(c, p, r, 3.6, LEAD, false, 2, 0.5);
-    const t = rect(x - 50, top - 2, 100, 14); blank(c, t); hatch(c, t, 2.2, 3.2, r, col, 3, m.on ? 1 : 0.6); shape(c, t, r, 3.6, m.on ? "#8e1f1f" : LEAD, 2, 4);
-    for (const a of arrows) if (a.a > 0.3) { blank(c, a.p); hatch(c, a.p, 2.2, 3, r, col, 2.6, 1); pull(c, [...a.p, a.p[0]], r, 2.4, m.on ? "#8e1f1f" : LEAD, false, 1); } }
-  for (const t of s.trams) { const { mid, cy } = t; pull(c, straight(t.cable[0], t.cable[1]), r, 1.8); pull(c, [[t.x + 14, t.y], [mid, cy], [t.x + 176, t.y]], r, 2); blank(c, circle(mid, cy, 11, r)); pull(c, circle(mid, cy, 11, r), r, 2.2); const car: Pt[] = [[t.x, t.y], [t.x + 190, t.y], [t.x + 174, t.y + 40], [t.x + 16, t.y + 40]]; blank(c, car); hatch(c, car, 2.2, 6, r, RED, 2.6, 0.62); shape(c, car, r, 2.6); pull(c, straight([t.x + 6, t.y + 13], [t.x + 184, t.y + 13], 0), r, 1.6); }
-  for (const l of s.lifts) { const m = l.x + l.w / 2; for (const x of [l.x + 12, l.x + l.w - 12]) pull(c, straight([x, l.head], [x, l.y], 0), r, 1.6, LEAD, false, 1); const dk = rect(l.x, l.y, l.w, 24); blank(c, dk); if (l.on) hatch(c, dk, 2.2, 6, r, "#c98a1d", 2.4, 0.7); shape(c, dk, r, 2.5); pull(c, [[m - 12, l.y + 18], [m, l.y + 6], [m + 12, l.y + 18]], r, 2.4); }
+  for (const b of s.belts) {
+    c.save(); path(c, ribbon(b, 26, 3)); c.clip(); c.fillStyle = SHEET; for (const m of racing(b, v.time, 27)) if (m.a > 0.1) { path(c, runner(m, b.y + 13)); c.fill(); } c.restore();
+    for (const [i, m] of racing(b, v.time, 46, 330).entries()) if (m.a > 0.3) { const y = b.y - 9 - ((i * 17) % 26); pull(c, [[m.x - 20, y], [m.x, y], [m.x + 20 * m.a, y]], r, 2.4, LEAD, false, 1, 0.5); }
+  }
+  for (const m of lively) spring(c, m, v.time, r);
+  s.trams.forEach((t, i) => { c.save(); c.translate(t.x, t.y); cel(c, "car" + i, "", [-18, t.cy - t.y - 20, 226, t.y - t.cy + 74], (c, r) => { const mid = t.mid - t.x, cy = t.cy - t.y; pull(c, [[14, 0], [mid, cy], [176, 0]], r, 2); blank(c, circle(mid, cy, 11, r)); pull(c, circle(mid, cy, 11, r), r, 2.2); const car: Pt[] = [[0, 0], [190, 0], [174, 40], [16, 40]]; blank(c, car); hatch(c, car, 2.2, 6, r, RED, 2.6, 0.62); shape(c, car, r, 2.6); pull(c, straight([6, 13], [184, 13], 0), r, 1.6); }); c.restore(); });
+  s.lifts.forEach((l, i) => { for (const x of [l.x + 12, l.x + l.w - 12]) pull(c, straight([x, l.head], [x, l.y], 0), r, 1.6, LEAD, false, 1); c.save(); c.translate(l.x, l.y); cel(c, "deck" + i, l.on, [-14, -12, l.w + 28, 50], (c, r) => { const m = l.w / 2, dk = rect(0, 0, l.w, 24); blank(c, dk); if (l.on) hatch(c, dk, 2.2, 6, r, "#c98a1d", 2.4, 0.7); shape(c, dk, r, 2.5); pull(c, [[m - 12, 18], [m, 6], [m + 12, 18]], r, 2.4); }); c.restore(); });
   for (const f of s.balls) if (f.rope) pull(c, straight([f.rope.x, f.rope.y + 24], [f.x, f.y], 0), r, 2.7, LEAD, false, 2);
   for (let i = 4; i > 0; i--) { const o = v.loop.path[v.tick - i * 6]; if (o && Math.hypot(o.x - s.hero.x, o.y - s.hero.y) > 8) { c.globalAlpha = 0.5 - i * 0.09; c.strokeStyle = LEAD; c.lineWidth = 1.5; c.beginPath(); c.arc(o.x, o.y, R, 0, 7); c.stroke(); c.globalAlpha = 1; } }
+  for (const f of s.balls) if (f.rush > 0.05) for (let i = -2; i < 3; i++) pull(c, [[f.x - f.go * 25, f.y + i * 8], [f.x - f.go * (25 + (62 - Math.abs(i) * 14) * f.rush), f.y + i * 8]], r, 3, LEAD, false, 1, 0.5);
   s.blues.forEach((f) => ball(c, f, r, "#9db9dc", 0, 1.6)); s.echoes.forEach((f, i) => sized(c, f, () => ball(c, f, r, SKINS[i % 5], i + 1))); if (s.twin) ball(c, s.twin, r, BLUE, 0, 2.6); sized(c, s.hero, () => ball(c, s.hero, r, LEAD, 0, 3));
+  s.nests.forEach((n, i) => cel(c, "nest" + i, n.on, [n.x - 80, n.y - 46, 160, 80], (c, r) => nestFront(c, n, r)));
   const snow = powder(v); c.lineWidth = 1.5; c.strokeStyle = LEAD; c.fillStyle = SHEET; for (const [x, y, z] of snow) { c.beginPath(); c.arc(x, y, z * 1.1, 0, 7); c.fill(); c.stroke(); }
   const y = s.hero.y - 60; pull(c, [[s.hero.x, y - 14], [s.hero.x + 1, y + 10]], r, 2.4, RED, false, 1); pull(c, [[s.hero.x - 8, y + 2], [s.hero.x + 1, y + 12], [s.hero.x + 9, y + 1]], r, 2.4, RED, false, 1);
   // Only touch the paper where something moved.
-  const spots: [number, number, number, number][] = [...s.trams.map((t): Box => [t.cable[0][0] - 10, t.cable[1][1] - 10, t.cable[1][0] - t.cable[0][0] + 20, room.h]), ...s.lifts.map((l): Box => [l.x - 12, l.head - 8, l.w + 24, room.h]), ...s.springs.map((m): Box => [m.x - 60, m.y - 104, 120, 172]), ...snow.map(([x, y, z]): Box => [x - z - 3, y - z - 3, z * 2 + 6, z * 2 + 6])];
-  for (const f of [s.hero, ...(s.twin ? [s.twin] : []), ...s.echoes, ...s.blues]) { spots.push([f.x - 36, f.y - 84, 72, 120]); if (f.rope) spots.push([Math.min(f.x, f.rope.x) - 12, Math.min(f.y, f.rope.y) - 12, Math.abs(f.x - f.rope.x) + 24, Math.abs(f.y - f.rope.y) + 24]); }
+  const spots: Box[] = [...s.trams.map((t): Box => [t.x - 18, t.cy - 20, 226, t.y - t.cy + 74]), ...s.lifts.map((l): Box => [l.x - 14, l.head - 8, l.w + 28, l.y - l.head + 46]), ...lively.map((m): Box => [m.x - 130, m.y - 240, 260, 304]), ...s.belts.map((b): Box => [b.x - 26, b.y - 44, b.w + 52, 76]), ...s.nests.map((n): Box => [n.x - 80, n.y - 46, 160, 80]), ...snow.map(([x, y, z]): Box => [x - z - 3, y - z - 3, z * 2 + 6, z * 2 + 6])];
+  for (const f of [s.hero, ...(s.twin ? [s.twin] : []), ...s.echoes, ...s.blues]) { spots.push([f.x - 36, f.y - 84, 72, 120]); if (f.rush > 0.05) spots.push([f.go > 0 ? f.x - 92 : f.x, f.y - 24, 92, 48]); if (f.rope) spots.push([Math.min(f.x, f.rope.x) - 12, Math.min(f.y, f.rope.y) - 12, Math.abs(f.x - f.rope.x) + 24, Math.abs(f.y - f.rope.y) + 24]); }
   for (let i = 1; i < 5; i++) { const o = v.loop.path[v.tick - i * 6]; if (o) spots.push([o.x - 24, o.y - 24, 48, 48]); }
-  const mask = (l: Ctx) => { l.beginPath(); for (const q of spots) l.rect(...q); l.clip(); };
-  c.save(); mask(c); grain(c); c.restore(); out.save(); mask(out); out.drawImage(c.canvas, 0, 0, room.w, room.h); out.restore(); out.restore();
-  memo(out, "pencil-foot", footing(v) + (boil % 3), FOOT, (c) => { foot(c, v, r); grain(c); });
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "destination-out"; c.fillStyle = gritty; out.save(); out.setTransform(1, 0, 0, 1, 0, 0);
+  for (const [bx, by, bw, bh] of joined(spots)) { const x = Math.max(0, Math.floor(bx * k)), y = Math.max(0, Math.floor(by * k)), w = Math.min(c.canvas.width, Math.ceil((bx + bw) * k)) - x, h = Math.min(c.canvas.height, Math.ceil((by + bh) * k)) - y; if (w > 0 && h > 0) { c.fillRect(x, y, w, h); out.drawImage(c.canvas, x, y, w, h, x, y, w, h); } }
+  c.restore(); out.restore(); out.restore();
+  memo(out, "pencil-foot" + turn, footing(v), FOOT, (c) => { foot(c, v, rng(700 + turn)); grain(c); });
   if (room.z === 1) memo(out, "pencil-title", 0, [0, 0, 460, 240], (c) => { name(c); grain(c); });
   memo(out, "pencil-clock", Math.floor(v.tick / 6) + takes(v), [1160, 0, 720, 170], (c) => { clock(c, v); grain(c); });
   for (const [x, w] of [[1360, 11], [1230, 38], [1490, 38]]) { out.fillStyle = "#dfe6ee"; out.beginPath(); out.roundRect(x - w, 10, w * 2, 20, 10); out.fill(); out.strokeStyle = "rgba(60,70,84,.5)"; out.lineWidth = 1.6; out.beginPath(); out.roundRect(x - w, 10, w * 2, 20, 10); out.stroke(); }
