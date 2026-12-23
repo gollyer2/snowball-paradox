@@ -18,6 +18,9 @@ import {
 } from "./world.ts";
 import type { Circuit } from "./signals.ts";
 const approach = (a: number, b: number, k: number) => a + clamp(b - a, -k, k);
+// Speeds on a strip when rolling with it, resting on it and rolling against it,
+// and how many ticks the extra speed runs on for.
+const STRIP = { fast: 500, idle: 150, back: -160, run: 18 };
 export class Roller {
   x: number;
   y: number;
@@ -215,23 +218,27 @@ export class Roller {
       return;
     }
     const ice = grounded && under.kind === "ice";
+    // A strip nearly doubles rolling speed, and lets go of it slowly past the end.
+    const strip = grounded && under.kind === "belt";
+    if (strip && dir > 0) this.coast = STRIP.run;
     if (this.boost <= 0 && this.dash <= 0)
       this.vx = approach(
         this.vx,
-        dir * 266,
-        this.coast > 0 && dir * this.vx > 0
-          ? 4
-          : ice
-            ? dir
-              ? 17
-              : 5
-            : grounded
+        strip ? (dir > 0 ? STRIP.fast : dir ? STRIP.back : STRIP.idle) : dir * 266,
+        strip
+          ? 45
+          : this.coast > 0 && dir * this.vx > 0
+            ? 4
+            : ice
               ? dir
-                ? 31
-                : 38
-              : 19,
+                ? 17
+                : 5
+              : grounded
+                ? dir
+                  ? 31
+                  : 38
+                : 19,
       );
-    const belt = grounded && under.kind === "belt" ? 82 : 0;
     if (this.buffer > 0 && this.grace > 0) {
       this.vy = -642 * sign;
       this.buffer = 0;
@@ -275,7 +282,7 @@ export class Roller {
       grounded && under.kind === "tram" && this.ground >= 0
         ? net.left(under, t + 1) - net.left(under, t)
         : 0;
-    this.x = clamp(this.x + carry + (this.vx + belt) / HZ, 30, (level.size?.w ?? 1280) - 30);
+    this.x = clamp(this.x + carry + this.vx / HZ, 30, (level.size?.w ?? 1280) - 30);
     const facing = goal.x < level.spawn.x ? -1 : 1;
     if (
       !net.open &&
@@ -315,7 +322,7 @@ export class Roller {
           this.y = next;
           this.ground = i;
           this.vy = 0;
-          this.coast = 0;
+          if (before < 0) this.coast = 0;
           break;
         }
       }
