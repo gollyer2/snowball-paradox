@@ -34,6 +34,16 @@ Returning players can use **Level Select** to find the four new puzzles. Existin
 | 09 · Below the Ice | Whale beneath a frozen sea | Use a return spring to reach the sloping ice bridge. |
 | 11 · The Orrery | Mountains in eclipse | Match a jump to the arrival of the carriage. |
 
+### Gallery
+
+| [The Snowball Machine](press/Snowball-Machine.jpg) | [The Lantern Line](press/Lantern-Line.jpg) |
+| --- | --- |
+| ![A spring in the workshop](press/Snowball-Machine.jpg) | ![Carriage crossing the valley](press/Lantern-Line.jpg) |
+| [The Sky Harbor](press/Sky-Harbor.jpg) | [Below the Ice](press/Below-the-Ice.jpg) |
+| ![Echoes in twin winds](press/Sky-Harbor.jpg) | ![The reverse spring](press/Below-the-Ice.jpg) |
+| [The Orrery](press/Orrery.jpg) | [All twelve memories](press/Level-Select.jpg) |
+| ![The paired bells beneath the eclipse](press/Orrery.jpg) | ![Illustrated level selection](press/Level-Select.jpg) |
+
 ## Building locally
 
 Tested with Node 24, Python 3.10, Phaser 4.3.0 and Vite 8. Use a shell in this folder. The committed textures already work. Rebuilding the art separately uses Pillow and the scripts in tools.

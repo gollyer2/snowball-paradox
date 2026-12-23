@@ -59,3 +59,7 @@ The wheel mounts follow the rail slope, the snowball has a shadow against bright
 All 18 automated tests passed. Headless Chrome completed the extracted ZIP and headless Edge completed the standalone HTML, including replays of the opening and closing puzzles, pause, undo, retry, unlocks and Continue. No page errors or external requests were reported. The real-time Chrome check covered the first crossing, audio, mute, slower clock and settings after reload. Reviewed the game at 1280 by 720 and checked the smaller 800 by 450 layout. Human play time remains unmeasured.
 
 The ZIP contains 40 files matching the production build byte for byte. Its SHA-256 is 2126C41B80911686BEDAD4CDDE1BC2DFFB0DC5C87A6C96EC29BC2668F5C8E1F4. All expansion records were made with the isolated local Pylon profile.
+
+## Gallery
+
+The README includes a visual tour of the workshop, four new locations and Level Select. Its screenshots come from the packaged game. The gallery stays outside the playable archive.
