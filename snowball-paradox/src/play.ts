@@ -1,10 +1,19 @@
 import { Loop } from "./loop.ts";
-import { levels } from "./levels.ts";
+import { levels, chapters } from "./levels.ts";
 import { Stage } from "./stage.ts";
 import { tones } from "./instruments.ts";
 import { Choir } from "./choir.ts";
-import { MAX, LIMIT, HZ } from "./world.ts";
-import { save, restore, defaults, complete } from "./save.ts";
+import { MAX, LIMIT, HZ, abilities } from "./world.ts";
+import {
+  save,
+  restore,
+  defaults,
+  complete,
+  MAIN,
+  marked,
+  available,
+} from "./save.ts";
+import { nearEcho } from "./physics.ts";
 import { overlaps } from "./signals.ts";
 type Page =
   | "menu"
@@ -46,6 +55,20 @@ export class TheGame {
   solved?: Loop;
   keys = new Set<string>();
   jump = false;
+  skill = false;
+  second = false;
+  book = 0;
+  get solo() {
+    return this.world.level.sensors.length === 0;
+  }
+  get extra() {
+    return this.level >= MAIN;
+  }
+  get label() {
+    return this.extra
+      ? "Archive " + (this.level === MAIN ? "A" : "B")
+      : "Memory " + num(this.level + 1);
+  }
   waiting = true;
   fraction = 0;
   win = 0;
@@ -72,6 +95,8 @@ export class TheGame {
       () => {
         this.keys.clear();
         this.jump = false;
+        this.skill = false;
+        this.second = false;
         if (this.mode === "play" || this.mode === "replay") this.pause();
       },
       { signal },
@@ -117,13 +142,15 @@ export class TheGame {
     document.documentElement.classList.toggle("still", this.data.still);
   }
   get final() {
-    return this.level === levels.length - 1;
+    return this.level === MAIN - 1;
   }
   show(page: Page) {
     this.mode = page;
     this.motion();
     this.keys.clear();
     this.jump = false;
+    this.skill = false;
+    this.second = false;
     const s = this.data,
       b = button,
       back = b("back", "Back", true);
@@ -135,6 +162,7 @@ export class TheGame {
       "</h2>" +
       html +
       "</section></div>";
+    const { skill, secondary } = this.world.level;
     let html = "";
     switch (page) {
       case "menu":
@@ -189,37 +217,67 @@ export class TheGame {
         );
         break;
       }
-      case "select":
-        html = sheet(
-          "Level Select",
-          '<div class="grid">' +
-            levels
-              .map((l, i) =>
-                b(
-                  "level" + i,
-                  '<img alt="" src="' +
-                    ((window as any).embedded?.["winter" + l.art] ??
-                      "./winter" + l.art + ".webp") +
-                    '"><b>' +
-                    num(i + 1) +
-                    "</b><span>" +
-                    l.name +
-                    "</span><i>" +
-                    (s.cleared & (1 << i)
-                      ? "✓"
-                      : i > s.unlocked
-                        ? '<svg aria-label="Locked" viewBox="0 0 20 24"><path d="M5 10V7a5 5 0 0 1 10 0v3M3 10H17V21H3Z" stroke="currentColor" stroke-width="2" fill="none"/></svg>'
-                        : "") +
-                    "</i>",
-                  false,
-                  i > s.unlocked,
-                ),
-              )
-              .join("") +
-            "</div>" +
-            back,
-        );
+      case "select": {
+        const tabs = chapters
+          .map(
+            (_, j) =>
+              '<button data-action="book' +
+              j +
+              '" aria-pressed="' +
+              (j === this.book) +
+              '">' +
+              (j === 6 ? "Archive" : num(5 * j + 1) + " – " + num(5 * j + 5)) +
+              "</button>",
+          )
+          .join("");
+        const [title, subtitle] = chapters[this.book];
+        const start = this.book * 5;
+        const cards = levels
+          .slice(start, start + 5)
+          .map((l, k) => {
+            const i = start + k,
+              img =
+                (window as any).embedded?.["winter" + l.art] ??
+                "./winter" + l.art + ".webp";
+            const locked = !available(s, i);
+            const status = marked(s, i)
+              ? "✓"
+              : locked
+                ? '<svg aria-label="Locked" viewBox="0 0 20 24"><path d="M5 10V7a5 5 0 0 1 10 0v3M3 10H17V21H3Z" stroke="currentColor" stroke-width="2" fill="none"/></svg>'
+                : "";
+            return b(
+              "level" + i,
+              '<img alt="" src="' +
+                img +
+                '"><b>' +
+                (i < MAIN ? num(i + 1) : k ? "B" : "A") +
+                "</b><span>" +
+                l.name +
+                "</span><i>" +
+                status +
+                "</i>",
+              false,
+              locked,
+            );
+          })
+          .join("");
+        html =
+          '<div class="veil"><section class="atlas"><div class="small">Level select &nbsp; · &nbsp; ' +
+          levels.slice(0, MAIN).filter((_, i) => marked(s, i)).length +
+          " / 30 complete</div>" +
+          '<nav class="tabs">' +
+          tabs +
+          "</nav><h2>" +
+          title +
+          "</h2><p>" +
+          subtitle +
+          '</p><div class="grid">' +
+          cards +
+          "</div>" +
+          back +
+          "</section></div>";
         break;
+      }
       case "pause":
         html = sheet(
           "Time stands still",
@@ -230,6 +288,7 @@ export class TheGame {
                 b("restart", "Restart puzzle") +
                 b("hint", "Show hint")
               : b("skip", "End replay")) +
+            b("select", "Level Select") +
             b("settings", "Settings") +
             b("menu", "Main menu"),
         );
@@ -239,7 +298,11 @@ export class TheGame {
           this.world.level.name,
           "<p>" +
             this.world.level.hint +
-            "</p><p>Each ten-second loop leaves a copy of your path. Press E to let the clock run out with the keys released.</p>" +
+            "</p><p>" +
+            (this.solo
+              ? "R restarts the run. Relaxed pace in Settings gives you more time to react."
+              : "Each ten-second loop leaves a copy of your path. Press E to finish a loop early.") +
+            "</p>" +
             b("resume", "Resume", true),
         );
         break;
@@ -262,11 +325,11 @@ export class TheGame {
           '"><div class="small">' +
           (page === "outro"
             ? "The final snowfall"
-            : "Memory " +
-              num(this.level + 1) +
+            : this.label +
               " · " +
-              n +
-              (n === 1 ? " echo" : " echoes")) +
+              (this.solo
+                ? (this.world.tick / HZ).toFixed(2) + " seconds"
+                : n + (n === 1 ? " echo" : " echoes"))) +
           "</div><h2>" +
           (page === "outro" ? "The kingdom wakes." : "Time flows again.") +
           "</h2>" +
@@ -274,7 +337,11 @@ export class TheGame {
             ? '<p class="tag">Every yesterday brought us here.</p>'
             : "") +
           "<div>" +
-          b("next", this.final ? "Return home" : "Next level", true) +
+          b(
+            "next",
+            this.final || this.extra ? "Return home" : "Next level",
+            true,
+          ) +
           b("replay", "Replay solution") +
           b("select", "Level Select") +
           "</div></section>";
@@ -286,7 +353,7 @@ export class TheGame {
           '<div class="head"><div><div class="small">' +
           (page === "replay"
             ? "Solution replay"
-            : "Memory " + num(this.level + 1) + " / " + num(levels.length)) +
+            : this.label + (this.extra ? "" : " / 30")) +
           '</div><div class="name">' +
           this.world.level.name +
           '</div></div><div class="time"><strong id="read"></strong><canvas id="clock" width="600" height="54"></canvas></div><div class="corner"><span id="echo"></span>' +
@@ -300,9 +367,19 @@ export class TheGame {
               "</span><span>" +
               key("Space", "Jump") +
               "</span>" +
-              b("finish", key("E", "Finish loop")) +
+              (skill
+                ? '<span class="power">' +
+                  key("X", abilities[skill]) +
+                  "</span>"
+                : "") +
+              (secondary
+                ? '<span class="power">' +
+                  key("Shift", abilities[secondary]) +
+                  "</span>"
+                : "") +
+              (this.solo ? "" : b("finish", key("E", "Finish loop"))) +
               b("retry", key("R", "Retry")) +
-              b("undo", key("⌫", "Undo echo")) +
+              (this.solo ? "" : b("undo", key("⌫", "Undo echo"))) +
               b("pause", key("Esc", "Pause"))
             : b("skip", "Enter · End replay")) +
           "</div>";
@@ -313,7 +390,7 @@ export class TheGame {
   }
   start(i: number) {
     this.level = i;
-    this.data.current = i;
+    if (i < MAIN) this.data.current = i;
     this.data.started = true;
     this.persist();
     this.world = new Loop(levels[i]);
@@ -342,6 +419,11 @@ export class TheGame {
       id !== "skip"
     )
       return;
+    if (id.startsWith("book")) {
+      this.book = Number(id.slice(4));
+      this.show("select");
+      return;
+    }
     if (id.startsWith("level")) {
       this.start(+id.slice(5));
       return;
@@ -354,6 +436,12 @@ export class TheGame {
         this.start(this.data.current);
         break;
       case "select":
+        this.book = Math.floor(
+          (this.mode === "menu" ? this.data.current : this.level) / 5,
+        );
+        this.back = this.mode;
+        this.show("select");
+        break;
       case "settings":
       case "credits":
         this.back = this.mode;
@@ -393,7 +481,7 @@ export class TheGame {
         this.show("play");
         break;
       case "finish":
-        if (!l.tick || this.stage.rewind) return;
+        if (this.solo || !l.tick || this.stage.rewind) return;
         const stoppedAt = l.tick;
         l.finish();
         this.resolve(stoppedAt);
@@ -413,7 +501,7 @@ export class TheGame {
         this.show(this.final ? "outro" : "won");
         break;
       case "next":
-        if (this.final) this.show("menu");
+        if (this.final || this.extra) this.show("menu");
         else this.start(this.level + 1);
         break;
     }
@@ -458,14 +546,23 @@ export class TheGame {
       else if (k === "KeyH") this.action("hint");
       else if (k === "KeyE") this.action("finish");
       else if (
-        ["ArrowLeft", "ArrowRight", "KeyA", "KeyD", "Space", "Enter"].includes(
-          k,
-        )
+        [
+          "ArrowLeft",
+          "ArrowRight",
+          "KeyA",
+          "KeyD",
+          "Space",
+          "Enter",
+          ...(this.world.level.skill ? ["KeyX"] : []),
+          ...(this.world.level.secondary ? ["ShiftLeft", "ShiftRight"] : []),
+        ].includes(k)
       ) {
         this.keys.add(k);
         this.waiting = false;
         this.ttl = 0;
         if (k === "Space") this.jump = true;
+        if (k === "KeyX") this.skill = true;
+        if (k.startsWith("Shift")) this.second = true;
       }
     } else if (k === "Enter") {
       if (this.mode === "replay") this.action("skip");
@@ -489,7 +586,31 @@ export class TheGame {
     if (read.textContent !== timeLabel) read.textContent = timeLabel;
     read.style.color = l.tick > 480 ? "#ffd18d" : "";
     const echo = document.getElementById("echo")!,
-      count = n + (n === 1 ? " echo" : " echoes");
+      p = l.actors.at(-1)!,
+      count = l.level.charges
+        ? l.level.charges - (p.steps?.length ?? 0) + " ice left"
+        : l.level.twin
+          ? p.twin?.parked
+            ? "Blue held"
+            : l.level.twin.mirror
+              ? "Mirrored"
+              : "Parallel"
+          : l.level.skill === "flip"
+            ? p.flipped
+              ? "Gravity ↑"
+              : "Gravity ↓"
+            : l.level.skill === "swing"
+              ? p.rope
+                ? p.vy < -180
+                  ? "Release X"
+                  : "Swinging"
+                : "Hold X"
+              : l.level.skill === "vault" &&
+                  n &&
+                  l.actors.slice(0, -1).some((q) => nearEcho(p, q)) &&
+                  !p.vault
+                ? n + (n === 1 ? " echo" : " echoes") + " · X ↟"
+                : n + (n === 1 ? " echo" : " echoes");
     if (echo.textContent !== count) echo.textContent = count;
     const c = (
       document.getElementById("clock") as HTMLCanvasElement
@@ -510,7 +631,9 @@ export class TheGame {
     let msg = l.level.task;
     if (this.level === 0 && this.data.hints) {
       if (n && l.tracks.some((tr) => overlaps(tr[LIMIT], l.level.sensors[0])))
-        msg = "Follow the light across the bridge. Jump to the clock.";
+        msg = l.hero.broken
+          ? "Jump onto the high step to reach the clock."
+          : "Roll right. Press X near the violet wall to dash through it.";
       else if (n && !l.net.active[0])
         msg =
           "Your echo left the plate. Undo it with Backspace, then stop on the diamond.";
@@ -521,38 +644,75 @@ export class TheGame {
         msg =
           "Roll left to the diamond. In ten seconds, your path becomes an echo.";
     }
-    if (this.data.hints && (l.level.art === 9 || l.level.art === 12) && !n)
+    if (this.data.hints && (this.level === 3 || this.level === 28) && !n)
       msg = l.net.active[0]
         ? "Press E to leave your echo at the signal."
         : "Stop on the left diamond to send the carriage across.";
     if (
       this.data.hints &&
-      (l.level.art === 9 || l.level.art === 12) &&
+      (this.level === 3 || this.level === 28) &&
       n &&
       l.net.position(l.tick) === 1
     )
-      msg = l.net.open ? "Jump from the carriage to the clock." : l.level.task;
-    if (this.data.hints && l.level.art === 11 && n === 1)
+      msg = l.net.open
+        ? this.level === 3
+          ? "Jump right and press X at the peak to dash across."
+          : "Press X beside your echo and steer right to the clock."
+        : l.level.task;
+    if (this.data.hints && this.level === 27 && n === 1)
       msg = l.net.active[1]
         ? "Press E to hold the ice bridge open."
         : "Roll right. Let go as the spring throws you toward the high diamond.";
-    if (this.data.hints && l.level.art === 10 && !n)
+    if (this.data.hints && this.level === 30 && !n)
       msg = this.waiting
         ? "Press Enter to start on the center diamond."
         : "Stay on the center diamond and press E to leave an echo.";
-    if (this.data.hints && l.level.art === 10 && l.net.open)
+    if (this.data.hints && this.level === 30 && l.net.open)
       msg = "Drift left out of the wind. Jump from the ledge to the clock.";
-    if (this.data.hints && l.level.art === 2)
+    if (this.data.hints && this.level === 2)
       msg = !n
         ? l.net.active[0]
           ? "Press E to leave your echo on the diamond."
-          : "Roll left to power the spring. Leave your echo on the diamond."
+          : "Dash left with X. Leave your echo on the diamond."
         : "Ride the spring to the cog, then jump to the clock.";
-    if (this.data.hints && l.level.art === 12 && n === 1 && !l.net.active[1])
+    if (this.data.hints && this.level === 28 && n === 1 && !l.net.active[1])
       msg =
         "Wait on the small left ledge. Jump to the bell when the timer reads 7.5 s.";
     if (this.waiting && this.final && n >= 3 && this.data.hints)
-      msg = "Press Enter to let the wind carry you.";
+      msg = "Jump to the right echo. Press X and steer left to the high bell.";
+    if (this.data.hints && this.level === 1 && n > 0)
+      msg =
+        "Jump to the right cog, dash through the wall with X, then jump again.";
+    if (this.data.hints && this.level === 4 && n >= 2)
+      msg = "Ride up again and press X to dash through the ice.";
+    if (this.data.hints && this.level === 28 && n === 2)
+      msg = "Record a ride on the carriage. Stay aboard at the far end.";
+    if (this.data.hints && this.final && n < 3)
+      msg = [
+        "Leave an echo on the left diamond.",
+        "Now leave an echo on the right diamond.",
+        "Jump left twice to record the low bell.",
+      ][n];
+    if (this.data.hints && this.level === 25) {
+      msg =
+        n === 0
+          ? "Jump left to the outer bell and press E."
+          : n === 1
+            ? "Record the same jump toward the right bell."
+            : l.net.open
+              ? "Roll right. Jump from the last bell to the clock."
+              : "Start with X to vault straight up beside your echoes.";
+    }
+    if (this.data.hints && this.level === 26 && n === 2)
+      msg =
+        "Ride with your echo. Press X near the upper plate to vault onto the cog.";
+    if (this.data.hints && this.level === 27 && n === 2)
+      msg = "Ride the spring and roll left. Stop by the cog and press E.";
+    if (this.data.hints && this.level === 27 && n >= 3)
+      msg =
+        "Ride the spring. Press X beside your echo on the cog to vault left.";
+    if (this.data.hints && this.final && n >= 3 && l.net.open)
+      msg = "Run along the gold bridge. Dash with Shift across the last gap.";
     if (!this.data.hints && !this.waiting) msg = "";
     if (this.ttl > 0) msg = this.banner;
     if (this.mode === "replay") msg = "";
@@ -587,8 +747,16 @@ export class TheGame {
       return;
     }
     this.stage.windBack(l, at);
-    if (l.state === "lost") {
-      this.notice("Missed the landing. Your echoes are safe.");
+    if (l.state === "lost" || this.solo) {
+      this.notice(
+        this.solo
+          ? l.state === "end"
+            ? "Time ran out. Move to try again."
+            : l.hero.dead
+              ? "Avoid the red thorns. Move to try again."
+              : "Move to try again. H shows a hint."
+          : "Missed the landing. Your echoes are safe.",
+      );
       l.retry();
     } else {
       l.record();
@@ -599,6 +767,8 @@ export class TheGame {
     this.audio.rewind();
     this.waiting = true;
     this.jump = false;
+    this.skill = false;
+    this.second = false;
     this.keys.clear();
     this.fraction = 0;
   }
@@ -628,10 +798,20 @@ export class TheGame {
         while (this.fraction >= 1 && this.mode !== "full" && !this.win) {
           this.fraction--;
           l.advance(
-            { dir, jump: this.jump },
+            {
+              dir,
+              jump: this.jump,
+              skill: this.skill,
+              hold: this.keys.has("KeyX"),
+              second: this.second,
+              altHold:
+                this.keys.has("ShiftLeft") || this.keys.has("ShiftRight"),
+            },
             this.mode === "replay" ? this.solved!.path : undefined,
           );
           this.jump = false;
+          this.skill = false;
+          this.second = false;
           this.resolve();
         }
       }

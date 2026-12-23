@@ -59,7 +59,7 @@ const sky = [
     "Start by flipping up as you roll right. Drop before the first hanging thorn, then rise again before the lower thorn. Flip down to the door.",
     [
       g(0, 540, 290),
-      roof(120, 196, 390),
+      roof(85, 196, 425),
       g(386, 476, 374),
       roof(670, 201, 420),
       g(970, 456, 310),
@@ -309,12 +309,19 @@ const pairs = [
   twins(
     "The Twin Peaks",
     16,
-    "Match the edges. Jump together twice and stop at both clocks.",
-    "At the first blue edge hold X until white reaches its own edge. Release X, jump and keep right. Jump again from the next island. Park blue at the door with X.",
+    "Line up the jumps. Dash through both violet walls with Shift.",
+    "At the first blue edge hold X until white reaches its own edge. Release X, jump and keep right. Jump again from the next island and press Shift on the way up to dash through both walls.",
     false,
     950,
-    [g(0, 561, 443), g(564, 514, 263), g(960, 559, 320)],
-    [g(0, 288, 260), g(354, 241, 326), g(750, 286, 305)],
+    [g(0, 561, 443), g(564, 514, 263), g(960, 495, 320)],
+    [g(0, 288, 260), g(354, 241, 326), g(758, 233, 345)],
+    {
+      secondary: "dash",
+      blocks: [
+        { ...glass(927, 510), lane: 1, top: 310 },
+        { ...glass(718, 233), lane: 2, top: 78 },
+      ],
+    },
   ),
 ];
 export const newChapters = [...sky, ...swing, ...craft, ...pairs];

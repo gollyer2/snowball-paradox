@@ -99,6 +99,22 @@ export class Choir {
   }
   pulse(e: Pulse, bell = false) {
     switch (e.kind) {
+      case "ability":
+        this.brush(1240, 0.2, 0.18);
+        this.tone(
+          [62, 76, 57, 81, 69, 69][e.id ?? 0],
+          0,
+          0.44,
+          0.092,
+          false,
+          "sine",
+          e.id === 1 ? -12 : 12,
+        );
+        break;
+      case "break":
+        this.brush(2780, 0.4, 0.32);
+        this.ring(81, 0, 0.064);
+        break;
       case "jump":
         this.brush(1720, 0.26, 0.23);
         this.tone(65, 0, 0.24, 0.055, false, "sine", 7);

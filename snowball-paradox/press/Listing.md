@@ -2,15 +2,15 @@
 
 *Yesterday is your greatest ally.*
 
-The clock resets every ten seconds. Your snowball returns to the start, and a crystal echo rolls along the path you just took.
+Every ten seconds the clock resets. In the first valley, your last run comes back as a crystal echo. By the final snowfall, you can jump from the back of your past self.
 
-Leave one version of yourself on a switch. Let another catch the lift. Then listen as three snowballs ring three bells together. Each echo adds a voice to the music, and every puzzle ends with a chance to watch the whole performance again.
+Dash through violet ice. Turn the world upside down. Swing through a forest of bell ropes and build a staircase while you fall. Then guide two snowballs at once, even when they roll in opposite directions.
 
-Ride a lantern carriage through a hanging bell, catch the wind beneath the airships and launch across the ice beneath a whale. Twelve puzzles lead from the frozen bridge to the last clock above the kingdom.
+Choose any of six chapters, each with five puzzles. Two more classic puzzles await in the Archive.
 
 ## How to play
 
-Use **A / D** or **← / →** to roll and **Space** to jump. Press **E** to finish a loop early. **R** retries the current loop, **Backspace** removes the newest echo, and **Escape** pauses. Press **H** for a hint.
+Use **A / D** or **← / →** to roll and **Space** to jump. Use **X** for the chapter ability and **Shift** for a second ability when shown. Press **E** in echo puzzles to finish a loop early. **R** retries the current loop, **Backspace** removes the newest echo, and **Escape** pauses. Press **H** for a hint.
 
 A desktop keyboard is required. The game saves level progress in your browser. Relaxed pace, reduced motion, fewer particles and separate volume controls are available in Settings.
 

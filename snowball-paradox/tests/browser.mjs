@@ -105,6 +105,12 @@ try {
     .locator(".grid img")
     .evaluateAll((imgs) => Promise.all(imgs.map((img) => img.decode())));
   await snap("locked");
+  for (let i = 0; i < 6; i++) {
+    await click("book" + i);
+    const playable = tab.locator(".grid button:not(:disabled)");
+    assert.equal(await playable.count(), 1);
+    assert.equal(await playable.getAttribute("data-action"), "level" + i * 5);
+  }
   await click("back");
   await press("Enter");
   await tab.evaluate(() => window.freeze());
@@ -133,13 +139,34 @@ try {
   assert.match(await read(), /0 echoes/);
   for (const [i, takes] of routes.entries()) {
     const level = i + 1;
+    if (level > 30) {
+      await click("select");
+      await click("book6");
+      await click("level" + i);
+    }
     await step(2);
     await snap("level" + level);
+    if ([6, 11, 16, 21, 26].includes(level)) {
+      await press("h");
+      const sheet = await tab.locator(".stack").boundingBox();
+      assert.ok(sheet.y >= 0 && sheet.y + sheet.height <= 721);
+      await press("Escape");
+    }
+    if (level === 6) {
+      await press("Enter");
+      await step(638);
+      assert.ok(!(await read()).includes("echo"));
+    }
     for (const [j, take] of takes.entries()) {
-      let held = null,
+      let power = null,
+        held = null,
         now = 0;
       const advance = async (target) => {
-        const mid = [89, 88, 78, 149, 89, 83, 87, 172, 78, 78, 199, 112][i];
+        const mid = [
+          79, 88, 78, 149, 190, 103, 112, 97, 84, 92, 76, 83, 82, 101, 83, 94,
+          117, 127, 111, 125, 179, 93, 119, 128, 166, 46, 242, 202, 261, 144,
+          83, 78,
+        ][i];
         if (j === takes.length - 1 && now < mid && target >= mid) {
           await step(mid - now);
           now = mid;
@@ -148,9 +175,12 @@ try {
         await step(target - now);
         now = target;
       };
-      for (const [t, dir, jump] of take) {
+      for (const [t, dir, jump, action] of take) {
         await advance(t);
         if (held) await tab.keyboard.up(held);
+        if (power) await tab.keyboard.up(power);
+        power = action === "x" ? "x" : action === "s" ? "Shift" : null;
+        if (power) await tab.keyboard.down(power);
         held = dir === 0 ? null : dir === -1 ? "a" : "d";
         if (held) await tab.keyboard.down(held);
         if (!held && t === 0) await press("Enter");
@@ -163,10 +193,11 @@ try {
         assert.ok((await read()).includes(j + 1 + " echo"), await read());
       } else {
         await advance(355);
-        if (level === routes.length) await snap("dawn");
-        await step(level === routes.length ? 200 : 78);
+        if (level === 30) await snap("dawn");
+        await step(level === 30 ? 200 : 78);
       }
       if (held) await tab.keyboard.up(held);
+      if (power) await tab.keyboard.up(power);
     }
     await snap("solved" + level);
     console.log(
@@ -176,16 +207,16 @@ try {
     );
     assert.match(
       await read(),
-      i === routes.length - 1 ? /kingdom wakes/ : /Time flows again/,
+      level === 30 ? /kingdom wakes/ : /Time flows again/,
     );
-    if (i === 0 || i === routes.length - 1) {
+    if ([1, 6, 14, 18, 23, 30].includes(level)) {
       await click("replay");
       await step(125);
       await snap("replay" + level);
-      await step(i === routes.length - 1 ? 420 : 190);
+      await step(level === 30 ? 475 : 320);
       assert.match(
         await read(),
-        i === routes.length - 1 ? /kingdom wakes/ : /Time flows again/,
+        level === 30 ? /kingdom wakes/ : /Time flows again/,
       );
     }
     await press("Enter");
@@ -197,11 +228,25 @@ try {
     .locator(".grid img")
     .evaluateAll((imgs) => Promise.all(imgs.map((img) => img.decode())));
   await snap("select");
-  assert.equal(await tab.locator(".grid img").count(), routes.length);
-  assert.equal(
-    await tab.locator(".grid button:not(:disabled)").count(),
-    routes.length,
-  );
+  for (let j = 0; j <= 6; j++) {
+    await click("book" + j);
+    await tab
+      .locator(".grid img")
+      .evaluateAll((imgs) => Promise.all(imgs.map((img) => img.decode())));
+    await snap("chapter" + (j + 1));
+    assert.equal(await tab.locator(".grid img").count(), j === 6 ? 2 : 5);
+    assert.equal(
+      await tab.locator(".grid button:not(:disabled)").count(),
+      j === 6 ? 2 : 5,
+    );
+    assert.equal(
+      await tab
+        .locator(".grid button i")
+        .allTextContents()
+        .then((a) => a.every((x) => x === "✓")),
+      true,
+    );
+  }
   await click("back");
   await click("continue");
   assert.match(await read(), /The Final Snowfall/);

@@ -27,7 +27,7 @@ const firstEdition: Level[] = [
     floors: [
       g(0, 552, 995),
       g(0, 440, 301),
-      g(658, 440, 374),
+      g(658, 440, 522),
       g(1000, 342, 280),
     ],
     sensors: [key(173, 440, 90), key(822, 440, 90)],
@@ -193,9 +193,11 @@ const firstEdition: Level[] = [
   },
   {
     name: "The Final Snowfall",
+    secondary: "dash",
+    blocks: [{ ...glass(931, 244), top: 88 }],
     art: 8,
     task: "Hold both diamonds. Vault from the right echo to the high bell.",
-    hint: "Keep one echo on each side diamond. A third jumps left twice to the low bell. On the last loop, jump to the right plate, vault left from its echo with X, and turn back toward the door above the middle bell.",
+    hint: "Keep one echo on each side diamond. A third jumps left twice to the low bell. On the last loop, jump to the right plate, vault left from its echo with X, and turn back toward the door above the middle bell. Dash with Shift through the last violet wall.",
     spawn: { x: 538, y: 578 },
     goal: { x: 1156, y: 244 },
     floors: [
@@ -204,7 +206,8 @@ const firstEdition: Level[] = [
       g(0, 363, 170),
       g(698, 469, 258),
       g(400, 244, 281),
-      g(681, 244, 369, "bridge", 0, -1),
+      g(681, 244, 222, "bridge", 0, -1),
+      g(965, 244, 85, "bridge", 0, -1),
       g(1050, 244, 230),
     ],
     sensors: [pad(257, 469), pad(819, 469), bell(89, 363), bell(539, 244)],

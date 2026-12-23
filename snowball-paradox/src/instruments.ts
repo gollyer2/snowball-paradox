@@ -244,6 +244,7 @@ export class Instruments {
     c.save();
     if (carriage(f)) this.rail(f, l);
     c.translate(net.left(f, tick), net.height(f, tick));
+    if (f.ceiling) c.scale(1, -1);
     c.transform(1, -f.rise / w, 0, 1, 0, 0);
     if (kind === "belt") {
       this.piece("ledges", [27, 247, 1188, 147], -12, 25, w + 89, 40);
@@ -548,12 +549,17 @@ export class Instruments {
     }
     c.restore();
   }
-  door(l: Loop, t: number) {
+  door(l: Loop, t: number, blue = false) {
     const c = this.c,
-      { goal, chord } = l.level,
+      goal = blue ? l.level.twin!.goal : l.level.goal,
+      { chord } = l.level,
       { open, active, chordUntil } = l.net;
     c.save();
     c.translate(goal.x, goal.y);
+    if (blue) {
+      c.filter = "hue-rotate(148deg)";
+      c.scale(0.88, 0.88);
+    }
     if (open) this.glow(0, -57, 124, "#ffbf52", 0.51);
     c.save();
     c.shadowColor = "#051633a6";

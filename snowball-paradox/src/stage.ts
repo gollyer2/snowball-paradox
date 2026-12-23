@@ -1,12 +1,20 @@
 import { Instruments, tones } from "./instruments.ts";
-import { clamp, LIMIT, type Pulse, type Track } from "./world.ts";
+import {
+  clamp,
+  LIMIT,
+  type Pulse,
+  type Track,
+  type Frame,
+  type Level,
+} from "./world.ts";
+import { nearEcho } from "./physics.ts";
 import type { Loop } from "./loop.ts";
 const tau = 2 * Math.PI;
 const rand = (i: number) => Math.abs(Math.sin(i * 761.1) * 1834.7) % 1;
 export class Stage extends Instruments {
   rewindTracks: Track[] = [];
   rewindAt = 0;
-  scenery?: { art: number; layer: HTMLCanvasElement };
+  scenery?: { level: Level; layer: HTMLCanvasElement };
   windBack(l: Loop, at = l.tick) {
     this.rewind = 1;
     this.rewindAt = at;
@@ -14,7 +22,7 @@ export class Stage extends Instruments {
     this.bloom = 0;
   }
   sceneryFor(l: Loop) {
-    if (this.scenery?.art === l.level.art) return this.scenery.layer;
+    if (this.scenery?.level === l.level) return this.scenery.layer;
     const layer = document.createElement("canvas");
     layer.width = 1280;
     layer.height = 720;
@@ -24,7 +32,7 @@ export class Stage extends Instruments {
     for (const f of [...l.level.floors].sort((a, b) => a.y - b.y)) {
       if (f.kind === "snow" || f.kind === "ice") brush.floor(f, l, 0);
     }
-    this.scenery = { art: l.level.art, layer };
+    this.scenery = { level: l.level, layer };
     return layer;
   }
   clock = 0;
@@ -63,6 +71,11 @@ export class Stage extends Instruments {
     }
   }
   effect(e: Pulse) {
+    if (e.kind === "break")
+      for (let i = -3; i <= 3; i++)
+        this.spark(e.at.x, e.at.y + i * 18, 7, "#efd7ff");
+    if (e.kind === "ability")
+      this.spark(e.at.x, e.at.y, 18, e.id === 2 ? "#ffd585" : "#adfaff");
     if (e.kind === "bloom") this.bloom = 1;
     if (e.kind === "win") this.flare = 1;
     if (e.kind === "launch") this.spring = 1;
@@ -163,6 +176,187 @@ export class Stage extends Instruments {
     }
     c.restore();
   }
+
+  obstacles(l: Loop, p: Frame, t: number) {
+    const c = this.c;
+    for (const [i, b] of (l.level.blocks ?? []).entries()) {
+      if (((b.lane === 2 ? p.twin : p)?.broken ?? 0) & (1 << i)) continue;
+      const h = b.bottom - b.top;
+      c.save();
+      c.translate(b.x, b.bottom);
+      if (b.glass) {
+        // Facets are sized against the wall in the collision map.
+        const g = c.createLinearGradient(-18, 0, 18, 0);
+        ["#312358", "#8759d6", "#edbfff", "#9d62e4", "#513481"].forEach(
+          (col, j) => g.addColorStop(j * 0.25, col),
+        );
+        c.shadowBlur = 14;
+        c.shadowColor = "#bb7aff";
+        this.path(
+          "M-12 0 L-14 " +
+            (-h + 32) +
+            " L2 " +
+            -h +
+            " L14 " +
+            (-h + 27) +
+            " L10 0Z",
+          g,
+          "#ffdcff",
+          1.6,
+        );
+        c.shadowBlur = 0;
+        for (let y = -h + 40; y < -12; y += 46) {
+          this.line("#fff3ffb0", 1.35, -12, y, 2, y + 22, 12, y + 6);
+          this.line("#4b258fa1", 2, 3, y + 22, -8, y + 42);
+          this.glow(0, y, 16, "#ed96ff", 0.37 + 0.24 * Math.cos(y + t * 3));
+        }
+        this.path(
+          "M-19 0L-26 -45 -16 -37 -5 0Z M15 0 L21 -57 29 -41 22 0Z",
+          "#936dd7",
+          "#ffebff",
+          1,
+        );
+        this.gem(0, -h * 0.48, 16, "#452753", "#fcedff");
+        c.translate(0, -h * 0.48);
+        if (l.level.secondary === "dash") {
+          this.path("M-3 7V0H-7L0 -8 7 0H3V7Z", "#ffedff");
+        } else {
+          this.line("#fff2ff", 2.5, -4, -5, 4, 5);
+          this.line("#fff2ff", 2.5, 4, -5, -4, 5);
+        }
+      } else {
+        const g = c.createLinearGradient(-13, 0, 14, 0);
+        ["#470f32", "#ac274d", "#ff805c", "#c5314e", "#561637"].forEach(
+          (col, j) => g.addColorStop(j * 0.25, col),
+        );
+        this.glow(0, -h / 2, 58, "#ff4141", 0.39);
+        this.path(
+          "M0 0 L-10 -25 L-9 " +
+            (-h + 24) +
+            " L0 " +
+            -h +
+            " L10 " +
+            (-h + 24) +
+            " L10 -25Z",
+          g,
+          "#ffcaae",
+          1.8,
+        );
+        const n = Math.max(1, Math.floor(h / 33));
+        for (let j = 0; j < n; j++) {
+          c.save();
+          c.translate(0, (-h * (j + 0.5)) / n);
+          c.scale(j % 2 ? -1 : 1, 1);
+          this.path(
+            "M-4 9 Q-16 12 -23 -15 L-4 -1 8 -11 L20 13 6 6Z",
+            g,
+            "#ffb8a7",
+            1.4,
+          );
+          this.gem(0, 0, 5, "#ff845f", "#ffeade");
+          c.restore();
+        }
+      }
+      c.restore();
+    }
+    for (const f of p.steps ?? []) {
+      c.save();
+      c.shadowBlur = 13;
+      c.shadowColor = "#78e5ff";
+      this.piece("ledges", [17, 879, 1223, 280], f.x - 2, f.y - 5, f.w + 4, 44);
+      c.restore();
+      for (let j = 0; j < 4; j++)
+        this.gem(f.x + 25 + 39 * j, f.y + 12, 3, "#e1ffff", "#70d4ec");
+    }
+    if (
+      l.level.charges &&
+      p.ground < 0 &&
+      !p.rope &&
+      !this.rewind &&
+      !l.hero.dead &&
+      p.y > 110 &&
+      p.y < 570 &&
+      (p.steps?.length ?? 0) < l.level.charges
+    ) {
+      c.save();
+      c.setLineDash([3, 5]);
+      this.line("#d2ffffbd", 1.7, p.x - 76, p.y + 23, p.x + 76, p.y + 23);
+      c.restore();
+    }
+    for (const hook of l.level.anchors ?? []) {
+      const { x, y } = hook,
+        lit =
+          hook === p.rope ||
+          (Math.abs(p.x - x) < 265 &&
+            Math.hypot(p.x - x, p.y - y) < 390 &&
+            p.y - y > 40);
+      const g = c.createLinearGradient(x, y - 131, x, y);
+      g.addColorStop(0, "#ffdc9600");
+      g.addColorStop(1, "#eaae51");
+      c.fillStyle = g;
+      c.fillRect(x - 2, y - 131, 4, 126);
+      this.gem(x, y - 39, 7, "#685132");
+      if (lit) this.glow(x, y, 66, "#ffb730", 0.62);
+      this.disk(x, y, 21, "#16162ed9");
+      this.disk(x, y, 21, "#743f23", 8);
+      this.disk(x, y, 21, "#efb358", 5);
+      this.disk(x, y, 20, "#ffedab", 2);
+      this.disk(x, y, 14, lit ? "#fff4bf" : "#a26443", 2);
+      this.gem(x, y, 8, lit ? "#ffe998" : "#60b6de");
+      for (let j = 0; j < 4; j++)
+        this.gem(
+          x + 22 * Math.cos((j * tau) / 4),
+          y + 22 * Math.sin((j * tau) / 4),
+          4,
+          "#73e0ed",
+        );
+    }
+    if (l.level.skill === "vault" && !p.vault && !this.rewind) {
+      for (const q of l.actors.slice(0, -1)) {
+        if (!nearEcho(p, q)) continue;
+        this.line("#ffe495c7", 2.5, p.x, p.y, q.x, q.y);
+        this.glow(q.x, q.y, 51, "#ffc334", 0.42);
+        this.disk(q.x, q.y, 29 + 3 * Math.sin(t * 4), "#ffe6a9c5", 2);
+      }
+    }
+  }
+  power(p: Frame, t: number) {
+    if (p.rope) {
+      const a = p.rope;
+      this.line("#432933", 6, a.x, a.y, p.x, p.y);
+      this.line("#c68d41", 4, a.x, a.y, p.x, p.y);
+      this.line("#fff8cf", 1.7, a.x, a.y, p.x, p.y);
+      for (let j = 1; j <= 6; j++) {
+        const d = j / 7;
+        this.disk(a.x + (p.x - a.x) * d, a.y + (p.y - a.y) * d, 2.4, "#ffdf89");
+      }
+    }
+    if (p.flipped) {
+      this.glow(p.x, p.y, 51, "#d07aff", 0.47);
+      this.line(
+        "#f9eaff",
+        2,
+        p.x - 6,
+        p.y + 35,
+        p.x,
+        p.y + 30,
+        p.x + 6,
+        p.y + 35,
+      );
+    }
+    if (p.dash || p.vault) {
+      this.glow(p.x, p.y, 62, p.dash ? "#c183ff" : "#ffdc80", 0.5);
+      this.disk(
+        p.x,
+        p.y,
+        26,
+        p.dash ? "#f2ceff" : "#fff7b2",
+        2,
+        t * 9,
+        t * 9 + 4,
+      );
+    }
+  }
   draw(
     l: Loop | null,
     dt: number,
@@ -257,10 +451,13 @@ export class Stage extends Instruments {
         if (f.kind !== "snow" && f.kind !== "ice") this.floor(f, l, t);
       for (const m of level.machines) this.device(m, l, t);
       this.door(l, t);
+      if (level.twin) this.door(l, t, true);
       level.sensors.forEach((s, i) => this.sensor(s, i, l, t));
       const backwards = this.rewind > 0 && !still && !!this.rewindTracks.length;
       const k = backwards ? Math.floor(this.rewindAt * this.rewind) : tick;
       const count = backwards ? this.rewindTracks.length - 1 : l.tracks.length;
+      const live = backwards ? this.rewindTracks[count]?.[k] : l.path[k];
+      if (live) this.obstacles(l, live, t);
       for (let j = 0; j <= count; j++) {
         const hero = j === count,
           track = backwards
@@ -270,7 +467,23 @@ export class Stage extends Instruments {
               : l.tracks[j],
           p = track[k];
         if (!p) continue;
-        if (k > 0) this.trail(track, k, hero ? "#fff5ce" : tones[j], !!win);
+        this.power(p, t);
+        if (p.twin) {
+          const q = p.twin;
+          this.ball(q.x, q.y, 20, q.spin, 1, q.ground < 0 ? q.vy : 0);
+          if (q.parked) {
+            this.disk(q.x, q.y, 26, "#90f9ff", 2.5);
+            this.line("#ddffff", 3, q.x - 3, q.y - 41, q.x - 3, q.y - 33);
+            this.line("#ddffff", 3, q.x + 3, q.y - 41, q.x + 3, q.y - 33);
+          }
+        }
+        if (k > 0)
+          this.trail(
+            track,
+            k,
+            hero ? (p.dash ? "#ebbbff" : "#fff5ce") : tones[j],
+            !!win,
+          );
         this.ball(
           p.x,
           p.y,

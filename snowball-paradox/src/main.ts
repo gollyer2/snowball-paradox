@@ -12,7 +12,7 @@ class Winter extends Phaser.Scene {
       "clockwork",
       "ledges",
       "mechanisms",
-      ...Array.from({ length: 13 }, (_, i) => "winter" + i),
+      ...Array.from({ length: 17 }, (_, i) => "winter" + i),
       ...Array.from({ length: 7 }, (_, i) => "orb" + i),
     ];
     for (const k of images)

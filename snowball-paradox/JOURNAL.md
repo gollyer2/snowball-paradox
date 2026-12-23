@@ -69,3 +69,9 @@ The README includes a visual tour of the workshop, four new locations and Level 
 Thirty numbered puzzles now teach dash, gravity, rope swings, ice construction, twin controls and echo vaults in groups of five. Twenty new layouts have no sensors. Ten earlier puzzles gain new movement rules. The two remaining originals sit in an unnumbered archive. The simulation includes the state of each ability and the second ball in recorded frames. Save migration covers both previous versions and all 32 completion flags.
 
 All 40 model tests pass, including the independent five-tick input variations. The reference route for every numbered puzzle fails when the new controls are removed. The Python path audit covers both the campaign and archive.
+
+## The thirty-level edition
+
+Level Select opens the first puzzle in each chapter immediately. The next four unlock as you play. The controls show X for the main action and Shift for combinations. The final twin puzzle asks both balls to dash through violet walls together. The final snowfall combines three echoes, a vault, and one last dash.
+
+All 40 model tests passed, including 260 timing changes. Headless Chrome played all thirty numbered puzzles and two archive puzzles from a local extraction of the ZIP. Headless Edge completed the same routes in the standalone file with no network requests. Checks include one solution replay per chapter, hints, fresh and completed chapter access, individual archive completion marks and Continue after reload. Chrome also passed the real-time first crossing and audio and preferences checks. The ZIP has 44 files matching the production build. Its SHA-256 is 7AB5CA3C0B5DD7EF11D441200F6A1B517F8ED505688934570636F7A51E640DC8. No human difficulty study has been run. This update uses the isolated local Pylon profile.

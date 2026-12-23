@@ -158,6 +158,7 @@ h1 span {
 }
 .title nav button,
 .stack > button,
+.atlas > button,
 .complete button {
   min-width: 16cqw;
   font-size: 1.45cqw;
@@ -237,30 +238,65 @@ input[type="checkbox"] {
   height: 1.75cqw;
 }
 
-.stack:has(.grid) {
-  width: 92%;
-  gap: 0.3cqw;
+.atlas {
+  width: 94cqw;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
-.stack:has(.grid) .emblem img {
-  width: 2.6cqw;
+.atlas h2 {
+  color: #ffebbe;
+  font-size: 4.34cqw;
 }
-.stack:has(.grid) h2 {
-  font-size: 3.64cqw;
-  margin: 0.24cqw 0 1.04cqw;
+.atlas p {
+  color: #dcedff;
+  font-size: 1.42cqw;
+  margin: 0.72cqw auto 2cqw;
+}
+.tabs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1cqw;
+  margin: 1.24cqw 0 2cqw;
+  padding: 0.54cqw 2cqw;
+  border-block: 1px solid #e8cc8a40;
+}
+.tabs button {
+  font-size: 1.17cqw;
+  letter-spacing: 0.05em;
+  padding: 0.6cqw 1.15cqw;
+  border-radius: 0.28cqw;
+  border: 1px solid transparent;
+}
+.tabs button[aria-pressed="true"] {
+  color: var(--gold);
+  background: #d0933e20;
+  border-color: #ffc86980;
+}
+.power {
+  color: #dcfbff;
+}
+.power kbd {
+  color: #b6f7ff;
+  border-color: #a6f7ffb0;
+  box-shadow: 0 0.13cqw #7396b7;
 }
 .grid {
-  display: grid;
-  width: 88cqw;
-  grid-template-columns: repeat(4, 1fr);
+  display: flex;
+  justify-content: center;
+  width: 92cqw;
   gap: 1.04cqw;
-  margin-bottom: 0.86cqw;
+  margin-bottom: 1.7cqw;
 }
 .grid button {
   position: relative;
   border: 1px solid #f3d09a99;
   border-radius: 0.72cqw;
   overflow: hidden;
-  height: 10.45cqw;
+  height: 19.5cqw;
+  width: 17.3cqw;
   text-align: left;
   letter-spacing: 0;
   background: #102241;
@@ -295,7 +331,7 @@ input[type="checkbox"] {
   border-color: #aec6df52;
 }
 .grid button:disabled img {
-  filter: saturate(0.58) brightness(0.63);
+  filter: saturate(0.7) brightness(0.8);
 }
 .grid button:not(:disabled):hover,
 .grid button:focus-visible {
@@ -308,7 +344,8 @@ input[type="checkbox"] {
 }
 .grid span {
   position: absolute;
-  bottom: 0.78cqw;
+  bottom: 1.4cqw;
+  right: 1cqw;
   left: 1.09cqw;
   font: 600 1.79cqw/1 var(--display);
 }

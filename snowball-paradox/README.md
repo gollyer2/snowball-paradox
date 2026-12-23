@@ -2,18 +2,20 @@
 
 *Yesterday is your greatest ally.*
 
-Open **SNOWBALL-PARADOX.html** in a desktop browser for a standalone game. The entire twelve-level campaign runs offline. **SNOWBALL-PARADOX.zip** is the web upload. Its index.html is at the archive root. The press folder has the cover, game screenshots and suggested copy.
+Open **SNOWBALL-PARADOX.html** in a desktop browser for a standalone game. The entire 30-level campaign and two archive puzzles run offline. **SNOWBALL-PARADOX.zip** is the web upload. Its index.html is at the archive root. The press folder has the cover, game screenshots and suggested copy.
 
 ## Playing
 
-Move or press Enter to start the clock. Each ten-second loop leaves a snowball that repeats its path. Only the live ball needs to reach the illuminated clock door. Marks below the timer show when echoes make contact with mechanisms.
+Move or press Enter to start the ten-second clock. In the first and last chapters, each completed loop leaves a snowball that repeats your path. Marks below the timer show when echoes touch the instruments. The middle four chapters focus on movement. Run out of time there and you can try again without collecting echoes.
 
-In the first memory, stop on the diamond to the left. Wait for the loop to end or press E. Next time, move right while your echo holds the bridge, then jump onto the high terrace.
+In the first memory, stop on the diamond to the left. Wait for the loop to end or press E. Next time, move right while your echo holds the bridge, tap X to break through the violet crystal, then jump onto the high terrace.
 
 | Control | Action |
 | --- | --- |
 | A / D or arrow keys | Roll |
 | Space | Jump |
+| X | Use this chapter’s ability |
+| Shift | Use the second ability when shown |
 | E | Finish the loop with movement released |
 | Enter | Begin in place, confirm or advance |
 | R | Retry and keep echoes |
@@ -21,28 +23,32 @@ In the first memory, stop on the diamond to the left. Wait for the loop to end o
 | H | Open a hint |
 | Escape | Pause, resume or go back |
 
-Pause to start the puzzle over. A fall keeps the existing echoes and discards the fallen attempt. At six echoes, the clock asks which action to take. Relaxed pace runs the simulation at 70% speed. The settings also control particles, motion, music, effects and on-screen guidance. Save data contains progression and preferences. Loops are kept in memory per puzzle. Browser storage permissions, file location and origin can affect whether a save is available.
+Pause to switch chapters or start the puzzle over. A fall keeps the existing echoes and discards the fallen attempt. At six echoes, the clock asks which action to take. Relaxed pace runs the simulation at 70% speed. The settings also control particles, motion, music, effects and on-screen guidance. Save data contains progression and preferences. Loops are kept in memory per puzzle. Browser storage permissions, file location and origin can affect whether a save is available.
 
-## Expanded campaign
+## Six chapters
 
-Returning players can use **Level Select** to find the four new puzzles. Existing progress follows the original puzzles when you use the same browser and file location. Previously completed puzzles keep their checkmarks. The four additions stay unmarked until you solve them.
+Choose **Level Select** to try any chapter. Its first puzzle is always open. Each win opens the next puzzle in that chapter. **The Sky Harbor** and **The Paradox Garden** are playable in the Archive outside the 30 numbered puzzles. Both the original eight-puzzle save and the twelve-puzzle save carry over in the same browser and file location. Previously earned checkmarks stay with their locations even if the puzzle has changed.
 
-| Memory | Setting | Puzzle |
+| Levels | Chapter | What to try |
 | --- | --- | --- |
-| 04 · The Lantern Line | Railway at dusk | Send a carriage through a bell over the valley. |
-| 06 · The Sky Harbor | Airships above the snow | Ride the two updrafts together and exit on the left. |
-| 09 · Below the Ice | Whale beneath a frozen sea | Use a return spring to reach the sloping ice bridge. |
-| 11 · The Orrery | Mountains in eclipse | Match a jump to the arrival of the carriage. |
+| 01–05 | Crystal Rush | Roll into violet ice and tap X to dash through it. Try dashing at the peak of a jump to extend your reach. |
+| 06–10 | Turn the Sky | Tap X while touching the floor or ceiling to reverse gravity. Space jumps away from either surface. Avoid red thorns. |
+| 11–15 | The Bell Ropes | Hold X and roll toward a gold ring. Carry your speed by letting go on the upswing. In Two Golden Rings, release and catch again. |
+| 16–20 | Winter Architects | Tap X in the air to lay a shelf. Make it early for height or late for distance. Watch the ice count. |
+| 21–25 | Twin Paths | Guide both snowballs into their matching doors at once. Hold X to park blue on solid ground while white moves. On mirrored paths, the same key sends them in opposite directions. |
+| 26–30 | A Leap in Time | Press X close to an echo to vault much higher than a jump. Record the echo where you will need it on your next run. |
+
+Shift brings back the dash in Glass Horizon, Falling Stars, Shatterflight, The Glass Staircase, The Twin Peaks and The Final Snowfall. In The Last Branch, hold Shift for the rope and tap X to build after release.
 
 ### Gallery
 
-| [The Snowball Machine](press/Snowball-Machine.jpg) | [The Lantern Line](press/Lantern-Line.jpg) |
+| [Crystal Rush](press/Snowball-Machine.jpg) | [Turn the Sky](press/Inverted-Sea.jpg) |
 | --- | --- |
-| ![A spring in the workshop](press/Snowball-Machine.jpg) | ![Carriage crossing the valley](press/Lantern-Line.jpg) |
-| [The Sky Harbor](press/Sky-Harbor.jpg) | [Below the Ice](press/Below-the-Ice.jpg) |
-| ![Echoes in twin winds](press/Sky-Harbor.jpg) | ![The reverse spring](press/Below-the-Ice.jpg) |
-| [The Orrery](press/Orrery.jpg) | [All twelve memories](press/Level-Select.jpg) |
-| ![The paired bells beneath the eclipse](press/Orrery.jpg) | ![Illustrated level selection](press/Level-Select.jpg) |
+| ![The workshop](press/Snowball-Machine.jpg) | ![Upside down above the sea](press/Inverted-Sea.jpg) |
+| [The Bell Ropes](press/Two-Golden-Rings.jpg) | [Winter Architects](press/Porcelain-Tower.jpg) |
+| ![The second swing](press/Two-Golden-Rings.jpg) | ![A staircase of fresh ice](press/Porcelain-Tower.jpg) |
+| [Twin Paths](press/Twin-Peaks.jpg) | [A Leap in Time](press/Final-Snowfall.jpg) |
+| ![Two snowballs in flight](press/Twin-Peaks.jpg) | ![The last bell](press/Final-Snowfall.jpg) |
 
 ## Building locally
 
@@ -66,11 +72,11 @@ The build produces a static site in dist. The package script runs the simulation
 | Real-time input, audio and preferences | `node tests/realtime.mjs` |
 | Cover from the title scene | `node tools/cover.mjs` |
 
-Browser checks use playwright-core with installed desktop browsers. Each run of tests/browser.mjs uses the controls and a controlled animation clock. The real-time check uses the native frame clock. The tests use temporary browser profiles. Chrome and Edge both completed all twelve levels in the tested builds. Human first-play time and low-end device performance remain unmeasured.
+Browser checks use playwright-core with installed desktop browsers. Each run of tests/browser.mjs uses the controls and a controlled animation clock. The real-time check uses the native frame clock. The tests use temporary browser profiles. Chrome and Edge both completed all 30 campaign levels and both archive puzzles in the tested builds. Human first-play time and low-end device performance remain unmeasured.
 
 ## Source and attribution
 
-The fixed-step model lives in src/world.ts, physics.ts, signals.ts and loop.ts. Sensor times are integers and playback reads the original positions. Staging and illustration live in stage.ts and instruments.ts. The score is synthesized in choir.ts. The level data, interface and storage modules are levels.ts, play.ts and save.ts. ART.md lists the original image prompts and texture pipeline. The environment, clockwork and platform paintings were made using the built-in OpenAI image generator. The public folder contains the font and library licenses.
+The fixed-step model lives in src/world.ts, physics.ts, signals.ts and loop.ts. Sensor times are integers and playback reads the original positions. Staging and illustration live in stage.ts and instruments.ts. The score is synthesized in choir.ts. The layouts are in levels.ts and journeys.ts. The interface and storage modules are play.ts and save.ts. ART.md lists the original image prompts and texture pipeline. The environment, clockwork and platform paintings were made using the built-in OpenAI image generator. The public folder contains the font and library licenses.
 
 ## Local development history
 

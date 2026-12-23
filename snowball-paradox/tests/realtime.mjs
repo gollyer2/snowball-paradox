@@ -54,10 +54,12 @@ try {
   await p.waitForTimeout(490);
   await p.keyboard.down("d");
   await p.waitForFunction(
-    () => parseFloat(document.getElementById("read").textContent) <= 8.1,
+    () => parseFloat(document.getElementById("read").textContent) <= 8.75,
     null,
     { timeout: 3800 },
   );
+  await press("x");
+  await p.waitForTimeout(375);
   await press("Space");
   await p.waitForSelector(".complete", { timeout: 4400 });
   await p.keyboard.up("d");
