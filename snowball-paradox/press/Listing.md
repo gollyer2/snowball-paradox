@@ -1,32 +1,29 @@
 # Snowball Paradox
 
-*Yesterday is your greatest ally.*
+**You are a snowball. So are your past selves. Work together.**
 
-Every ten seconds the clock resets. Your past selves stay behind, repeating the paths you took. One can keep a bridge raised while you cross. Another can roll on the ceiling as you trace a constellation together.
+Get the snowball to the clock door before time runs out. You can't do it alone, so save your run and roll it again: your echo repeats exactly what you did, and you roll alongside it. One of you holds the plate, one rides the spring, one goes home.
 
-Turn an airborne echo into a rope ring. Build a staircase one loop at a time. Leave a pair of twins in their nests while the next pair heads for the clocks. Hold **Z** to wind back a mistake and release it to study where your echoes will go.
+- **41 rooms** that teach one idea at a time, then make you use it. It gets properly hard from room 8.
+- **Five handmade looks:** linocut, knitwear, pencil test, ski poster and toy theatre. Press **1 to 5** at any moment, even in the middle of a jump.
+- **A different joke when you win every room**, told in whichever look you're playing.
+- Dash, flip gravity, swing on ropes, freeze an echo into a shelf, and later roll two snowballs at once.
 
-Choose any of the 30 puzzles across six chapters in Level Select. Two more classic puzzles await in the Archive.
+## Controls
 
-## How to play
+| Key | What it does |
+|---|---|
+| A / D | roll |
+| Space | jump |
+| E | save your run as an echo |
+| Z | rewind |
+| R | restart (press twice for the whole room) |
+| Shift, Q, W, F, S, V | special moves; each room shows which ones work |
+| 1 to 5 | change the look |
+| H / Esc | help / menu |
 
-Get the white snowball to the gold clock door. Practice mode introduces new mechanics on the puzzle board and pauses for each move. Press **T** to practice any time or **Esc** to return to live play.
+Play with a keyboard, sound on. Your progress is saved in the browser.
 
-Use **A / D** or **← / →** to roll and **Space** to jump. **E** saves your echo. **Z** rewinds. **Enter** resumes from a rewind.
+## How it was made
 
-- **Shift** dashes.
-- **Q** or **I** reverses gravity in rooms with an ice ceiling.
-- Jump into a dotted halo and press **E** to leave a gold ring. Click once or tap **W** to swing. Hold and release for manual timing.
-- **F** spends an ice charge to build a shelf in midair.
-- Hold **S** to keep the blue twin still.
-- **V** vaults off a nearby echo.
-
-Controls stay in the same places throughout the game. Hover over a dim key to see what the ability needs. **R** retries the loop, **Backspace** removes the newest echo, and **Escape** pauses. Press **H** for a hint or a walkthrough. Press **N** to skip.
-
-You can play with a keyboard alone or use a mouse or trackpad to swing. The game saves level progress in your browser. Relaxed pace, reduced motion, fewer particles and separate volume controls are available in Settings.
-
-## Credits and AI disclosure
-
-Created for Winter GenJam 2026 with Codex, Phaser 4, TypeScript, Python and Web Audio. AI assistance covered design, programming, art direction, original synthesized music and testing. OpenAI image generation produced the painted scenery, clockwork and platform artwork. The snowballs, instruments, animated effects and interface are rendered separately.
-
-Typefaces by the Cormorant Garamond and Manrope projects.
+Made for Winter GenJam 2026, theme: snowball. The code was written with AI: the first version with Codex, the game as it is now with Claude Code. The game uses no image generator: the pictures are drawn by code or rendered from models built in Blender, and the music and sounds are played live by code.

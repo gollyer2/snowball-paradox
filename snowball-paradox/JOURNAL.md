@@ -4,17 +4,9 @@
 
 This game has its own folder and Git repository. The Winter GenJam brief calls for a small snowball working with recorded versions of itself. Use 600 integer steps per attempt, replay positions and sensor contact, and isolate simulation from Phaser so the same input routes can run in Node and in the browser. The paintings set the depth and atmosphere. Every surface the player touches is drawn from live simulation geometry.
 
-Verified the Windows amd64 0.4.9 ZIP against the Hypolayer release manifest. Local Pylon commits only. The Codex conversation began one directory above this repository, so check the session attribution before relying on it. No daemon, remote or upload.
-
-## Checkout scope
-
-The initial Pylon setup commit c7c51d0 succeeded in Git but the records lock was denied. Pylon uses the original session checkout. The independent index in .tools/history.git now tracks only this game's files under the snowball-paradox prefix. The parent repository remains on its original branch. Check the staged path list before committing. Use tools/history.ps1 in a dedicated shell. No upload.
-
 ## First memory
 
 A solo run falls. Holding left for 55 steps and resting, then rolling right and jumping at 119 clears the first clock. Playback finishes on the original tick. Type checking and the first Node test passed. A limit of six full recordings bounds memory. E simulates neutral input for the remaining ticks.
-
-Checkpoint 0e76c5f linked the real session and two prompts. The installed CLI attempted an automatic network backfill on commit with its default anonymous profile. It timed out and all observed acknowledgement offsets were zero. Server receipt is unknown. Further invocations run in the restricted sandbox with an isolated, signed-out profile, loopback-only hub configuration and no daemon.
 
 ## Art direction
 
@@ -42,8 +34,6 @@ The final ZIP has 33 files with index.html at the root. SHA-256 is 2D7784F15AF29
 
 Both the extracted ZIP on a local server in headless Chrome and the standalone file in headless Edge completed eight levels with keyboard events and a controlled animation clock. Checked natural timeout, undo, retry, pause, replay on levels 1 and 8, unlocks and Continue after reload. No external requests or page, console or HTTP errors appeared in the two campaign runs. A separate native-clock Chrome run passed a live first-level crossing and tested the audio output, mute and settings persistence. Reviewed the 800 by 450 layout, full-size finale, ending and title-derived cover. No human length study or score prediction.
 
-For the local record check, run tools/check-history.ps1 from a normal project PowerShell. The setup commit lacks a prompt link. One linked checkpoint lives in the original Pylon profile and the remaining linked checkpoints in the project's isolated profile. Manual prompt references are local and pending. No Pylon push or jam submission was made. Do not share the parent workspace, session stores or development tools. Review the automatic backfill incident above before any further use of a connected profile. The official jam requires context for prize eligibility. Check with the organizer before relying on these records.
-
 ## Four journeys before the last snowfall
 
 The new chapters fit between existing memories. A latched carriage follows the first signal, with displacement applied to the rider at each fixed step. A reversed spring carries the player up and left beneath the whale. Chapter numbers and completion flags migrate from the eight-level save. All twelve routes pass the fixed-input, replay and individual five-tick variation tests. The Python trajectory checks pass.
@@ -58,7 +48,7 @@ The wheel mounts follow the rail slope, the snowball has a shadow against bright
 
 All 18 automated tests passed. Headless Chrome completed the extracted ZIP and headless Edge completed the standalone HTML, including replays of the opening and closing puzzles, pause, undo, retry, unlocks and Continue. No page errors or external requests were reported. The real-time Chrome check covered the first crossing, audio, mute, slower clock and settings after reload. Reviewed the game at 1280 by 720 and checked the smaller 800 by 450 layout. Human play time remains unmeasured.
 
-The ZIP contains 40 files matching the production build byte for byte. Its SHA-256 is 2126C41B80911686BEDAD4CDDE1BC2DFFB0DC5C87A6C96EC29BC2668F5C8E1F4. All expansion records were made with the isolated local Pylon profile.
+The ZIP contains 40 files matching the production build byte for byte. Its SHA-256 is 2126C41B80911686BEDAD4CDDE1BC2DFFB0DC5C87A6C96EC29BC2668F5C8E1F4.
 
 ## Gallery
 
@@ -74,13 +64,13 @@ All 40 model tests pass, including the independent five-tick input variations. T
 
 Level Select opens the first puzzle in each chapter immediately. The next four unlock as you play. The controls show X for the main action and Shift for combinations. The final twin puzzle asks both balls to dash through violet walls together. The final snowfall combines three echoes, a vault, and one last dash.
 
-All 40 model tests passed, including 260 timing changes. Headless Chrome played all thirty numbered puzzles and two archive puzzles from a local extraction of the ZIP. Headless Edge completed the same routes in the standalone file with no network requests. Checks include one solution replay per chapter, hints, fresh and completed chapter access, individual archive completion marks and Continue after reload. Chrome also passed the real-time first crossing and audio and preferences checks. The ZIP has 44 files matching the production build. Its SHA-256 is 7AB5CA3C0B5DD7EF11D441200F6A1B517F8ED505688934570636F7A51E640DC8. No human difficulty study has been run. This update uses the isolated local Pylon profile.
+All 40 model tests passed, including 260 timing changes. Headless Chrome played all thirty numbered puzzles and two archive puzzles from a local extraction of the ZIP. Headless Edge completed the same routes in the standalone file with no network requests. Checks include one solution replay per chapter, hints, fresh and completed chapter access, individual archive completion marks and Continue after reload. Chrome also passed the real-time first crossing and audio and preferences checks. The ZIP has 44 files matching the production build. Its SHA-256 is 7AB5CA3C0B5DD7EF11D441200F6A1B517F8ED505688934570636F7A51E640DC8. No human difficulty study has been run.
 
 ## Skip levels
 
 Every puzzle is available in Level Select from a fresh save. The N key, on-screen Skip button and pause menu advance through all thirty numbered levels and both archive puzzles. Skipping saves the new campaign position and preserves the existing completion marks.
 
-All 41 model tests passed. Chrome played through the ZIP and Edge played through the offline HTML. Both checked direct access, advancing between chapters, Continue after a reload, skipping through the archive, and completing all 32 puzzles. Real-time input, audio and preferences checks also passed. This update uses the isolated local Pylon profile.
+All 41 model tests passed. Chrome played through the ZIP and Edge played through the offline HTML. Both checked direct access, advancing between chapters, Continue after a reload, skipping through the archive, and completing all 32 puzzles. Real-time input, audio and preferences checks also passed.
 
 ## The puzzle platformer edition
 
@@ -88,7 +78,7 @@ The middle twenty rooms now use recorded teammates. Stars need two snowballs und
 
 Left click or Shift dashes, Q changes gravity, E swings, F creates ice, S parks blue, and V vaults. C records and Z rewinds the current path. Releasing Z gives a planning pause with traces of future echo positions. Rewinding replays the earlier input stream to reconstruct the physics and all contacts. A missed jump is recoverable until the next attempt starts.
 
-All 47 tests passed, including 378 single-input timing variations. Omitting any required echo from each test route prevents that route from winning. This check covers the recorded solutions and allows alternate solutions. Chrome ran the extracted ZIP and Edge ran the standalone HTML. Both completed the thirty campaign levels and two archive levels using browser controls. Checks covered a fall and recovery, mouse and keyboard dash, free selection, skip, replays, hints, and saved progress. Real-time input, music, effects, mute and preference checks passed. The ZIP matched all 44 files of the build. Its SHA-256 is 4730A24B6BCB79D2541180835FC4E9CDDB36A536DB4CD406EAC76AE7F0E5E6D9. Gallery screenshots and listing copy were refreshed. Human playtesting is still outstanding. Pylon registration stays local.
+All 47 tests passed, including 378 single-input timing variations. Omitting any required echo from each test route prevents that route from winning. This check covers the recorded solutions and allows alternate solutions. Chrome ran the extracted ZIP and Edge ran the standalone HTML. Both completed the thirty campaign levels and two archive levels using browser controls. Checks covered a fall and recovery, mouse and keyboard dash, free selection, skip, replays, hints, and saved progress. Real-time input, music, effects, mute and preference checks passed. The ZIP matched all 44 files of the build. Its SHA-256 is 4730A24B6BCB79D2541180835FC4E9CDDB36A536DB4CD406EAC76AE7F0E5E6D9. Gallery screenshots and listing copy were refreshed. Human playtesting is still outstanding.
 
 ## Controls and walkthroughs
 
@@ -98,13 +88,13 @@ Under the Arch gives the player three seconds to pair the bells. The shorter spi
 
 All 82 automated tests passed, including 378 single-input timing variations, every walkthrough, both recording orders in Under the Arch, and all six rope puzzles using the on-screen release cues. Chrome completed all 32 puzzles from the extracted ZIP and Edge completed them from the standalone file. Real-time browser tests passed for levels 1, 11 and 13, audio and preferences. These are automated playthroughs. Human difficulty remains unmeasured.
 
-The ZIP matched all 44 files in dist. Its SHA-256 is F3B15A1A0BE59D42610DC207A9B3547B65F0E8EDD440C284D0A51C01B017013F. The updated listing and screenshots are in press. Pylon registration stays local.
+The ZIP matched all 44 files in dist. Its SHA-256 is F3B15A1A0BE59D42610DC207A9B3547B65F0E8EDD440C284D0A51C01B017013F. The updated listing and screenshots are in press.
 
 ## Swinging from a standstill
 
 Holding the mouse at the start used to run down the clock while the ring stayed out of reach. A single click or W now requests an approach, catch and release using normal movement and rope inputs. Holding the control still allows manual release. A second press can queue another gold ring. The game labels empty halos, ready rings, catches, swings and releases. An empty halo explains the E action without starting the clock. A little extra cord gives late catches more clearance.
 
-All 92 tests passed. The new tests cross Under the Arch with one tap from 51 resting positions. The six rope puzzles also have solutions with one tap per ring. Chrome played through the ZIP and Edge played through the standalone HTML, each completing all 32 puzzles. Tests clicked the ring with movement keys up, checked the W shortcut near the edge and played the manual route. The real-time browser check also crossed Under the Arch from rest with one click. The ZIP matched all 44 files in dist. Its SHA-256 is 38530BC4B87B7835370E1C3849A55B6BBB06EFF9B7DF933211EF863D81C789C4. Pylon registration stays local.
+All 92 tests passed. The new tests cross Under the Arch with one tap from 51 resting positions. The six rope puzzles also have solutions with one tap per ring. Chrome played through the ZIP and Edge played through the standalone HTML, each completing all 32 puzzles. Tests clicked the ring with movement keys up, checked the W shortcut near the edge and played the manual route. The real-time browser check also crossed Under the Arch from rest with one click. The ZIP matched all 44 files in dist. Its SHA-256 is 38530BC4B87B7835370E1C3849A55B6BBB06EFF9B7DF933211EF863D81C789C4.
 
 ## Learning the game
 
@@ -120,13 +110,13 @@ The generated paintings are to be replaced. Before choosing a direction, one new
 
 No image generator was used. Four looks are drawn by code in styles/, including a stroke alphabet inked differently by each. The toy theatre is modelled and rendered in Blender by styles/toy.py. Run `node styles/build.mjs` for STYLE-PREVIEWS.html and `node styles/check.mjs` to play it.
 
-All 127 tests pass. Chrome solved the room and took keyboard control in every look. The installed Firefox, headless at about 2400 pixels wide, drew each look without errors. The released game files were not rebuilt. Pylon registration stays local with its network access blocked.
+All 127 tests pass. Chrome solved the room and took keyboard control in every look. The installed Firefox, headless at about 2400 pixels wide, drew each look without errors. The released game files were not rebuilt.
 
 ## Playing the five looks
 
 STYLE-PREVIEWS.html now opens in the player's hands. Keys 1 to 5 swap only the drawing, so a jump, the clock, the echoes and held keys carry on. The room is split into six steps with a live line for each action. H shows the current step and returns the player's own echoes, N skips it, T plays at half speed and Z rewinds. On this page a tap on S parks or frees blue, and blue starts each run parked. The bells may ring up to seven seconds apart.
 
-All 128 tests pass, including a simulated slow player who only follows the lines. In Chrome a keyboard script won the room while changing the look 58 times. No person has tried it yet. Pylon registration stays local.
+All 128 tests pass, including a simulated slow player who only follows the lines. In Chrome a keyboard script won the room while changing the look 58 times. No person has tried it yet.
 
 ## Any room, in any look
 
@@ -149,13 +139,13 @@ Feedback from the player: the Knitwear spikes did not look knitted, the speed st
 - The Knitwear spikes, nests, strip and lights are knitted stitch by stitch in code. The plate, basket, tray, lights and spring box of Toy theatre are new Blender models. The other three looks have the same pieces cut, drawn or printed in their own way.
 - Anything that stands still is painted once and copied. Pencil test no longer stalls nine times a second, and the first Knitwear room opens in 25 ms instead of 507. In headless Firefox at 2560 by 1440 every look now runs at 60 to 82 frames a second.
 
-Checked: all 130 rule tests. In Chrome the demonstration won in every look, and a keyboard script won the room while switching looks 59 times. The test room and all 32 rooms were drawn in all five looks without an error, and with nothing cut off by the new copies. Two checks were wrong and are fixed: the frame rate of the first look was measured while the others were still loading, and the demonstration was checked up to an old winning moment. No person has tried this version. The looks are not in the main game yet. Pylon registration stays local.
+Checked: all 130 rule tests. In Chrome the demonstration won in every look, and a keyboard script won the room while switching looks 59 times. The test room and all 32 rooms were drawn in all five looks without an error, and with nothing cut off by the new copies. Two checks were wrong and are fixed: the frame rate of the first look was measured while the others were still loading, and the demonstration was checked up to an old winning moment. No person has tried this version. The looks are not in the main game yet.
 
 ## Snowballs on a real slope
 
 Feedback from the player: the background snowballs passed in front of the houses in Toy theatre and floated in Ski poster. One shared routine painted them over the finished scenery along a guessed curve. Each look now has one slope that is both drawn and rolled on, and its houses and trees are painted again in front of the balls. Linocut and Pencil test had no slope and gained one. Two Toy theatre houses that hung above the snow were lowered. The dotted ring round a rope hook in Ski poster became dashes, because the dots looked like loose snowballs.
 
-Checked: 130 rule tests, both Chrome checks, and Firefox at 63 to 84 frames a second. Pylon registration stays local.
+Checked: 130 rule tests, both Chrome checks, and Firefox at 63 to 84 frames a second.
 
 ## The whole game, in five looks
 
@@ -169,7 +159,7 @@ Feedback from the player: the old levels were hard to understand. The campaign w
 
 Checked: 100 rule tests, including every room solved and every instruction shown in order. In Chrome all 41 rooms were won with key presses in the packed page, about eight in each look, and all rooms were drawn in all five looks. The help, rewind, menus and saving were checked in Chrome and Edge. Headless Firefox at 2560 by 1440 ran at 67 to 91 frames a second. Difficulty was measured by pressing every key of a solution up to 0.2 seconds early or late: chapter openings still work 65 to 100 times in 100, chapter endings 27 to 80, and the last room 2.
 
-Not checked: no person has played these rooms yet, so whether they are easy to understand is unknown. Pylon registration stays local.
+Not checked: no person has played these rooms yet, so whether they are easy to understand is unknown.
 
 ## After thirty rooms: harder, clearer, louder
 
@@ -184,7 +174,7 @@ Feedback from the player, after about thirty rooms: far too easy, shelves and ec
 - New music, two songs written for the game and played by code.
 - Cliff sides are solid, the dots lie under the ball and only ahead of it, and Knitwear has a quiet sky. Looks change with 1 to 5 even with Shift held, or by clicking the small numbers.
 
-Known: a search found ways to win Shatterflight, Two Golden Rings and The Glass Staircase with one echo fewer than planned. They stay in as tricks, and the result says so. Pylon registration stays local.
+Known: a search found ways to win Shatterflight, Two Golden Rings and The Glass Staircase with one echo fewer than planned. They stay in as tricks, and the result says so.
 
 ## Harder from room 8, and nothing left unexplained
 
@@ -196,7 +186,7 @@ Feedback from the player: still too easy, above all at the start, and room 8 onw
 - Lesson lines name the new spikes. The shown way through Rope Ring now rolls, jumps and grabs, instead of waiting with W held.
 - The Three Bells could be won with one echo fewer. Its bells now have to ring closer together.
 
-Known: Shatterflight, Two Golden Rings and The Glass Staircase can still be won with one echo fewer, as a trick. The numbers come from simulated slips, not from people. Pylon registration stays local.
+Known: Shatterflight, Two Golden Rings and The Glass Staircase can still be won with one echo fewer, as a trick. The numbers come from simulated slips, not from people.
 
 ## The old scarf, a real way home and a clearer first room with blue
 

@@ -50,4 +50,4 @@ Linocut, Knitwear, Pencil test, Ski poster and Toy theatre are five ways to draw
 - `src/game.ts`, `menus.ts`: the game around the rooms
 - `styles/`: the five looks
 
-Made with Claude Code for Winter GenJam 2026, recorded with Pylon.
+Made for Winter GenJam 2026 (theme: snowball). The first version was built with Codex and had generated paintings; the game as it is now was rebuilt with Claude Code and draws everything by code or from models made in Blender. Commits were made with Pylon.
