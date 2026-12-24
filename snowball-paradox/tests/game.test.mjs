@@ -6,6 +6,7 @@ import { MAX } from "../src/world.ts";
 import { measure } from "../styles/lettering.ts";
 import { rooms, chapters } from "../src/campaign.ts";
 import { homecoming } from "../src/scenes.ts";
+import { pick, quips, shows } from "../src/gags.ts";
 import { Guide, board, crosses, meet, signScale } from "../src/guide.ts";
 test("eight chapters of five rooms and a finale, each named once", () => {
   assert.deepEqual(chapters.map((c) => c.rooms.length), [5, 5, 5, 5, 5, 5, 5, 5, 1]);
@@ -36,18 +37,26 @@ for (const room of rooms) test(room.name + ": solved, every line comes up and ev
 });
 /** Plays a room to its end as shown. */
 const played = (room) => { const l = new Loop(room.level); l.tracks = new Guide(room).tracks.slice(); l.reset(); const take = room.takes.at(-1); while (l.state === "rolling") l.advance(take.at(l.tick)); return l; };
-test("the way home starts where every ball stood, faces the way it came and ends with the door shut", () => {
-  for (const room of rooms) {
-    const l = played(room), act = homecoming(l), first = act.loop.path[0], end = l.path[l.tick], say = (m) => room.name + ": " + m; assert.equal(l.state, "won");
-    const same = (a, b, g, d, m) => assert.ok(Math.hypot(a.x - d.x - (b.x - g.x), a.y - d.y - (b.y - g.y)) < 0.6, say(m));
-    same(first, end, room.level.goal, act.level.goal, "red"); assert.equal(!!first.twin, !!end.twin, say("blue is there when it was in the room"));
-    if (end.twin) { same(first.twin, end.twin, room.level.twin.goal, act.level.twin.goal, "blue"); assert.equal(Math.sign(act.level.twin.goal.y - act.level.goal.y), Math.sign(room.level.twin.goal.y - room.level.goal.y), say("the doors keep their order")); }
-    let i = l.tick; while (i > 1 && Math.abs(l.path[i].x - l.path[i - 1].x) <= 0.2) i--; assert.equal(first.face, Math.sign(l.path[i].x - l.path[i - 1].x), say("faces the way it rolled"));
-    const cues = []; let opened = -1, ticks = 0; while (!act.done && ticks < 400) { for (const c of act.step()) cues.push(c[0]); ticks++; if (act.loop.net.open && opened < 0) opened = ticks; }
-    assert.ok(ticks > 120 && ticks < 260, say("lasts " + ticks)); assert.ok(opened > 40, say("the door opens on the fall")); assert.equal(act.loop.net.open, false, say("shuts"));
-    assert.equal(cues.filter((c) => c === "join").length, room.takes.length - 1, say("each echo joins")); const last = act.loop.path[act.loop.tick]; assert.ok(last.size < 0.01 && (!last.twin || last.twin.size < 0.01), say("everyone is home"));
-    for (let t = 1; t < ticks; t++) for (const [a, b] of [[act.loop.path[t], act.loop.path[t - 1]], [act.loop.path[t].twin, act.loop.path[t - 1].twin]]) if (a && a.size > 0.01) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < 24, say("no jump at " + t));
+test("every ending starts where every ball stood, faces the way it came and gets everyone home", () => {
+  const seen = new Set();
+  for (const [index, room] of rooms.entries()) {
+    const l = played(room), end = l.path[l.tick], n = room.takes.length - 1; let at = l.tick; while (at > 1 && Math.abs(l.path[at].x - l.path[at - 1].x) <= 0.2) at--; const face = Math.sign(l.path[at].x - l.path[at - 1].x); assert.equal(l.state, "won");
+    const names = new Set(Array.from({ length: 9 }, (_, again) => pick(index, n, again))); assert.equal(names.size, 1 + Object.values(shows).filter((s) => s.least <= n).length, room.name + " has them all in turn"); seen.add(pick(index, n, 0));
+    for (const name of names) {
+      const act = homecoming(l, name), first = act.loop.path[0], say = (m) => room.name + ", " + name + ": " + m, home = { red: act.level.goal, blue: act.level.twin?.goal };
+      const same = (a, b, g, d, m) => assert.ok(Math.hypot(a.x - d.x - (b.x - g.x), a.y - d.y - (b.y - g.y)) < 0.6, say(m));
+      same(first, end, room.level.goal, home.red, "red"); assert.equal(!!first.twin, !!end.twin, say("blue is there when it was in the room"));
+      if (end.twin) { same(first.twin, end.twin, room.level.twin.goal, home.blue, "blue"); assert.equal(Math.sign(home.blue.y - home.red.y), Math.sign(room.level.twin.goal.y - room.level.goal.y), say("the doors keep their order")); }
+      assert.equal(first.face, face, say("faces the way it rolled"));
+      const cues = []; let opened = -1, ticks = 0; while (!act.done && ticks < 600) { for (const c of act.step()) cues.push(c[0]); ticks++; if (act.loop.net.open && opened < 0) opened = ticks; }
+      assert.ok(ticks > 120 && ticks < 540, say("lasts " + ticks)); assert.ok(opened > 25, say("the door opens at " + opened)); assert.equal(act.loop.net.open, false, say("shuts")); assert.ok(cues.includes("home"), say("a burst of light"));
+      assert.ok(Math.abs(act.level.goal.x - home.red.x) < 0.5 && Math.abs(act.level.goal.y - home.red.y) < 0.5, say("the door is back in its place"));
+      for (const track of [act.loop.path, ...act.loop.tracks]) { const f = track[act.loop.tick]; assert.ok(f.size < 0.01 && (!f.twin || f.twin.size < 0.01), say("everyone is home"));
+        for (let t = 1; t < ticks; t++) for (const [a, b] of [[track[t], track[t - 1]], [track[t].twin, track[t - 1].twin]]) if (a && a.size > 0.01) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < (name === "giant" ? 38 : 26), say("no jump at " + t + " " + Math.hypot(a.x - b.x, a.y - b.y))); }
+      if (shows[name]) for (const [from, to, who, text] of shows[name].play({ n, both: !!end.twin, a: 100, gap: 40 }).says) { assert.ok(to - from >= 24 && to - from >= Math.min(80, text.length * 3), say("time to read " + text)); assert.ok(who < n && measure(text, 34) < 700, say(text)); }
+    }
   }
+  assert.equal(seen.size, 9, "all nine come up in the game"); assert.equal(quips.length, rooms.length); assert.equal(new Set(quips).size, rooms.length); for (const q of quips) assert.ok(measure(q, 30) < 1000, q);
 });
 test("the scarf turns over with the ball and never trails far", async () => {
   const { dress } = await import("../styles/kit.ts"); let below = 0, above = 0;

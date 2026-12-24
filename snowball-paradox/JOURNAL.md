@@ -208,3 +208,13 @@ Feedback from the player at room 31: the long scarf is bad, bring the earlier on
 - Two at Once has its spikes set apart, so S is pressed while nothing else is going on. The red door lights up only when blue is home. The game says when blue stopped too early, rolled too far, or which ball was missing when time ran out.
 - The shown ways in eighteen teaching rooms were replaced by plainer ones with fewer stops.
 - R stands in the key row now. It restarts the run and keeps the echoes, and pressed again it restarts the whole room.
+
+## Nine ways to win, all of them silly
+
+The player asked for jokes and for different animations on a win.
+
+- Every room now ends in one of nine short scenes: a great snowball, a ball stuck in the door, a door that says PULL, two of you being far too polite, a snowman that is too tall, a door that runs away and eats everyone, an echo that needs a password, a moonwalk past the door, and an avalanche that nobody should have shouted for.
+- Each scene is a small script in `src/gags.ts`: who is where at which tick, who says what. They all start on the last frame of the room, work in all five looks and work with blue, who only ever says "Same."
+- Winning a room again brings another ending. Any key skips.
+- Everyone babbles in a pitch of their own. The card at the end has a line for each of the 41 rooms.
+- `styles/film.mjs` films endings from the packed game, with their sound.
