@@ -7,7 +7,7 @@ Get the snowball to the clock door before time runs out. You can't do it alone, 
 - **41 rooms** that teach one idea at a time, then make you use it. It gets properly hard from room 8.
 - **Five handmade looks:** linocut, knitwear, pencil test, ski poster and toy theatre. Press **1 to 5** at any moment, even in the middle of a jump.
 - **A different joke when you win every room**, told in whichever look you're playing.
-- Dash, flip gravity, swing on ropes, freeze an echo into a shelf, and later roll two snowballs at once.
+- Dash, flip gravity, swing on ropes, build ice shelves in mid-air, and later roll two snowballs at once.
 
 ## Controls
 
