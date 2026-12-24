@@ -43,13 +43,23 @@ function drop(color: string, k: number) {
   for (const [r, col] of [[5.6, "rgba(20,18,30,.75)"], [3.8, color]] as const) { c.fillStyle = col; c.beginPath(); c.arc(6.5, 6.5, r, 0, 7); c.fill(); }
   drops.set(id, el); return el;
 }
-/** The way through a step: dots along the path and a sign wherever a key goes down. */
-export function way(c: Ctx, ui: Ui, name: string, p: Way) {
+/** The way through a step: a few dots ahead of the ball. They are painted under it. */
+export function dots(c: Ctx, ui: Ui, p: Way, from: number) {
   const f = 1.5 / room.z; // The big last room is drawn smaller, so its signs are made bigger.
   for (const [line, color] of [[p.blue, "#8fcdf0"], [p.line, ui.dot]] as const) {
-    const el = drop(color, c.getTransform().a * f), z = 13 * f;
-    let left = 0; for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i]; left += Math.hypot(b.x - a.x, b.y - a.y); if (left < 24 * f) continue; left = 0; c.drawImage(el, b.x - z / 2, b.y - z / 2, z, z); }
+    const el = drop(color, c.getTransform().a * f), z = 11 * f;
+    let left = 12; for (let i = Math.max(1, from); i < line.length; i++) { const a = line[i - 1], b = line[i]; left += Math.hypot(b.x - a.x, b.y - a.y); if (left < 42 * f) continue; left = 0; c.drawImage(el, b.x - z / 2, b.y - z / 2, z, z); }
   }
+}
+/** Where the ball would fly if the rope were let go of now. */
+export function arc(c: Ctx, ui: Ui, line: { x: number; y: number }[], lands: boolean) {
+  const el = drop(lands ? ui.dot : "#ffffff", c.getTransform().a); c.save(); line.forEach((p, i) => { const z = 12 - i * 0.35; c.globalAlpha = lands ? 1 : 0.75; if (z > 3) c.drawImage(el, p.x - z / 2, p.y - z / 2, z, z); }); c.restore();
+}
+/** A key to press right here, right now. */
+export function bubble(c: Ctx, ui: Ui, name: string, text: string, x: number, y: number) { const w = measure(text, 15) + 24; memo(c, "bubble", name + text + Math.round(x) + "," + Math.round(y), [x - w / 2 - 4, y - 20, w + 8, 40], (c) => { ui.key(c, [x - w / 2, y - 15, w, 30], true); ui.text(c, text, x, y + 7.5, 15, 0.5, "lit"); }); }
+/** The signs: one wherever a key goes down. */
+export function signs(c: Ctx, ui: Ui, name: string, p: Way) {
+  const f = 1.5 / room.z;
   p.signs.forEach((s, i) => {
     const w = measure(s.text, 15 * f) + 24 * f, x = s.cx, go = Math.sign(s.at - s.y), x0 = Math.min(s.x, x - w / 2) - 10, x1 = Math.max(s.x, x + w / 2) + 10, y0 = Math.min(s.y, s.at) - 24 * f;
     memo(c, "sign" + i, name, [x0, y0, x1 - x0, Math.abs(s.at - s.y) + 48 * f], (c) => {

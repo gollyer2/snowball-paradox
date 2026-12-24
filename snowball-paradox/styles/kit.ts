@@ -1,4 +1,4 @@
-import { R, floorY, gravity, launchRise, launchSpeed, type Device, type Frame, type Point, type Control, type Level } from "../src/world.ts";
+import { LIMIT, R, cliffsOf, swayed, floorY, gravity, launchRise, launchSpeed, type Device, type Frame, type Point, type Control, type Level } from "../src/world.ts";
 import type { Loop } from "../src/loop.ts";
 import { sampler } from "./level.ts";
 import { letters } from "./lettering.ts";
@@ -6,13 +6,19 @@ export const W = 1920, H = 1080;
 export type Ctx = CanvasRenderingContext2D;
 export type View = {
   loop: Loop; tick: number; time: number; hero: Frame; echoes: Frame[];
+  /** Ticks gone on a clock that always ends at ten seconds. A room with less time starts part way round. */
+  clock: number;
+  /** Painted in the room just before the balls, so that nothing in it can cover one. */
+  under?: (c: Ctx) => void;
+  /** Echoes drawn without their numbers, and a ball drawn without its arrow. */
+  close?: boolean;
   caption: string; keys: Control; saved: boolean; watching: boolean; take: number;
   marks: { kind: string; id?: number; x: number; y: number; age: number }[];
   /** A menu is open: leave out the clock, the caption and the keys. */
   menu?: boolean;
 };
 /** What the menus and the signs in a room are made of. Text is told what it lies on. */
-export type Ui = { dot: string; card(c: Ctx, b: Box): void; key(c: Ctx, b: Box, on: boolean): void; text(c: Ctx, s: string, x: number, y: number, size: number, align: number, on: "card" | "key" | "lit"): void };
+export type Ui = { dot: string; /** A ray of light, cut from whatever the look is made of. */ ray(c: Ctx, p: Pt[], a: number): void; card(c: Ctx, b: Box): void; key(c: Ctx, b: Box, on: boolean): void; text(c: Ctx, s: string, x: number, y: number, size: number, align: number, on: "card" | "key" | "lit"): void };
 export type Style = { id: string; name: string; ui: Ui; load(): Promise<void>; draw(c: Ctx, v: View): void };
 
 export function rng(seed: number) {
@@ -149,14 +155,7 @@ export function enter(level: Level, title = false, keys = keyList) {
   const solid = level.floors.filter((f) => ["snow", "ice", "belt"].includes(f.kind)), flat = (f: Level["floors"][number]) => ({ x: f.x, y: f.y, w: f.w, ice: f.kind === "ice" });
   roofs = solid.filter((f) => f.ceiling).map(flat);
   const stand = solid.filter((f) => !f.ceiling).sort((a, b) => a.x - b.x);
-  // Ground reaches the bottom of the picture unless something runs underneath it.
-  const under = (f: Level["floors"][number]) => level.floors.some((o) => o !== f && !o.ceiling && o.y > f.y + 30 && o.x < f.x + f.w - 6 && o.x + o.w > f.x + 6);
-  const deep = (f: Level["floors"][number]) => !under(f) && (f.y > h * 0.7 || f.x <= 0 || f.x + f.w >= w - 4);
-  cliffs = []; ledges = stand.filter((f) => !deep(f)).map(flat);
-  for (const f of stand.filter(deep)) {
-    const g = flat(f), last = cliffs[cliffs.length - 1];
-    if (last && last.y === g.y && last.ice === g.ice && Math.abs(last.x + last.w - g.x) < 3) last.w = g.x + g.w - last.x; else cliffs.push(g);
-  }
+  cliffs = cliffsOf(level).map(({ x, y, w, ice }) => ({ x, y, w, ice })); ledges = stand.filter((f) => !cliffs.some((g) => g.y === f.y && f.x >= g.x && f.x + f.w <= g.x + g.w)).map(flat);
   for (const f of cliffs) { if (f.x <= 0) { f.x -= 20; f.w += 20; } if (f.x + f.w >= w - 4) f.w += 24; }
   garlands = wiring(level);
 }
@@ -182,9 +181,13 @@ function wiring(L: Level) {
   return out;
 }
 enter(sampler);
-/** Danger as outlines: a row of teeth on the ground, or a barbed post hanging in the air. */
-export function spikes(b: { x: number; top: number; bottom: number }): Pt[][] {
+type Spiky = { x: number; top: number; bottom: number };
+/** Teeth that hang from a ceiling. */
+export const hung = (b: Spiky) => b.bottom - b.top < 90 && room.level.floors.some((f) => f.ceiling && Math.abs(f.y - b.top) < 9 && b.x > f.x && b.x < f.x + f.w);
+/** Danger as outlines: a row of teeth on the ground or the ceiling, or a barbed post in the air. */
+export function spikes(b: Spiky): Pt[][] {
   const h = b.bottom - b.top;
+  if (hung(b)) return ([[-25, 0.74], [25, 0.7], [-9, 1.12], [9, 1.02]] as Pt[]).map(([o, k]) => [[b.x + o - 11, b.top - 1], [b.x + o * 1.12, b.top + h * k], [b.x + o + 11, b.top - 1]]);
   if (h < 90 && room.level.floors.some((f) => !f.ceiling && Math.abs(f.y - b.bottom) < 9 && b.x > f.x && b.x < f.x + f.w))
     return ([[-25, 0.74], [25, 0.7], [-9, 1.12], [9, 1.02]] as Pt[]).map(([o, k]) => [[b.x + o - 11, b.bottom + 1], [b.x + o * 1.12, b.bottom - h * k], [b.x + o + 11, b.bottom + 1]]);
   const n = Math.max(2, Math.round((h - 44) / 30)), left: Pt[] = [], right: Pt[] = [], step = (h - 44) / n;
@@ -192,7 +195,51 @@ export function spikes(b: { x: number; top: number; bottom: number }): Pt[][] {
   return [[[b.x, b.top - 6], ...right, [b.x, b.bottom + 6], ...left]];
 }
 // ---- snowballs. They pick up snow as they roll, so a long run ends with a visibly bigger ball.
-export type Ball = Frame & { k: number; go: number; rush: number; snug?: boolean }; // snug: lying in a nest
+export type Ball = Frame & { k: number; go: number; rush: number; snug?: boolean } & Partial<Dress>; // snug: lying in a nest
+/** What gives a plain ball its swagger. tail: a scarf blowing out behind it. look: which way its goggles point, -1 to 1.
+ *  up: 1 on the floor, -1 on the ceiling, in between while it turns over. sq: above 0 pressed flat, below 0 stretched. */
+export type Dress = { tail: Pt[]; look: number; up: number; sq: number };
+/** Worked out from the last second of the run, so rewinding, pausing and echoes all show the same thing. */
+export function dress(track: Frame[], tick: number, time: number, links = 10, blue = false): Dress {
+  const at = (i: number) => { const f = track[Math.max(0, Math.min(track.length - 1, i))]; return blue ? f.twin ?? f : f; }, from = tick - 50, first = at(from), seg = 6.6;
+  const p = Array.from({ length: links }, (_, i) => ({ x: first.x - i * seg * 0.8, y: first.y + i * 2, vx: 0, vy: 0 }));
+  let look = 0, face = 0, up = first.flipped ? -1 : 1, sq = 0, dq = 0, was = first;
+  for (let i = from; i > 0 && !face; i--) { const d = at(i).x - at(i - 1).x; if (Math.abs(d) > 0.2) face = Math.sign(d); }
+  look = face ||= 1;
+  for (let i = from + 1; i <= tick; i++) {
+    const f = at(i), dx = f.x - was.x, t = time * 60 + i - tick, side = f.flipped ? -1 : 1; if (Math.abs(dx) > 0.2) face = Math.sign(dx);
+    up += (side - up) * 0.2; look += (face * (Math.abs(dx) < 0.2 && t % 260 > 215 ? -0.5 : 1) - look) * 0.16;
+    if (f.ground >= 0 && was.ground < 0) dq += Math.min(0.075, Math.abs(was.vy) / 9000); if (f.ground < 0 && was.ground >= 0) dq -= 0.055;
+    dq += -0.16 * sq - 0.24 * dq; sq += dq;
+    p[0].x = f.x - look * 13; p[0].y = f.y + 6 * up;
+    for (let j = 1; j < links; j++) {
+      const a = p[j], b = p[j - 1], x = a.x, y = a.y;
+      a.x += a.vx * 0.86 - look * 0.42 + Math.sin(t * 0.09 + j * 0.5) * 0.12; a.y += a.vy * 0.86 + side * 0.4 + Math.sin(t * 0.13 - j * 0.85) * (0.22 + j * 0.05);
+      const ex = a.x - b.x, ey = a.y - b.y, d = Math.hypot(ex, ey) || 1; a.x = b.x + (ex / d) * seg; a.y = b.y + (ey / d) * seg;
+      if (f.ground >= 0) a.y = side > 0 ? Math.min(a.y, f.y + R - 4) : Math.max(a.y, f.y - R + 4);
+      a.vx = a.x - x; a.vy = a.y - y;
+    }
+    was = f;
+  }
+  return { tail: p.map((q): Pt => [q.x, q.y]), look, up, sq: Math.max(-0.16, Math.min(0.16, sq)) };
+}
+/** A chain of points as a band of cloth: wide at the neck, a little wider at the end, cut like a swallow's tail. */
+export function cloth(p: Pt[], w: number): Pt[] {
+  const a: Pt[] = [], b: Pt[] = [], n = p.length - 1; let end: Pt = p[n];
+  p.forEach(([x, y], i) => { const [x0, y0] = p[Math.max(0, i - 1)], [x1, y1] = p[Math.min(n, i + 1)], d = Math.hypot(x1 - x0, y1 - y0) || 1, k = (w / 2) * (0.78 + 0.5 * (i / n)), nx = (-(y1 - y0) / d) * k, ny = ((x1 - x0) / d) * k; a.push([x + nx, y + ny]); b.unshift([x - nx, y - ny]); if (i === n) end = [x - ((x1 - x0) / d) * w * 0.7, y - ((y1 - y0) / d) * w * 0.7]; });
+  return [...a, end, ...b];
+}
+/** Ski goggles on a ball at (0, 0): the strap, the frame, the lens and the light on it. They stay level while the ball rolls. */
+export function goggles(f: Partial<Dress>) {
+  const look = f.look ?? 1, up = f.up ?? 1, cx = look * 7.5, cy = -5.5 * up, w = 12.4 - Math.abs(look) * 1.4;
+  const oval = (e: number): Pt[] => Array.from({ length: 22 }, (_, i) => { const a = (i / 22) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), q = (n: number) => Math.sign(n) * Math.pow(Math.abs(n), 0.62); return [cx + q(c) * (w + e), cy + up * (q(s) * (7 + e) - (s > 0.6 && Math.abs(c) < 0.45 ? 2.6 : 0))] as Pt; });
+  const bend = (y: number): Pt[] => Array.from({ length: 9 }, (_, i) => { const x = -18.6 + (i / 8) * 37.2; return [x, cy + up * (y + 2.2 * (1 - (x / 19) ** 2))] as Pt; });
+  return { strap: [...bend(-3.4), ...bend(3).reverse()], frame: oval(2.4), lens: oval(0), glint: [[cx - w * 0.52, cy - 5.4 * up], [cx - w * 0.12, cy - 5.4 * up], [cx - w * 0.44, cy + 4.6 * up], [cx - w * 0.78, cy + 4.6 * up]] as Pt[] };
+}
+/** The scarf where it goes round the ball. */
+export const collar = (f: Partial<Dress>, dy = 0): Pt[] => ring(0, (f.up ?? 1) * (-15 + dy), 27, 27 * (f.up ?? 1), 11, 0.72, Math.PI - 0.72);
+/** Paints a spike where it is now. What it is made of was painted once, where it starts. */
+export const adrift = (c: Ctx, b: { dx: number; dy: number }, paint: () => void) => { c.save(); c.translate(b.dx, b.dy); paint(); c.restore(); };
 const heft = new WeakMap<object, number[]>();
 export function grown(track: Frame[], tick: number, blue = false) {
   let sums = heft.get(track); if (!sums) heft.set(track, (sums = [0]));
@@ -208,7 +255,7 @@ function pace(track: Frame[], tick: number) {
 }
 /** Paints a ball at its grown size, keeping the point it rolls on where it is. */
 export function sized(c: Ctx, f: Ball, paint: () => void) {
-  const y = f.y + (f.flipped ? -R : R); c.save(); c.translate(f.x, y); c.scale(f.k, f.k); c.translate(-f.x, -y); paint(); c.restore();
+  const y = f.y + (f.flipped ? -R : R); const q = f.sq ?? 0; c.save(); c.translate(f.x, y); c.scale(f.k * (1 + q * 0.8), f.k * (1 - q)); c.translate(-f.x, -y); paint(); c.restore();
 }
 /** Loose snow thrown up behind a rolling ball, and bursts where one lands. */
 export function powder(v: View): [number, number, number][] {
@@ -246,19 +293,22 @@ export function scene(v: View) {
   // `dead` counts from the moment a ball last rolled over a machine that had no power.
   const machine = (k: string) => L.machines.filter((m) => m.kind === k).map((m) => ({ ...m, top: m.top ?? 0, on: net.powered(m.power), wake: sensors[m.power]?.age ?? 999, hit: Math.min(99, age("launch", m.x)), dead: age("dead", m.x) }));
   const snug = (f: Frame) => sensors.some((q) => q.kind === "nest" && Math.hypot(q.x - f.x, q.y - R - f.y) < 42);
-  const calm = { go: 1, rush: 0 }, hero: Ball = { ...v.hero, k: grown(start, tick), ...pace(start, tick), snug: snug(v.hero) }, twin: Ball | undefined = v.hero.twin && { ...v.hero.twin, k: 1, ...calm };
-  const echoes: Ball[] = v.echoes.map((e, i) => ({ ...e, k: grown(v.loop.tracks[i], tick), ...pace(v.loop.tracks[i], tick), snug: snug(e) }));
+  const calm = { go: 1, rush: 0 }, hero: Ball = { ...v.hero, k: grown(start, tick) * (v.hero.size ?? 1), ...pace(start, tick), snug: snug(v.hero), ...dress(start, tick, v.time, 11) }, twin: Ball | undefined = v.hero.twin && { ...v.hero.twin, k: 1, ...calm, ...dress(start, tick, v.time, 9, true) };
+  const echoes: Ball[] = v.echoes.map((e, i) => ({ ...e, k: grown(v.loop.tracks[i], tick) * (e.size ?? 1), ...pace(v.loop.tracks[i], tick), snug: snug(e), ...dress(v.loop.tracks[i], tick, v.time + i * 0.7, 7) }));
   const shelves = [...net.floors.slice(L.floors.length), ...v.hero.steps ?? []];
   // Several echoes leave blue in the same spot. Draw one ghost per place.
   const blues: Ball[] = [];
   v.echoes.forEach((e) => { if (e.twin && !blues.some((b) => Math.hypot(b.x - e.twin!.x, b.y - e.twin!.y) < 8)) blues.push({ ...e.twin, k: 1, ...calm }); });
-  const blocks = (L.blocks ?? []).map((b, i) => ({ ...b, broken: !!(((b.lane === 2 ? v.hero.twin : v.hero)?.broken ?? 0) & (1 << i)), age: age("break", b.x, 60) }));
+  // A star needs a ball on the floor under it and one on the ceiling over it. These are the two places.
+  const surface = (x: number, y: number, roof: boolean) => { const all = L.floors.filter((f) => !!f.ceiling === roof && x > f.x - 4 && x < f.x + f.w + 4 && (roof ? f.y < y : f.y > y)).map((f) => f.y); return all.length ? (roof ? Math.max(...all) + R : Math.min(...all) - R) : y + (roof ? -100 : 100); };
+  const near = (q: Point, roof: boolean) => [...v.echoes, v.hero].some((f) => f.ground >= 0 && Math.abs(f.x - q.x) <= 68 && !!f.flipped === roof && (roof ? f.y < q.y : f.y > q.y));
+  const blocks = (L.blocks ?? []).map((b, i) => { const o = swayed(b, tick); return { ...b, dx: o.x, dy: o.y, rail: (b.sway?.dy ? [[b.x, b.top + b.sway.dy - 12], [b.x, b.bottom]] : null) as Pt[] | null, broken: !!(((b.lane === 2 ? v.hero.twin : v.hero)?.broken ?? 0) & (1 << i)), age: age("break", b.x, 60) }; });
   const door = (at: Point, blue: boolean, open: boolean) => ({ ...at, blue, open });
   return {
     trams: of("tram").map((t) => { const g = (t.travel ?? 0) / (t.distance || 1), x = t.x + t.w / 2, y = t.y - 173, a = L.floors.find((f) => f.kind === "tram")!, x0 = a.x + a.w / 2, y0 = a.y - 173; return { ...t, mid: x, cy: y, cable: [[x0 - 130, y0 + 130 * g], [x0 + (a.distance ?? 0) + 130, y0 - (a.travel ?? 0) - 130 * g]] as Pt[] }; }),
     lifts: of("lift").map((l) => ({ ...l, head: Math.max(8, l.y0 - (l.travel ?? 0) - 220) })), belts: of("belt"),
     planks: of("bridge").flatMap((b) => { const n = Math.max(2, Math.round(b.w / 23.4)); return Array.from({ length: n }, (_, i) => ({ x: b.x + 2 + (i * b.w) / n, y: b.y - (b.rise * (i + 0.5)) / n, w: b.w / n - 3.2, on: b.on, i })); }),
-    plates: kind("plate"), stars: kind("star"), nests: kind("nest"), cogs: kind("switch"), bells: kind("bell"),
+    plates: kind("plate"), stars: kind("star").map((q) => ({ ...q, low: surface(q.x, q.y, false), high: surface(q.x, q.y, true), lowOn: q.on || near(q, false), highOn: q.on || near(q, true) })), nests: kind("nest"), cogs: kind("switch"), bells: kind("bell"),
     springs: [...machine("launcher"), ...machine("reflector")], winds: machine("wind"),
     halos: (L.sockets ?? []).map((a) => ({ ...a, pinned: net.anchors.includes(a), near: net.socket(v.hero) === a, head: Math.max(0, a.y - 194) })),
     glass: blocks.filter((b) => b.glass), thorns: blocks.filter((b) => !b.glass),
@@ -297,6 +347,11 @@ export function around(points: Iterable<Pt>, edge: number): Box {
 /** Where the saved echoes have been, and where the strings of lights hang. */
 export const routes = (v: View) => around(v.loop.tracks.flatMap((t) => t.filter((_, i) => i % 6 === 0).map((f): Pt => [f.x, f.y])), 30);
 export const lightBox = () => around(garlands.flatMap((g) => g.wire), 36);
+/** The two halves of a star light one at a time. */
+export function halves(c: Ctx, t: { x: number; y: number; lowOn: boolean; highOn: boolean }, paint: (on: boolean) => void) {
+  if (t.lowOn === t.highOn) return paint(t.lowOn); paint(false); c.save(); c.beginPath(); c.rect(t.x - 70, t.highOn ? t.y - 90 : t.y, 140, 90); c.clip(); paint(true); c.restore();
+}
+export const clockOf = (l: Loop, tick: number) => LIMIT - l.limit + tick;
 export const FULL: [number, number, number, number] = [0, 0, W, H], FOOT: [number, number, number, number] = [0, 970, W, 110];
 /** Changes whenever the set of saved echoes changes. */
 export const takes = (v: View) => v.loop.tracks.map((t) => ids.get(t) ?? (ids.set(t, ++serial), serial)).join();

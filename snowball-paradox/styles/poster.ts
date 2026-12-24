@@ -1,5 +1,5 @@
 // Ski poster. Flat litho colour, morning sun, sprayed grain instead of gradients, not one outline.
-import { heightOn, routes, W, H, R, rng, layer, put, fill, path, rect, ring, gear, starShape, noise, scene, memo, takes, footing, FULL, FOOT, cliffs, ledges, roofs, room, ALL, spikes, sized, powder, hillside, launchPad, racing, runner, dome, bowl, nestShape, ribbon, chevron, SCALE, type Pad, type Scene, type Ctx, type Pt, type Style, type Ui, type View, type Frame } from "./kit.ts";
+import { heightOn, routes, W, H, R, rng, layer, put, fill, path, rect, ring, gear, starShape, noise, scene, memo, takes, footing, FULL, FOOT, cliffs, ledges, roofs, room, ALL, spikes, hung, adrift, cloth, goggles, collar, halves, sized, powder, hillside, launchPad, racing, runner, dome, bowl, nestShape, ribbon, chevron, SCALE, type Pad, type Scene, type Ball, type Ctx, type Pt, type Style, type Ui, type View, type Frame } from "./kit.ts";
 import { letters, measure } from "./lettering.ts";
 const SNOW = "#fdfbf3", SHADE = "#6fa3d0", DEEP = "#1c3f74", SKY = "#2e7cb6", AIR = "#a9d8d8", CORAL = "#ea5b3f", SUN = "#ffd25a", PINE = "#1b5a5c", PEACH = "#f9c6a6", ROCK = "#33568c";
 const GUESTS = ["#f2a63b", "#5bb0a4", "#e88a9a", "#8f86c9", "#b7c95a"];
@@ -78,12 +78,13 @@ function ball(c: Ctx, f: Frame, main: string, dark: string, n: number, edge = n 
   c.fillStyle = dark; c.beginPath(); c.arc(0, 0, R + 2, 0, 7); c.arc(8, -8, R + 1, 0, 7, true); c.fill("evenodd");
   if (!n) { c.rotate(f.spin); c.fillStyle = dark; for (const [x, y, k] of [[-7, -9, 2.6], [8, 6, 3], [-9, 8, 2], [6, -10, 1.8]]) { c.beginPath(); c.ellipse(x, y, k * 1.7, k, 0.6, 0, 7); c.fill(); } } c.restore(); if (n) say(c, String(n), 0, 7, 14, 3.2, SNOW, 0.5); c.restore();
 }
-/** The scarf is the last third of a second of movement, so it always tells the truth about speed. */
-function scarf(c: Ctx, trail: { x: number; y: number }[], color: string, dark: string, time: number) {
-  const p: Pt[] = [], f = trail[0]; let x = f.x, y = f.y + 2; p.push([x, y]); for (let i = 1; i < 12; i++) { const a = trail[Math.min(trail.length - 1, i * 2)], dx = a.x - x, dy = a.y + 2 - y, d = Math.hypot(dx, dy), step = 6.5; const ux = d > 3 ? dx / d : -0.75, uy = d > 3 ? dy / d : 0.42; x += ux * step - uy * Math.sin(time * 9 - i * 0.8) * (0.4 + i * 0.12); y += uy * step + ux * Math.sin(time * 9 - i * 0.8) * (0.4 + i * 0.12); p.push([x, y]); }
-  c.lineCap = "butt"; c.lineJoin = "round"; c.strokeStyle = dark; c.lineWidth = 9; path(c, p.map(([a, b]) => [a + 1.5, b + 3] as Pt), false); c.stroke(); c.strokeStyle = color; path(c, p, false); c.stroke();
+/** Scarf and goggles in flat tones: colour, its shade, and one slab of light. */
+function dressed(c: Ctx, f: Ball, color: string, dark: string, plain: boolean, paint: () => void) {
+  if (f.tail) { const p = cloth(f.tail, 12); fill(c, p.map(([x, y]) => [x + 2, y + 4] as Pt), dark); fill(c, p, color); fill(c, cloth(f.tail.map(([x, y]) => [x, y - 1.5] as Pt).slice(2, -2), 3), "rgba(253,251,243,.75)"); }
+  paint(); c.save(); c.translate(f.x, f.y); c.save(); c.beginPath(); c.arc(0, 0, R, 0, 7); c.clip(); c.strokeStyle = dark; c.lineWidth = 8; path(c, collar(f, 2.4), false); c.stroke(); c.strokeStyle = color; path(c, collar(f), false); c.stroke(); c.restore();
+  if (plain) { const g = goggles(f), up = f.up ?? 1; fill(c, g.strap, DEEP); fill(c, g.frame, DEEP); fill(c, g.lens, SUN); c.save(); path(c, g.lens); c.clip(); fill(c, rect(-40, up > 0 ? -5 : -20, 80, 25), CORAL); fill(c, g.glint, SNOW); c.restore(); }
+  c.restore();
 }
-const band = (c: Ctx, f: Frame, color: string) => { c.save(); c.beginPath(); c.arc(f.x, f.y, R, 0, 7); c.clip(); c.strokeStyle = color; c.lineWidth = 8; c.beginPath(); c.arc(f.x, f.y - 23, 28, 0.2, Math.PI - 0.2); c.stroke(); c.restore(); };
 const BRICK = "#b93d30", AMBER = "#f0a93a", COBALT = "#3c79bd", NAVY2 = "#275a93";
 /** Two flat tones: the light one, and the same shape in shade to the right of a slanted line. */
 function twoTone(c: Ctx, p: Pt[], light: string, dark: string, at: number, lean = 8) {
@@ -140,12 +141,12 @@ function draw(c: Ctx, v: View) {
   for (const b of hillside(v.time, (x) => heightOn(HILL, x) + 3, s.hero)) { c.save(); c.globalAlpha = b.dim; sized(c, b, () => ball(c, b, SNOW, SHADE, 0, "#7fabd4")); c.restore(); }
   memo(c, "poster-front", 0, [540, 580, 1190, 440], (c) => put(c, front));
   // The sun is the clock: ten rays, one sets every second.
-  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i / 10) * Math.PI * 2 + 0.314, left = Math.max(0, Math.min(1, i + 1 - v.tick / 60)), r0 = SUNAT.r + 14, r1 = r0 + 8 + 48 * left, w = 0.17; if (left > 0) P([[SUNAT.x + Math.cos(a - w) * r0, SUNAT.y + Math.sin(a - w) * r0], [SUNAT.x + Math.cos(a - w * 0.62) * r1, SUNAT.y + Math.sin(a - w * 0.62) * r1], [SUNAT.x + Math.cos(a + w * 0.62) * r1, SUNAT.y + Math.sin(a + w * 0.62) * r1], [SUNAT.x + Math.cos(a + w) * r0, SUNAT.y + Math.sin(a + w) * r0]], SUN); }
-  c.fillStyle = SUN; c.beginPath(); c.arc(SUNAT.x, SUNAT.y, SUNAT.r, 0, 7); c.fill(); if (!v.menu) say(c, (Math.max(0, 600 - v.tick) / 60).toFixed(1), SUNAT.x, SUNAT.y + 19, 38, 8, CORAL, 0.5);
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i / 10) * Math.PI * 2 + 0.314, left = Math.max(0, Math.min(1, i + 1 - v.clock / 60)), r0 = SUNAT.r + 14, r1 = r0 + 8 + 48 * left, w = 0.17; if (left > 0) P([[SUNAT.x + Math.cos(a - w) * r0, SUNAT.y + Math.sin(a - w) * r0], [SUNAT.x + Math.cos(a - w * 0.62) * r1, SUNAT.y + Math.sin(a - w * 0.62) * r1], [SUNAT.x + Math.cos(a + w * 0.62) * r1, SUNAT.y + Math.sin(a + w * 0.62) * r1], [SUNAT.x + Math.cos(a + w) * r0, SUNAT.y + Math.sin(a + w) * r0]], SUN); }
+  c.fillStyle = SUN; c.beginPath(); c.arc(SUNAT.x, SUNAT.y, SUNAT.r, 0, 7); c.fill(); if (!v.menu) say(c, (Math.max(0, 600 - v.clock) / 60).toFixed(1), SUNAT.x, SUNAT.y + 19, 38, 8, CORAL, 0.5);
   c.save(); c.scale(room.z, room.z); memo(c, "poster-ground", 0, ALL, ground);
   // Echo routes are ski tracks: two thin parallel lines.
-  memo(c, "poster-routes", takes(v), routes(v), (c) => {
-  v.loop.tracks.forEach((t, i) => { c.strokeStyle = GUESTS[i % 5]; c.lineWidth = 2; for (const o of [-3, 3]) { c.beginPath(); for (let j = 0; j < 601; j += 3) { const a = t[j]; if (j) c.lineTo(a.x + o * 0.7, a.y + o); else c.moveTo(a.x + o * 0.7, a.y + o); } c.stroke(); } });
+  if (!v.close) memo(c, "poster-routes", takes(v), routes(v), (c) => {
+  v.loop.tracks.forEach((t, i) => { c.strokeStyle = GUESTS[i % 5]; c.lineWidth = 2; for (const o of [-3, 3]) { c.beginPath(); for (let j = 0; j < t.length; j += 3) { const a = t[j]; if (j) c.lineTo(a.x + o * 0.7, a.y + o); else c.moveTo(a.x + o * 0.7, a.y + o); } c.stroke(); } });
   });
   for (const w of s.winds) { if (w.on) { c.lineCap = "round"; const tall = w.y - w.top; for (let i = 0; i < 5; i++) { const y = w.y - 14 - ((v.time * 260 + i * 66) % tall), x = w.x - 53 + i * 27, l = Math.min(64, w.y - y); c.strokeStyle = SNOW; c.lineWidth = i % 2 ? 9 : 6; c.beginPath(); c.moveTo(x, y + l); c.bezierCurveTo(x + 15, y + l * 0.6, x - 15, y + l * 0.35, x, y); c.stroke(); } } P(rect(w.x - 67, w.y - 14, 134, 15), DEEP); for (let i = 0; i < 6; i++) P(rect(w.x - 57 + i * 21, w.y - 10, 12, 6), w.on ? SUN : ROCK); }
   for (const g of s.garlands) lamps(c, g);
@@ -158,19 +159,19 @@ function draw(c: Ctx, v: View) {
   for (const d of s.doors) { const [col, dk] = d.blue ? ["#3c79bd", DEEP] : [CORAL, "#b93d30"]; const a = (w: number, h: number): Pt[] => [[d.x - w, d.y], ...ring(d.x, d.y - h + w, w, w, 24, Math.PI, Math.PI * 2), [d.x + w, d.y]]; P(a(41, 112), DEEP); P(a(30, 97), d.open ? SUN : col); if (!d.open) P([[d.x - 30, d.y], [d.x - 30, d.y - 67], [d.x - 21, d.y - 88], [d.x, d.y - 60], [d.x, d.y]], dk); else P([[d.x - 30, d.y], [d.x + 30, d.y], [d.x + 58, d.y + 12], [d.x - 58, d.y + 12]], "#ffe9ac"); c.fillStyle = SNOW; c.beginPath(); c.arc(d.x, d.y - 78, 17, 0, 7); c.fill(); c.strokeStyle = DEEP; c.lineWidth = 4; c.lineCap = "butt"; path(c, [[d.x, d.y - 90], [d.x, d.y - 78], [d.x + 8, d.y - 73]], false); c.stroke(); }
   for (const p of s.plates) plate(c, p, v.time);
   for (const n of s.nests) nestBack(c, n, v.time);
-  for (const t of s.stars) { for (let i = 0; i < 4; i++) for (const y of [t.y - 80 + i * 11, t.y + 46 + i * 10]) P(rect(t.x - 2, y, 4, 5), t.on ? SUN : DEEP); const st = starShape(t.x, t.y + 2, t.on ? 41 : 32, 5, 0.44); P(st, t.on ? SUN : DEEP); for (let i = 0; i < 5; i++) P([[t.x, t.y + 2], st[i * 2], st[i * 2 + 1]], t.on ? "#f0a93a" : ROCK); }
+  for (const t of s.stars) { for (let y = t.high + 26; y < t.low - 28; y += 11) if (Math.abs(y - t.y) > 40) P(rect(t.x - 2, y, 4, 5), (y < t.y ? t.highOn : t.lowOn) ? SUN : DEEP); if (!t.lowOn) wanted(c, t.x, t.low, CORAL, v.time, 999); if (!t.highOn) wanted(c, t.x, t.high, CORAL, v.time, 999); const st = starShape(t.x, t.y + 2, t.on ? 41 : 35, 5, 0.44); halves(c, t, (lit) => { P(st, lit ? SUN : DEEP); for (let i = 0; i < 5; i++) P([[t.x, t.y + 2], st[i * 2], st[i * 2 + 1]], lit ? "#f0a93a" : ROCK); }); }
   for (const g of s.cogs) { P(rect(g.x - 4, g.y - 46, 8, 46), DEEP); P(gear(g.x, g.y - 62, 30, 9, g.on ? v.time * 1.6 : 0.2), g.on ? SUN : DEEP); c.fillStyle = g.on ? CORAL : SHADE; c.beginPath(); c.arc(g.x, g.y - 62, 11, 0, 7); c.fill(); }
   for (const b of s.bells) { const a = b.age < 80 ? Math.sin(b.age * 0.32) * 0.5 * Math.exp(-b.age / 38) : 0; P(rect(b.x + 33, b.y - 116, 8, 116), DEEP); P(rect(b.x - 10, b.y - 116, 50, 7), DEEP); c.save(); c.translate(b.x, b.y - 110); c.rotate(a); c.fillStyle = CORAL; c.beginPath(); c.arc(0, 53, 7, 0, 7); c.fill(); const half = (k: number, col: string) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, 2); c.bezierCurveTo(k * 22, 4, k * 15, 34, k * 29, 48); c.lineTo(0, 48); c.fill(); }; half(-1, b.on ? "#f0a93a" : "#d98f2e"); half(1, SUN); c.restore(); }
   for (const g of s.glass) if (!g.broken) { P([[g.x - 13, g.bottom], [g.x - 13, g.top + 24], [g.x, g.top], [g.x, g.bottom]], "#7cc4d4"); P([[g.x, g.bottom], [g.x, g.top], [g.x + 13, g.top + 24], [g.x + 13, g.bottom]], "#d6f3f2"); for (let y = g.top + 46; y < g.bottom - 24; y += 38) P([[g.x + 5, y], [g.x - 6, y + 10], [g.x + 5, y + 20]], CORAL); } else { const z = rng(6); for (let i = 0; i < 12; i++) { const a = Math.min(g.age, 44), x = g.x - z.in(0, 7) * a * 0.45, y = Math.min(g.bottom - 5, g.top + z.in(10, 200) + a * a * 0.12); P(starShape(x, y, z.in(7, 14), 3, 0.5, z() * 6 + a * 0.04), i % 2 ? "#7cc4d4" : "#d6f3f2"); } }
-  for (const b of s.thorns) for (const p of spikes(b)) { c.strokeStyle = SNOW; c.lineWidth = 6; c.lineJoin = "round"; path(c, p); c.stroke(); P(p, "#d3302a"); c.save(); path(c, p); c.clip(); const m = p.length > 3 ? b.x : p[1][0]; P(rect(m - 60, b.top - 40, 60, b.bottom - b.top + 80), "#9c2226"); c.restore(); }
+  for (const b of s.thorns) { if (b.rail) for (let y = b.rail[0][1]; y < b.rail[1][1]; y += 14) P(rect(b.x - 2, y, 4, 7), SNOW); adrift(c, b, () => { for (const p of spikes(b)) { c.strokeStyle = SNOW; c.lineWidth = 6; c.lineJoin = "round"; path(c, p); c.stroke(); P(p, "#d3302a"); c.save(); path(c, p); c.clip(); const m = p.length > 3 ? b.x : p[1][0]; P(rect(m - 60, b.top - 40, 60, b.bottom - b.top + 80), "#9c2226"); c.restore(); } }); }
   for (const h of s.halos) { P(rect(h.x - 2, h.head, 4, h.y - h.head - 26), DEEP); if (h.pinned) { c.lineWidth = 11; c.strokeStyle = CORAL; c.beginPath(); c.arc(h.x, h.y, 25, 0, 7); c.stroke(); c.strokeStyle = SNOW; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(h.x, h.y, 25, i * 1.571 + 0.5, i * 1.571 + 1.07); c.stroke(); } } else { c.lineCap = "butt"; for (const [w, col] of [[h.near ? 10 : 8, DEEP], [h.near ? 6 : 4, h.near ? SUN : SNOW]] as const) { c.strokeStyle = col; c.lineWidth = w; const e = w > 7 ? 0.015 : 0; for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.283; c.beginPath(); c.arc(h.x, h.y, 112, a - e, a + 0.22 + e); c.stroke(); } } } }
   for (const f of s.balls) if (f.rope) { c.strokeStyle = DEEP; c.lineWidth = 5; path(c, [[f.rope.x, f.rope.y + 24], [f.x, f.y]], false); c.stroke(); }
   for (const f of s.shelves) { P([[f.x, f.y], [f.x + f.w, f.y], [f.x + f.w - 16, f.y + 22], [f.x + 16, f.y + 22]], "#7cc4d4"); P([[f.x, f.y], [f.x + f.w, f.y], [f.x + f.w - 7, f.y + 9], [f.x + 7, f.y + 9]], SNOW); }
   for (const f of s.balls) if (f.rush > 0.05) for (let i = -2; i < 3; i++) { const y = f.y + i * 8, x = f.x - f.go * 14, l = (92 - Math.abs(i) * 18) * f.rush; P([[x, y - 2.6], [x, y + 2.6], [x - f.go * l, y]], SNOW); }
-  s.blues.forEach((f) => ball(c, f, "#a9cbe6", "#7faed4", 0)); s.echoes.forEach((f, i) => sized(c, f, () => { ball(c, f, SNOW, "#a9cbe6", 0); band(c, f, GUESTS[i % 5]); c.fillStyle = ["#c77c20", "#3d8c82", "#c5647a", "#6b62ab", "#8ea13a"][i % 5]; c.beginPath(); c.arc(f.x, f.y - 3, 10, 0, 7); c.fill(); say(c, String(i + 1), f.x, f.y + 2.5, 12, 2.8, SNOW, 0.5); }));
+  v.under?.(c);
+  s.blues.forEach((f) => ball(c, f, "#a9cbe6", "#7faed4", 0)); s.echoes.forEach((f, i) => sized(c, f, () => { const d = ["#c77c20", "#3d8c82", "#c5647a", "#6b62ab", "#8ea13a"][i % 5]; dressed(c, f, GUESTS[i % 5], d, !!v.close, () => ball(c, f, SNOW, "#a9cbe6", 0)); if (!v.close) { c.fillStyle = d; c.beginPath(); c.arc(f.x, f.y - 3, 10, 0, 7); c.fill(); say(c, String(i + 1), f.x, f.y + 2.5, 12, 2.8, SNOW, 0.5); } }));
   c.fillStyle = "#fff"; for (const [x, y, z] of powder(v)) { c.beginPath(); c.arc(x, y, z * 1.2, 0, 7); c.fill(); }
-  const past = (blue: boolean) => Array.from({ length: 24 }, (_, i) => { const f = v.loop.path[Math.max(0, v.tick - i)]; return blue ? f.twin! : f; });
-  if (s.twin) { scarf(c, past(true), SUN, "#d2982f", v.time); ball(c, s.twin, "#3c79bd", DEEP, 0); band(c, s.twin, SUN); } scarf(c, past(false), CORAL, "#b93d30", v.time); sized(c, s.hero, () => { ball(c, s.hero, SNOW, SHADE, 0); band(c, s.hero, CORAL); });
+  if (s.twin) { const f = s.twin; dressed(c, f, SUN, "#d2982f", true, () => ball(c, f, "#3c79bd", DEEP, 0)); } sized(c, s.hero, () => dressed(c, s.hero, CORAL, "#b93d30", true, () => ball(c, s.hero, SNOW, SHADE, 0)));
   for (const n of s.nests) nestFront(c, n);
   c.restore();
   c.fillStyle = SNOW; const z = rng(5); for (let i = 0; i < 40; i++) { const x = (z() * W + Math.sin(v.time * 0.8 + i) * 18) % W, y = (z() * H + v.time * z.in(24, 48)) % H; c.beginPath(); c.arc(x, y, z.in(1.8, 4), 0, 7); c.fill(); }
@@ -184,6 +185,7 @@ function draw(c: Ctx, v: View) {
 }
 const ui: Ui = {
   dot: CORAL,
+  ray(c, p, a) { c.globalAlpha *= Math.min(1, a * 1.4); fill(c, p, SUN); },
   card(c, [x, y, w, h]) { fill(c, rect(x - 10, y - 10, w + 20, h + 20), SNOW); fill(c, rect(x, y, w, h), DEEP); },
   key(c, [x, y, w, h], on) { fill(c, rect(x, y, w, h), on ? SUN : SNOW); },
   text: (c, s, x, y, size, align, on) => say(c, s, x, y, size, size * 0.19, on === "card" ? SNOW : on === "lit" ? "#8a2c22" : DEEP, align),

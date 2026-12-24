@@ -1,5 +1,5 @@
 // Toy theatre. Birch, milk paint, brass and wadding, modelled and lit in Blender (toy.py), then played as a puppet stage.
-import { around, routes, lightBox, W, H, R, path, scene, memo, takes, footing, FULL, FOOT, ALL, room, cliffs, ledges, roofs, spikes, sized, powder, hillside, launchPad, racing, ribbon, layer, put, SCALE, script, type Ctx, type Pt, type Pad, type Style, type Ui, type Scene, type View, type Frame, type Box } from "./kit.ts";
+import { around, routes, lightBox, W, H, R, path, scene, memo, takes, footing, FULL, FOOT, ALL, room, cliffs, ledges, roofs, spikes, hung, adrift, cloth, goggles, collar, halves, sized, powder, hillside, launchPad, racing, ribbon, layer, put, SCALE, script, type Ctx, type Pt, type Pad, type Style, type Ui, type Scene, type View, type Frame, type Ball, type Box } from "./kit.ts";
 import { measure } from "./lettering.ts";
 import stageUrl from "./art/toy-stage.webp";
 import frontUrl from "./art/toy-front.webp";
@@ -57,12 +57,25 @@ function fixed(c: Ctx, s: Scene) {
   // The speed strip is a brass-edged tray let into the scenery: both ends as they are, the middle cut to length.
   for (const b of s.belts) for (const [sx, x, w, l] of [[496, b.x - 4, 44, 44], [540, b.x + 40, 140, b.w - 80], [680, b.x + b.w - 40, 44, 44]]) part(c, [sx, 1024, w, 38, sx, 1030], x, b.y, { from: sheet, sx: l / w, lift: 0 });
   // Turned red cones with ivory points. In the air they are pegged round a post.
-  for (const b of s.thorns) for (const p of spikes(b)) {
-    if (p.length === 3) { prop(c, "spike", (p[0][0] + p[2][0]) / 2, b.bottom, { sx: 0.95, sy: (b.bottom - p[1][1]) / 72, turn: (p[1][0] - (p[0][0] + p[2][0]) / 2) * 0.02, lift: 0.4 }); continue; }
+  for (const b of s.thorns) if (!b.sway) cones(c, b);
+}
+function cones(c: Ctx, b: Scene["thorns"][number]) {
+  c.save(); if (hung(b)) { c.translate(0, b.top + b.bottom); c.scale(1, -1); }
+  for (const q of spikes(b)) {
+    if (q.length === 3) { const p = hung(b) ? q.map(([x, y]) => [x, b.top + b.bottom - y] as Pt) : q; prop(c, "spike", (p[0][0] + p[2][0]) / 2, b.bottom, { sx: 0.95, sy: (b.bottom - p[1][1]) / 72, turn: (p[1][0] - (p[0][0] + p[2][0]) / 2) * 0.02, lift: 0.4 }); continue; }
     const n = Math.max(2, Math.round((b.bottom - b.top - 44) / 30)), step = (b.bottom - b.top - 44) / n; thread(c, [[b.x, b.top + 20], [b.x, b.bottom - 20]], "#8c1a20", 13);
     for (let i = 0; i < n; i++) for (const q of [-1, 1]) prop(c, "spike", b.x + q * 4, b.top + 22 + step * (i + (q > 0 ? 0.35 : 0.65)), { turn: (q * Math.PI) / 2, sx: 0.8, sy: 0.32, lift: 0.4 });
     prop(c, "spike", b.x, b.top + 24, { sy: 0.42, lift: 0.4 }); prop(c, "spike", b.x, b.bottom - 24, { turn: Math.PI, sy: 0.42, lift: 0.4 });
   }
+  c.restore();
+}
+/** A strip of red felt for a scarf, and goggles with a brass rim and amber glass. */
+function dressed(c: Ctx, f: Ball, color: string, plain: boolean, paint: () => void) {
+  const d = c.getTransform().a, cast = () => { c.shadowColor = "rgba(48,18,24,.45)"; c.shadowBlur = 6 * d; c.shadowOffsetX = 5 * d; c.shadowOffsetY = 8 * d; };
+  if (f.tail) { const p = cloth(f.tail, 12); c.save(); cast(); c.fillStyle = color; path(c, p); c.fill(); c.restore(); c.save(); path(c, p); c.clip(); c.lineJoin = "round"; c.strokeStyle = "rgba(40,10,16,.35)"; c.lineWidth = 5; path(c, p.map(([x, y]) => [x - 1, y - 2] as Pt)); c.stroke(); c.strokeStyle = "rgba(255,255,255,.4)"; c.lineWidth = 2; path(c, f.tail.map(([x, y]) => [x, y - 3] as Pt), false); c.stroke(); c.restore(); }
+  paint(); c.save(); c.translate(f.x, f.y); c.save(); c.beginPath(); c.arc(0, 0, R + 1, 0, 7); c.clip(); for (const [w, col, dy] of [[10, "rgba(40,10,16,.45)", 2], [8, color, 0], [2, "rgba(255,255,255,.45)", -2]] as const) { c.strokeStyle = col; c.lineWidth = w; path(c, collar(f, dy), false); c.stroke(); } c.restore();
+  if (plain) { const g = goggles(f), paintIn = (p: Pt[], col: string | CanvasGradient) => { c.fillStyle = col; path(c, p); c.fill(); }, rim = c.createLinearGradient(0, -16, 0, 6), glass = c.createLinearGradient(0, -14, 0, 4); rim.addColorStop(0, "#fff0b8"); rim.addColorStop(0.4, "#d3a03e"); rim.addColorStop(1, "#7c5316"); glass.addColorStop(0, "#5a1a10"); glass.addColorStop(0.5, "#d8621f"); glass.addColorStop(1, "#ffd070"); paintIn(g.strap, "#4a2a1c"); c.save(); c.shadowColor = "rgba(48,18,24,.5)"; c.shadowBlur = 3 * d; c.shadowOffsetY = 2 * d; paintIn(g.frame, rim); c.restore(); paintIn(g.lens, glass); c.save(); path(c, g.lens); c.clip(); paintIn(g.glint, "rgba(255,255,255,.72)"); c.restore(); }
+  c.restore();
 }
 function thread(c: Ctx, p: Pt[], color: string, w: number, lift = true) { c.save(); const d = c.getTransform().a; c.lineCap = c.lineJoin = "round"; if (lift) c.shadowColor = "rgba(48,18,24,.45)"; c.shadowBlur = 6 * d; c.shadowOffsetX = 7 * d; c.shadowOffsetY = 11 * d; c.strokeStyle = color; c.lineWidth = w; path(c, p, false); c.stroke(); c.shadowColor = "transparent"; c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = w * 0.3; c.translate(-w * 0.15, -w * 0.2); path(c, p, false); c.stroke(); c.restore(); }
 const TAU = Math.PI * 2, turn24 = (a: number) => ((Math.round((a / TAU) * 24) % 24) + 24) % 24;
@@ -101,13 +114,13 @@ function draw(c: Ctx, v: View) {
   for (const b of hillside(v.time, (x) => 841 + Math.sin(x * 0.0061) * 34 + Math.sin(x * 0.0143 + 1) * 14, s.hero)) sized(c, b, () => { const n = ((Math.round((b.spin / TAU) * 12) % 12) + 12) % 12, x = 500 + n * 60; part(c, [x - 23, 837, 46, 46, x, 860], b.x, b.y, { from: sheet, lift: 0.5, alpha: b.dim }); });
   memo(c, "toy-front", 0, [720, 620, 1000, 400], (c) => c.drawImage(front, 0, 0, W, H));
   // Abacus: a bead slides across for every second played.
-  const slid = Array.from({ length: 10 }, (_, i) => Math.max(0, Math.min(1, (v.tick / 60 - (i + 1) + 0.25) * 4))), bead = (c: Ctx, i: number, still: boolean) => { const go = slid[i], e = go * go * (3 - 2 * go), home = 1294 + (9 - i) * 23, away = 1858 - i * 23, j = i % 3; if (still === (go > 0 && go < 1)) return; part(c, [560 + j * 60 - 14, 146, 28, 48, 560 + j * 60, 170], home + (away - home) * e, 61, { lift: 0.7 }); };
+  const slid = Array.from({ length: 10 }, (_, i) => Math.max(0, Math.min(1, (v.clock / 60 - (i + 1) + 0.25) * 4))), bead = (c: Ctx, i: number, still: boolean) => { const go = slid[i], e = go * go * (3 - 2 * go), home = 1294 + (9 - i) * 23, away = 1858 - i * 23, j = i % 3; if (still === (go > 0 && go < 1)) return; part(c, [560 + j * 60 - 14, 146, 28, 48, 560 + j * 60, 170], home + (away - home) * e, 61, { lift: 0.7 }); };
   cel("beads", slid.map((q) => (q > 0 && q < 1 ? "-" : q)).join(""), [1240, 14, 680, 100], (c) => { for (let i = 0; i < 10; i++) bead(c, i, true); }); for (let i = 0; i < 10; i++) bead(c, i, false);
-  const time = (Math.max(0, 600 - v.tick) / 60).toFixed(1); if (!v.menu) script(c, time, 1577 + 1, 138, 34, 6.4, "rgba(60,20,30,.4)", 0.5); if (!v.menu) script(c, time, 1576, 135, 34, 5.4, "#f6ead2", 0.5);
+  const time = (Math.max(0, 600 - v.clock) / 60).toFixed(1); if (!v.menu) script(c, time, 1577 + 1, 138, 34, 6.4, "rgba(60,20,30,.4)", 0.5); if (!v.menu) script(c, time, 1576, 135, 34, 5.4, "#f6ead2", 0.5);
   c.save(); c.scale(room.z, room.z); memo(c, "toy-ground", 0, ALL, (c) => ground(c, s));
   // Enamel pins mark each echo's route.
-  memo(c, "toy-routes", takes(v), routes(v), (c) => {
-  v.loop.tracks.forEach((t, i) => { for (let j = 5, last = t[0]; j < 600; j++) { const a = t[j]; if (Math.hypot(a.x - last.x, a.y - last.y) < 25) continue; last = a; c.fillStyle = "rgba(50,18,28,.35)"; c.beginPath(); c.arc(a.x + 2, a.y + 3, 3.2, 0, 7); c.fill(); c.fillStyle = ENAMEL[i % 5]; c.beginPath(); c.arc(a.x, a.y, 3, 0, 7); c.fill(); c.fillStyle = "rgba(255,255,255,.65)"; c.beginPath(); c.arc(a.x - 0.9, a.y - 1, 1, 0, 7); c.fill(); } });
+  if (!v.close) memo(c, "toy-routes", takes(v), routes(v), (c) => {
+  v.loop.tracks.forEach((t, i) => { for (let j = 5, last = t[0]; j < t.length - 1; j++) { const a = t[j]; if (Math.hypot(a.x - last.x, a.y - last.y) < 25) continue; last = a; c.fillStyle = "rgba(50,18,28,.35)"; c.beginPath(); c.arc(a.x + 2, a.y + 3, 3.2, 0, 7); c.fill(); c.fillStyle = ENAMEL[i % 5]; c.beginPath(); c.arc(a.x, a.y, 3, 0, 7); c.fill(); c.fillStyle = "rgba(255,255,255,.65)"; c.beginPath(); c.arc(a.x - 0.9, a.y - 1, 1, 0, 7); c.fill(); } });
   });
   // Windmills spin over the organ pipes and lift silk ribbons.
   for (const w of s.winds) {
@@ -128,7 +141,7 @@ function draw(c: Ctx, v: View) {
   for (const d of s.doors) if (d.open) { c.save(); c.globalCompositeOperation = "screen"; const g = c.createRadialGradient(d.x, d.y - 45, 6, d.x, d.y - 45, 130); g.addColorStop(0, "rgba(255,196,96,.5)"); g.addColorStop(1, "rgba(255,170,70,0)"); c.fillStyle = g; c.fillRect(d.x - 130, d.y - 175, 260, 230); c.restore(); }
   for (const [i, p] of s.plates.entries()) { cel("push" + i, p.on, [p.x - 84, p.y - 66, 172, 116], (c) => prop(c, lane("push", p), p.x, p.y, { lift: 0.35 })); if (p.on) shine(c, p.x, p.y - 12, 92, 0.42); else wanted(c, p.x, p.y - 54, p.lane === 2, v.time, p.call); }
   for (const [i, n] of s.nests.entries()) { cel("back" + i, n.on, [n.x - 94, n.y - 74, 192, 130], (c) => prop(c, lane("back", n), n.x, n.y, { lift: 0.35 })); if (n.on) shine(c, n.x, n.y - 18, 84, 0.5); else wanted(c, n.x, n.y - 38, n.lane === 2, v.time, 999); }
-  for (const q of s.stars) { thread(c, [[q.x, q.y - 108], [q.x, q.y - 30]], "#c99a44", 1.8); part(c, q.on ? C.starOn : C.star, q.x, q.y, { turn: q.on ? Math.sin(v.time * 2) * 0.12 : 0 }); if (q.on) { c.save(); c.globalCompositeOperation = "screen"; const g = c.createRadialGradient(q.x, q.y, 6, q.x, q.y, 90); g.addColorStop(0, "rgba(255,210,110,.45)"); g.addColorStop(1, "rgba(255,190,80,0)"); c.fillStyle = g; c.fillRect(q.x - 90, q.y - 90, 180, 180); c.restore(); } }
+  for (const q of s.stars) { thread(c, [[q.x, q.high - 6], [q.x, q.y - 30]], "#c99a44", 1.8); for (let y = q.y + 46; y < q.low - 26; y += 13) { c.fillStyle = q.lowOn ? "#ffcf73" : "#c99a44"; c.beginPath(); c.arc(q.x, y, 2.6, 0, 7); c.fill(); } if (!q.lowOn) wanted(c, q.x, q.low, false, v.time, 999); if (!q.highOn) wanted(c, q.x, q.high, false, v.time, 999); halves(c, q, (lit) => part(c, lit ? C.starOn : C.star, q.x, q.y, { turn: q.on ? Math.sin(v.time * 2) * 0.12 : 0 })); if (q.on) { c.save(); c.globalCompositeOperation = "screen"; const g = c.createRadialGradient(q.x, q.y, 6, q.x, q.y, 90); g.addColorStop(0, "rgba(255,210,110,.45)"); g.addColorStop(1, "rgba(255,190,80,0)"); c.fillStyle = g; c.fillRect(q.x - 90, q.y - 90, 180, 180); c.restore(); } }
   s.cogs.forEach((g, i) => cel("cog" + i, "", [g.x - 66, g.y - 130, 144, 170], (c) => { thread(c, [[g.x, g.y - 60], [g.x, g.y - 4]], "#c99a44", 5); part(c, g.on ? C.cogOn : C.cog, g.x, g.y - 62, { turn: g.on ? v.time * 1.6 : 0.2 }); }, g.on));
   s.bells.forEach((b, i) => cel("bell" + i, "", [b.x - 66, b.y - 140, 144, 160], (c) => { const a = b.age < 80 ? Math.sin(b.age * 0.32) * 0.5 * Math.exp(-b.age / 38) : 0; part(c, C.bell, b.x, b.y - 101, { turn: a }); }, b.age < 90));
   for (const g of s.glass) if (!g.broken) part(c, C.glass, g.x, g.bottom, { alpha: 0.95, sy: (g.bottom - g.top) / 205 }); else for (let i = 0; i < 12; i++) { const a = Math.min(g.age, 44), q = i % 4, x = g.x - ((i * 37) % 70) * 0.1 * a * 0.45, y = Math.min(g.bottom - 5, g.top + 10 + ((i * 53) % 190) + a * a * 0.12); part(c, [880 + q * 50 - 20, 420, 40, 40, 880 + q * 50, 440], x, y, { turn: i + a * 0.04, sx: 0.8, sy: 0.8, lift: 0.4 }); }
@@ -136,11 +149,13 @@ function draw(c: Ctx, v: View) {
   for (const f of s.balls) if (f.rope) thread(c, [[f.rope.x, f.rope.y + 27], [f.x, f.y]], "#efe0c4", 4.4);
   s.shelves.forEach((f, i) => cel("shelf" + i, f.x + " " + f.y, [f.x - 46, f.y - 46, 300, 110], (c) => part(c, C.shelf, f.x, f.y)));
   for (const f of s.balls) if (f.rush > 0.05) for (let i = -1; i < 2; i++) thread(c, [[f.x - f.go * 16, f.y + i * 9], [f.x - f.go * (20 + (58 - Math.abs(i) * 16) * f.rush), f.y + i * 9]], "#fbf3e0", 3.2, false);
+  for (const [i, b] of s.thorns.entries()) if (b.sway) { if (b.rail) thread(c, b.rail, "#c99a44", 2.4); adrift(c, b, () => cel("cone" + i, "", around(spikes(b).flat(), 40), (c) => cones(c, b))); }
+  v.under?.(c);
   c.fillStyle = "#fbf8f2"; for (const [x, y, z] of powder(v)) { c.beginPath(); c.arc(x, y, z * 1.1, 0, 7); c.fill(); }
-  s.blues.forEach((f) => ball(c, f, 2, 5, 0)); s.echoes.forEach((f, i) => sized(c, f, () => ball(c, f, 2, i % 5, i + 1))); if (s.twin) ball(c, s.twin, 1, turn24(s.twin.spin), 0); sized(c, s.hero, () => ball(c, s.hero, 0, turn24(s.hero.spin), 0));
+  s.blues.forEach((f) => ball(c, f, 2, 5, 0)); s.echoes.forEach((f, i) => sized(c, f, () => dressed(c, f, ENAMEL[i % 5], !!v.close, () => ball(c, f, 2, i % 5, v.close ? 0 : i + 1)))); if (s.twin) { const f = s.twin; dressed(c, f, "#d9a23c", true, () => ball(c, f, 1, turn24(f.spin), 0)); } sized(c, s.hero, () => dressed(c, s.hero, "#c23a30", true, () => ball(c, s.hero, 0, turn24(s.hero.spin), 0)));
   // The near side of each basket goes over the ball lying in it.
   s.nests.forEach((n, i) => cel("lap" + i, n.on, [n.x - 94, n.y - 74, 192, 130], (c) => prop(c, lane("lap", n), n.x, n.y, { lift: 0.35 })));
-  part(c, C.arrow, s.hero.x, s.hero.y - 54 + Math.sin(v.time * 4) * 3, { lift: 0.5 });
+  if (!v.close) { const u = s.hero.up! < 0 ? -1 : 1; part(c, C.arrow, s.hero.x, s.hero.y - (58 + Math.sin(v.time * 4) * 3) * u, { lift: 0.5, turn: u < 0 ? Math.PI : 0 }); }
   c.restore();
   // Captions and keys are ivory tiles set into the front rail.
   if (!v.menu) memo(c, "toy-foot", footing(v), FOOT, (c) => {
@@ -150,6 +165,7 @@ function draw(c: Ctx, v: View) {
 }
 const ui: Ui = {
   dot: "#ffcf73",
+  ray(c, p, a) { const [x, y] = p[0], g = c.createRadialGradient(x, y, 10, x, y, Math.hypot(p[1][0] - x, p[1][1] - y)); c.globalCompositeOperation = "screen"; g.addColorStop(0, `rgba(255,205,110,${0.85 * a})`); g.addColorStop(1, "rgba(255,170,60,0)"); c.fillStyle = g; path(c, p); c.fill(); },
   card(c, [x, y, w, h]) {
     const d = c.getTransform().a, g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, "#7a3340"); g.addColorStop(1, "#5a2230"); c.save(); c.shadowColor = "rgba(30,8,12,.6)"; c.shadowBlur = 26 * d; c.shadowOffsetX = 8 * d; c.shadowOffsetY = 14 * d; c.fillStyle = "#d9b27a"; c.beginPath(); c.roundRect(x - 9, y - 9, w + 18, h + 18, 12); c.fill(); c.restore();
     c.fillStyle = g; c.beginPath(); c.roundRect(x, y, w, h, 6); c.fill(); c.strokeStyle = "rgba(20,4,8,.5)"; c.lineWidth = 3; c.stroke();

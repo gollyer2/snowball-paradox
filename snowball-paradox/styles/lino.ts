@@ -1,5 +1,5 @@
 // Linocut. Three blocks: ice blue, vermilion and a Prussian key block. Everything pale is bare paper.
-import { standing, routes, W, H, R, rng, layer, put, fill, path, wobble, rect, ring, gear, starShape, ridge, heightAt, noise, scene, memo, takes, footing, FULL, FOOT, script, cliffs, ledges, roofs, room, ALL, spikes, sized, powder, hillside, launchPad, racing, runner, dome, bowl, nestShape, ribbon, chevron, type Pad, type Ball, type Scene, type Ctx, type Pt, type Rng, type Style, type Ui, type View, type Frame } from "./kit.ts";
+import { standing, routes, W, H, R, rng, layer, put, fill, path, wobble, rect, ring, gear, starShape, ridge, heightAt, noise, scene, memo, takes, footing, FULL, FOOT, script, cliffs, ledges, roofs, room, ALL, spikes, hung, adrift, cloth, goggles, collar, halves, sized, powder, hillside, launchPad, racing, runner, dome, bowl, nestShape, ribbon, chevron, type Pad, type Ball, type Scene, type Ctx, type Pt, type Rng, type Style, type Ui, type View, type Frame } from "./kit.ts";
 import { letters, measure } from "./lettering.ts";
 const PAPER = "#edf1f0", ICE = "#93bfd4", RED = "#d5412c", INK = "#1a2747";
 const MOON = { x: 1500, y: 176, r: 66 };
@@ -184,6 +184,13 @@ function ball(c: Ctx, f: Ball, tint: string | null, n: number, line = INK) {
   if (n) script(c, String(n), 0, 7.5, 15, 3.6, line, 0.5);
   c.restore();
 }
+/** The scarf and, on whoever has no number, the goggles. Two reds of the block and one deep cut for the shine. */
+function dressed(c: Ctx, f: Ball, color: string, plain: boolean, paint: () => void) {
+  if (f.tail) { const p = cloth(f.tail, 12); outline(c, p, 8); fill(c, p, color); c.strokeStyle = INK; c.lineWidth = 2.8; path(c, p); c.stroke(); }
+  paint(); c.save(); c.translate(f.x, f.y); c.save(); c.beginPath(); c.arc(0, 0, R + 1.5, 0, 7); c.clip(); for (const [w, col] of [[13, INK], [7.6, color]] as const) { c.strokeStyle = col; c.lineWidth = w; path(c, collar(f), false); c.stroke(); } c.restore();
+  if (plain) { const g = goggles(f); fill(c, g.strap, INK); outline(c, g.frame, 4); fill(c, g.frame, INK); fill(c, g.lens, color === ICE ? PAPER : RED); c.save(); path(c, g.lens); c.clip(); fill(c, g.glint, color === ICE ? ICE : PAPER); c.restore(); }
+  c.restore();
+}
 /** Flat colour inside a key line, with a margin of bare paper so it stands clear of whatever is behind. */
 function block(c: Ctx, p: Pt[], color: string, line = 4.5, halo = 9) { outline(c, p, line + halo); fill(c, p, color); c.strokeStyle = INK; c.lineWidth = line; c.lineJoin = "round"; path(c, p); c.stroke(); }
 /** Where a ball belongs, chipped out as a broken circle that turns slowly. */
@@ -249,18 +256,18 @@ function draw(c: Ctx, v: View) {
   memo(c, "lino-front", 0, [660, 570, 1080, 410], (c) => put(c, front));
   // The moon is the clock. Every second presses one red cut beside it.
   for (let i = 0; i < 10; i++) {
-    const a = -Math.PI / 2 + ((i + 0.5) / 10) * Math.PI * 2, done = v.tick / 60 >= i + 1, now = Math.floor(v.tick / 60) === i;
+    const a = -Math.PI / 2 + ((i + 0.5) / 10) * Math.PI * 2, done = v.clock / 60 >= i + 1, now = Math.floor(v.clock / 60) === i;
     c.fillStyle = INK; cut(c, MOON.x + Math.cos(a) * (MOON.r + 3), MOON.y + Math.sin(a) * (MOON.r + 3), a, 34, 19, still);
-    c.fillStyle = done || now ? RED : PAPER; cut(c, MOON.x + Math.cos(a) * (MOON.r + 7), MOON.y + Math.sin(a) * (MOON.r + 7), a, now ? 26 * ((v.tick % 60) / 60) + 3 : 26, 10, still);
+    c.fillStyle = done || now ? RED : PAPER; cut(c, MOON.x + Math.cos(a) * (MOON.r + 7), MOON.y + Math.sin(a) * (MOON.r + 7), a, now ? 26 * ((v.clock % 60) / 60) + 3 : 26, 10, still);
   }
-  if (!v.menu) script(c, (Math.max(0, 600 - v.tick) / 60).toFixed(1), MOON.x, MOON.y + 18, 36, 7.5, INK, 0.5);
+  if (!v.menu) script(c, (Math.max(0, 600 - v.clock) / 60).toFixed(1), MOON.x, MOON.y + 18, 36, 7.5, INK, 0.5);
   c.save(); c.scale(room.z, room.z); memo(c, "lino-ground", 0, ALL, ground);
   // Paths the echoes will take, as chips along the way.
-  memo(c, "lino-routes", takes(v), routes(v), (c) => {
+  if (!v.close) memo(c, "lino-routes", takes(v), routes(v), (c) => {
     const still = rng(8);
   v.loop.tracks.forEach((t, i) => {
     c.fillStyle = i % 2 ? RED : PAPER;
-    for (let j = 6; j < 600; j += 9) {
+    for (let j = 6; j < t.length - 1; j += 9) {
       const a = t[j - 6], b = t[j]; if (Math.hypot(b.x - a.x, b.y - a.y) < 14) continue;
       cut(c, a.x, a.y, Math.atan2(b.y - a.y, b.x - a.x), 9, 4.2, still);
     }
@@ -303,8 +310,8 @@ function draw(c: Ctx, v: View) {
   for (const p of s.plates) plate(c, p, v.time);
   for (const n of s.nests) nestBack(c, n, v.time);
   // Star: needs a ball above and one below.
-  for (const t of s.stars) { c.strokeStyle = PAPER; c.lineWidth = 3.5; c.setLineDash([3, 11]); path(c, [[t.x, t.y - 78], [t.x, t.y + 80]], false); c.stroke(); c.setLineDash([]);
-  const st = starShape(t.x, t.y - 2, t.on ? 36 : 27, 6, 0.4, 0.26); outline(c, st, 10); fill(c, st, t.on ? RED : INK); if (!t.on) { c.fillStyle = PAPER; c.beginPath(); c.arc(t.x, t.y - 2, 6, 0, 7); c.fill(); } }
+  for (const t of s.stars) { c.strokeStyle = PAPER; c.lineWidth = 3.5; c.setLineDash([3, 11]); path(c, [[t.x, t.high + 25], [t.x, t.low - 25]], false); c.stroke(); c.setLineDash([]); if (!t.lowOn) wanted(c, t.x, t.low, PAPER, v.time, 999); if (!t.highOn) wanted(c, t.x, t.high, PAPER, v.time, 999); halves(c, t, (lit) => {
+  const st = starShape(t.x, t.y - 2, t.on ? 36 : 30, 6, 0.4, 0.26); outline(c, st, 10); fill(c, st, lit ? RED : INK); if (!lit) { c.fillStyle = PAPER; c.beginPath(); c.arc(t.x, t.y - 2, 6, 0, 7); c.fill(); } }); }
   for (const g of s.cogs) { const p = gear(g.x, g.y - 62, 27, 9, g.on ? v.time * 1.6 : 0.2); outline(c, p, 8); fill(c, p, g.on ? RED : INK); c.fillStyle = PAPER; c.beginPath(); c.arc(g.x, g.y - 62, 8, 0, 7); c.fill(); c.fillStyle = PAPER; c.fillRect(g.x - 5, g.y - 34, 10, 34); c.fillStyle = INK; c.fillRect(g.x - 2.5, g.y - 35, 5, 34); }
   for (const b of s.bells) {
     const a = b.age < 80 ? Math.sin(b.age * 0.32) * 0.5 * Math.exp(-b.age / 38) : 0;
@@ -316,7 +323,7 @@ function draw(c: Ctx, v: View) {
   // Glass wall and thorns.
   for (const g of s.glass) if (!g.broken) { const p = wobble([[g.x - 11, g.bottom], [g.x - 13, g.top + 26], [g.x, g.top], [g.x + 13, g.top + 26], [g.x + 11, g.bottom]], 1.2, 26, rng(4)); outline(c, p, 9); fill(c, p, ICE); c.strokeStyle = INK; c.lineWidth = 3.4; path(c, p); c.stroke(); c.fillStyle = INK; for (let y = 46; y < g.bottom - g.top - 14; y += 40) cut(c, g.x - 6, g.top + y, 0.9, 17, 4, still); }
   else { const z = rng(6); for (let i = 0; i < 13; i++) { const a = Math.min(g.age, 46), x = g.x - z.in(0, 7) * a * 0.45, y = Math.min(g.bottom - 5, g.top + z.in(20, 200) + a * a * 0.12), t = starShape(x, y, z.in(6, 13), 3, 0.5, z() * 6 + a * 0.05); outline(c, t, 4); fill(c, t, ICE); } }
-  for (const b of s.thorns) for (const p of spikes(b)) { outline(c, p, 9); fill(c, p, RED); }
+  for (const b of s.thorns) { if (b.rail) { c.strokeStyle = PAPER; c.lineWidth = 3; c.setLineDash([2, 9]); path(c, b.rail, false); c.stroke(); c.setLineDash([]); } adrift(c, b, () => { for (const p of spikes(b)) { outline(c, p, 9); fill(c, p, RED); } }); }
   // Ring and rope.
   for (const h of s.halos) {
   c.strokeStyle = PAPER; c.lineWidth = 8; path(c, [[h.x, h.head], [h.x, h.y - 26]], false); c.stroke(); c.strokeStyle = INK; c.lineWidth = 3.4; c.stroke();
@@ -324,11 +331,12 @@ function draw(c: Ctx, v: View) {
   else { c.fillStyle = h.near ? RED : PAPER; for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2; cut(c, h.x + Math.cos(a) * 112, h.y + Math.sin(a) * 112, a + Math.PI / 2, 13, 6, still, 0.1); } } }
   for (const f of s.balls) if (f.rope) { c.strokeStyle = PAPER; c.lineWidth = 9; path(c, [[f.x, f.y], [f.rope.x, f.rope.y]], false); c.stroke(); c.strokeStyle = INK; c.lineWidth = 4.5; c.setLineDash([11, 3]); c.stroke(); c.setLineDash([]); }
   for (const f of s.shelves) { const p = wobble(rect(f.x, f.y, f.w, 20), 1.6, 18, rng(7)); outline(c, p, 8); fill(c, p, PAPER); c.strokeStyle = INK; c.lineWidth = 3.6; path(c, p); c.stroke(); c.fillStyle = ICE; for (let i = 0; i < 9; i++) cut(c, f.x + 9 + i * 23, f.y + 5, 0.7, 13, 4.5, rng(i)); }
+  v.under?.(c);
   c.fillStyle = PAPER; for (const [x, y, z] of powder(v)) { c.beginPath(); c.arc(x, y, z * 1.15, 0, 7); c.fill(); }
-  s.blues.forEach((f) => ball(c, f, "#c4dbe4", 0)); s.echoes.forEach((f, i) => sized(c, f, () => ball(c, f, i % 2 ? "#f0c3b8" : "#cfe1e9", i + 1)));
-  if (s.twin) ball(c, s.twin, ICE, 0); sized(c, s.hero, () => ball(c, s.hero, null, 0));
+  s.blues.forEach((f) => ball(c, f, "#c4dbe4", 0)); s.echoes.forEach((f, i) => sized(c, f, () => dressed(c, f, i % 2 ? RED : ICE, !!v.close, () => ball(c, f, i % 2 ? "#f0c3b8" : "#cfe1e9", v.close ? 0 : i + 1))));
+  if (s.twin) { const f = s.twin; dressed(c, f, ICE, true, () => ball(c, f, ICE, 0)); } sized(c, s.hero, () => dressed(c, s.hero, RED, true, () => ball(c, s.hero, null, 0)));
   for (const n of s.nests) nestFront(c, n);
-  c.fillStyle = PAPER; const you = s.hero.y - 56 + Math.sin(v.time * 4) * 3; path(c, [[s.hero.x - 13, you - 3], [s.hero.x + 13, you - 3], [s.hero.x, you + 15]]); c.fill(); c.fillStyle = RED; path(c, [[s.hero.x - 8, you], [s.hero.x + 8, you], [s.hero.x, you + 10]]); c.fill();
+  if (!v.close) { c.save(); c.translate(s.hero.x, s.hero.y); c.scale(1, s.hero.up! < 0 ? -1 : 1); const you = -58 + Math.sin(v.time * 4) * 3; fill(c, [[-13, you - 3], [13, you - 3], [0, you + 15]], PAPER); fill(c, [[-8, you], [8, you], [0, you + 10]], RED); c.restore(); }
   c.restore();
   // Falling snow, cut fresh a few times a second.
   c.fillStyle = PAPER; const z = rng(99); for (let i = 0; i < 46; i++) { const x = (z() * W + Math.sin(v.time + i) * 14) % W, y = (z() * H + v.time * z.in(26, 52)) % H; cut(c, x, y, 0.9, z.in(4, 9), z.in(4, 7), q); }
@@ -346,6 +354,7 @@ function hud(c: Ctx, v: View) {
 }
 const ui: Ui = {
   dot: RED,
+  ray(c, p, a) { c.globalAlpha *= Math.min(1, a * 1.6); fill(c, p, PAPER); },
   card(c, [x, y, w, h]) { fill(c, wobble(rect(x - 7, y - 7, w + 14, h + 14), 2.4, 30, rng(w)), PAPER); fill(c, wobble(rect(x, y, w, h), 1.8, 24, rng(h)), INK); const q = rng(w + h); c.fillStyle = "#33466f"; for (let i = 0; i < (w * h) / 9000; i++) cut(c, q.in(x + 16, x + w - 16), q.in(y + 12, y + h - 12), 0.02, q.in(14, 46), 2.2, q); },
   key(c, [x, y, w, h], on) { fill(c, wobble(rect(x, y, w, h), 1.1, 16, rng(x + y)), on ? RED : PAPER); },
   text: (c, s, x, y, size, align, on) => script(c, s, x, y, size, size * 0.18, on === "key" ? INK : PAPER, align),
