@@ -48,8 +48,8 @@ if (!part || part === "play") await Promise.all([...ids, ...ids].map(async (id, 
 }));
 /** Steers one run of a worked solution with real key events, up to its last tick, but never saves it. */
 const drive = (p, n, k) => { const take = rooms[n].takes[k], at = []; let dir = 0; for (let t = 0; t < (take.end ?? 600); t++) { const c = take.at(t); if ((c.dir ?? 0) !== dir) at.push([t, "dir", (dir = c.dir ?? 0)]); if (c.jump) at.push([t, "Space"]); }
-  return p.evaluate(async ([at, end]) => { const S = () => window.preview.state, key = (t, c) => dispatchEvent(new KeyboardEvent(t, { code: c, key: c, bubbles: true })), tick = () => new Promise((r) => setTimeout(r, 2)); while (S().tick || S().hold) await tick(); let q = 0, on = ""; if (at[0][0] > 0) { key("keydown", "KeyS"); key("keyup", "KeyS"); }
-    while (S().state === "rolling" && !S().hold && S().tick < end) { while (q < at.length && S().tick >= at[q][0]) { const [, a, v] = at[q++]; if (a === "dir") { if (on) key("keyup", on); on = v > 0 ? "KeyD" : v < 0 ? "KeyA" : ""; if (on) key("keydown", on); } else { key("keydown", a); key("keyup", a); } } await tick(); } if (on && end < 600) key("keyup", on); }, [at, take.end ?? 600]); };
+  return p.evaluate(async ([at, end]) => { const mine = (window.driver = (window.driver ?? 0) + 1), S = () => window.preview.state, key = (t, c) => dispatchEvent(new KeyboardEvent(t, { code: c, key: c, bubbles: true })), tick = () => new Promise((r) => setTimeout(r, 2)); while (S().tick || S().hold) await tick(); let q = 0, on = ""; if (at[0][0] > 0) { key("keydown", "KeyS"); key("keyup", "KeyS"); }
+    while (window.driver === mine && S().state === "rolling" && !S().hold && S().tick < end) { while (q < at.length && S().tick >= at[q][0]) { const [, a, v] = at[q++]; if (a === "dir") { if (on) key("keyup", on); on = v > 0 ? "KeyD" : v < 0 ? "KeyA" : ""; if (on) key("keydown", on); } else { key("keydown", a); key("keyup", a); } } await tick(); } if (on && end < 600) key("keyup", on); }, [at, take.end ?? 600]); };
 if (!part || part === "help") {
   const { p, errs, st, end } = await open("knitwear"), k = p.keyboard, is = (ok, what) => { if (!ok) errs.push(what); }, until = (f, a) => p.waitForFunction(f, a, { timeout: 25000 }).catch(() => errs.push("waited for " + f));
   is((await st()).menu === "title", "opens on the title"); await k.press("Enter"); is((await st()).menu === "chapter", "first chapter card"); await k.press("Enter"); is((await st()).told === "spikes", "spikes are explained first"); await k.press("Enter");
@@ -93,10 +93,10 @@ if (!part || part === "learn") {
   is(new Set(seen).size === seen.length, "nothing is explained twice: " + seen); await p.evaluate(() => window.preview.go(1)); await k.press("Escape"); await k.press("ArrowDown"); await k.press("ArrowDown"); await k.press("ArrowDown"); await k.press("Enter"); is((await st()).told, "the menu explains the room again");
   await end(seen.length + " things explained before they are needed");
 }
-if (!part || part === "door") await Promise.all(ids.map(async (id) => {
+if (!part || part === "door") await Promise.all(ids.map(async (id, i) => {
   const { p, errs, st, end } = await open(id, { width: 960, height: 540 }), plan = rooms[0].takes[0], seen = new Set(); await p.evaluate(() => window.preview.go(0));
   await p.evaluate(async (plan) => { const S = () => window.preview.state, key = (t, c) => dispatchEvent(new KeyboardEvent(t, { code: c, key: c, bubbles: true })), tick = () => new Promise((r) => setTimeout(r, 2)); for (let g = 0; g < 4 && S().state !== "won"; g++) { while (S().tick || S().hold) await tick(); let q = 0; key("keydown", "KeyD"); while (S().state === "rolling" && !S().hold) { while (q < plan.length && S().tick >= plan[q]) { key("keydown", "Space"); key("keyup", "Space"); q++; } await tick(); } key("keyup", "KeyD"); } }, Array.from({ length: 450 }, (_, t) => t).filter((t) => plan.at(t).jump));
   for (let i = 0; i < 140; i++) { const s = await st(); seen.add(s.scene); if (s.menu === "won") break; await p.waitForTimeout(60); }
-  if (!seen.has("fly") || !seen.has("Porch") || (await st()).menu !== "won") errs.push("scene " + [...seen] + " " + (await st()).menu); await p.keyboard.press("Enter"); if ((await st()).place !== 1) errs.push("next room"); await end("flies to the door, rolls in and goes on");
+  if (!seen.has("fly") || ![...seen].some((q) => q.startsWith("Porch")) || (await st()).menu !== "won") errs.push("scene " + [...seen] + " " + (await st()).menu); await p.keyboard.press("Enter"); if ((await st()).place !== 1) errs.push("next room"); await end("flies to the door, rolls in and goes on");
 }));
 await b.close(); process.exit(bad ? 1 : 0);

@@ -197,3 +197,13 @@ Feedback from the player: still too easy, above all at the start, and room 8 onw
 - The Three Bells could be won with one echo fewer. Its bells now have to ring closer together.
 
 Known: Shatterflight, Two Golden Rings and The Glass Staircase can still be won with one echo fewer, as a trick. The numbers come from simulated slips, not from people. Pylon registration stays local.
+
+## The old scarf, a real way home and a clearer first room with blue
+
+Feedback from the player at room 31: the long scarf is bad, bring the earlier one back and only let it turn over with the ball. The way out should be far better, start exactly where the ball stands, and show blue as well as red. The first room with two balls was hard to understand.
+
+- The simulated ribbon is gone. All five looks have the snug scarf with two short ends again. On a ceiling it is simply the other way up.
+- The way home is new. It starts on the last frame of the room, with every ball where it stood and facing the way it faced. The echoes fly in and pack on, the ball swells into a great snowball, its fall blows the door open and it charges through in a burst of snow and light.
+- In rooms with blue both doors are in the picture, and both balls go home at once.
+- Two at Once has its spikes set apart, so S is pressed while nothing else is going on. The red door lights up only when blue is home. The game says when blue stopped too early, rolled too far, or which ball was missing when time ran out.
+- The shown ways in eighteen teaching rooms were replaced by plainer ones with fewer stops.

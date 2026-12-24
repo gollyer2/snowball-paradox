@@ -57,7 +57,7 @@ export const chapters: { name: string; about: string; rooms: Plan[] }[] = [
     ["The Glass Staircase", 0, "Keep your dash for the glass.", [["Jump right, and F at the top.|shelf", "E keeps it."], ["Again, one step higher.|shelf", "E keeps it."], ["Jump, and F above the spikes.|shelf", "Run off the edge and Shift through the glass."]]],
   ] },
   { name: "Blue", about: "A second ball rolls when you roll. S stops it, S again lets it go.", rooms: [
-    ["Two at Once", 2, "Two balls, two doors.", [["Hold D and jump the spikes. You both roll.|b>480", "S stops blue at the blue door.|park", "Hold D and take yourself home."]]],
+    ["Two at Once", 2, "Bring blue to the blue door and red to the red door.", [["Hold D and jump. Blue does whatever you do.|b>320", "Press S when blue is at the blue door.|park", "Blue waits there. Now roll red to the red door."]]],
     ["Two at Dawn", 2, "Both baskets want a ball in them.", [["Hold D. Press S when blue is in its basket.|park&s1", "Roll on into your own basket.|s0", "E saves you both."], ["Again. This time S stops blue at its door.|park&b>757", "Roll on to your own door."]]],
     ["Crossed Tracks", 1, "Blue goes the other way.", [["Hold D. S stops blue in its basket.|park&s1", "Jump the gap and stop in yours.|s0", "E saves you both."], ["Hold D and jump. Both of you jump.|x>612", "S stops blue at its door. Roll on to yours."]]],
     ["Staggered Steps", 0, "Four baskets. Each pair fills two.", [["S stops blue in the first basket. Roll on to yours.|s0&s1", "E saves you both."], ["Stop blue there again and roll to your edge.|x>520", "S frees blue. Jump together.|x>690", "Stop in the next two baskets.|s2&s3", "E saves you both."], ["The same jump once more.|x>690", "Keep rolling. S stops blue at its door."]]],
