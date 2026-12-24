@@ -152,6 +152,13 @@ export class Choir {
     if (kind === "lift") { this.brush(420, 0.9, 0.3); this.tone(38, 0, 1.1, 0.08, "sine", 24, 0.5); }
     if (kind === "slam") { this.brush(150, 0.5, 0.8); this.brush(1500, 0.3, 0.35); this.tone(34, 0, 0.5, 0.26, "sine", -10); }
     if (kind === "shut") { this.brush(320, 0.16, 0.45); this.tone(45, 0, 0.18, 0.12, "sine", -5); }
+    if (kind === "bonk") { this.brush(260, 0.18, 0.7); this.tone(48 + i * 3, 0, 0.3, 0.2, "triangle", -9); this.tone(79 + i * 2, 0.02, 0.5, 0.05, "sine", -2); }
+    if (kind === "pop") { this.tone(58, 0, 0.13, 0.24, "sine", 22); this.brush(1900, 0.14, 0.5); }
+    if (kind === "gulp") { this.tone(64 + i * 2, 0, 0.16, 0.2, "sine", -20); this.tone(46 + i * 2, 0.12, 0.16, 0.2, "sine", 12); this.brush(300, 0.12, 0.35); }
+    if (kind === "burp") { for (let j = 0; j < 9; j++) this.tone(37 + (j % 2) * 1.5 - j * 0.35, j * 0.042, 0.06, 0.12, "sawtooth", -1, 0.006); }
+    if (kind === "rumble") { this.brush(70, 1.5, 1); this.brush(130, 1.2, 0.8); this.tone(28, 0, 1.4, 0.2, "triangle", 5, 0.5); }
+    // Nobody speaks words here. Each one babbles in a pitch of its own, a syllable for every three letters.
+    if (kind === "talk") { const who = Math.floor(i / 100), n = Math.min(12, Math.ceil((i % 100) / 3)), low = who === 1 ? 45 : who === 2 ? 67 : who === 0 ? 74 : 71 + who; for (let j = 0; j < n; j++) this.tone(low + ((j * 5 + n) % 7) - 3, j * 0.066, 0.075, who === 1 ? 0.09 : 0.055, who === 1 ? "sawtooth" : "triangle", ((j * 3) % 5) - 2, 0.008); }
     if (kind === "hop") { this.brush(1720, 0.2, 0.2); this.tone(62, 0, 0.24, 0.07, "sine", 9); }
     if (kind === "open") { this.brush(240, 0.8, 0.5); [38, 50, 57, 62].forEach((n) => this.tone(n, 0, 1.6, 0.08, "triangle")); [74, 81, 86].forEach((n, j) => this.ring(n, j * 0.06, 0.1)); }
     if (kind === "join") { this.brush(2100, 0.16, 0.2); this.ring([74, 77, 81, 84, 86, 89][i % 6], 0, 0.15); }

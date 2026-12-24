@@ -165,6 +165,7 @@ function draw(c: Ctx, v: View) {
 }
 const ui: Ui = {
   dot: "#ffcf73",
+  soft: true,
   snow(c, p) { const d = c.getTransform().a; c.save(); c.shadowColor = "rgba(48,18,24,.4)"; c.shadowBlur = 9 * d; c.shadowOffsetX = 5 * d; c.shadowOffsetY = 8 * d; c.fillStyle = "#fbf6ea"; path(c, p); c.fill(); c.restore(); },
   ray(c, p, a) { const [x, y] = p[0], g = c.createRadialGradient(x, y, 10, x, y, Math.hypot(p[1][0] - x, p[1][1] - y)); c.globalCompositeOperation = "screen"; g.addColorStop(0, `rgba(255,205,110,${0.85 * a})`); g.addColorStop(1, "rgba(255,170,60,0)"); c.fillStyle = g; path(c, p); c.fill(); },
   card(c, [x, y, w, h]) {

@@ -18,7 +18,7 @@ export type View = {
   menu?: boolean;
 };
 /** What the menus and the signs in a room are made of. Text is told what it lies on. */
-export type Ui = { dot: string; /** A ray of light, cut from whatever the look is made of. */ ray(c: Ctx, p: Pt[], a: number): void; /** A lump of snow. */ snow(c: Ctx, p: Pt[]): void; card(c: Ctx, b: Box): void; key(c: Ctx, b: Box, on: boolean): void; text(c: Ctx, s: string, x: number, y: number, size: number, align: number, on: "card" | "key" | "lit"): void };
+export type Ui = { dot: string; /** Its snow throws a soft shadow, which is slow to draw many times over. */ soft?: boolean; /** A ray of light, cut from whatever the look is made of. */ ray(c: Ctx, p: Pt[], a: number): void; /** A lump of snow. */ snow(c: Ctx, p: Pt[]): void; card(c: Ctx, b: Box): void; key(c: Ctx, b: Box, on: boolean): void; text(c: Ctx, s: string, x: number, y: number, size: number, align: number, on: "card" | "key" | "lit"): void };
 export type Style = { id: string; name: string; ui: Ui; load(): Promise<void>; draw(c: Ctx, v: View): void };
 
 export function rng(seed: number) {

@@ -321,6 +321,7 @@ function draw(c: Ctx, v: View) {
 }
 const ui: Ui = {
   dot: MUST,
+  soft: true,
   snow(c, p) { c.save(); shadow(c, true, 6, 5); fill(c, p, "#f4efe4"); c.restore(); c.strokeStyle = "rgba(120,110,120,.5)"; c.lineWidth = 2; c.setLineDash([6, 5]); path(c, p); c.stroke(); c.setLineDash([]); },
   ray(c, p, a) { c.globalAlpha *= Math.min(1, a * 1.3); fill(c, p, "#f3c65a"); c.strokeStyle = CREAM; c.lineWidth = 2.4; c.setLineDash([8, 7]); path(c, [p[0], [(p[1][0] + p[2][0]) / 2, (p[1][1] + p[2][1]) / 2]], false); c.stroke(); c.setLineDash([]); },
   card(c, [x, y, w, h]) { felt(c, soft(x, y, w, h, 26), "#7d1b2b", CREAM, 9); },
