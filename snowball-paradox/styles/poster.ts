@@ -80,7 +80,7 @@ function ball(c: Ctx, f: Frame, main: string, dark: string, n: number, edge = n 
 }
 /** Scarf and goggles in flat tones: colour, its shade, and one slab of light. */
 function dressed(c: Ctx, f: Ball, color: string, dark: string, plain: boolean, paint: () => void) {
-  if (f.tail) { const p = cloth(f.tail, 12); fill(c, p.map(([x, y]) => [x + 2, y + 4] as Pt), dark); fill(c, p, color); fill(c, cloth(f.tail.map(([x, y]) => [x, y - 1.5] as Pt).slice(2, -2), 3), "rgba(253,251,243,.75)"); }
+  if (!f.snug) for (const t of f.tails ?? []) { const p = cloth(t, 8); fill(c, p.map(([x, y]) => [x + 2, y + 4] as Pt), dark); fill(c, p, color); }
   paint(); c.save(); c.translate(f.x, f.y); c.save(); c.beginPath(); c.arc(0, 0, R, 0, 7); c.clip(); c.strokeStyle = dark; c.lineWidth = 8; path(c, collar(f, 2.4), false); c.stroke(); c.strokeStyle = color; path(c, collar(f), false); c.stroke(); c.restore();
   if (plain) { const g = goggles(f), up = f.up ?? 1; fill(c, g.strap, DEEP); fill(c, g.frame, DEEP); fill(c, g.lens, SUN); c.save(); path(c, g.lens); c.clip(); fill(c, rect(-40, up > 0 ? -5 : -20, 80, 25), CORAL); fill(c, g.glint, SNOW); c.restore(); }
   c.restore();
@@ -169,9 +169,9 @@ function draw(c: Ctx, v: View) {
   for (const f of s.shelves) { P([[f.x, f.y], [f.x + f.w, f.y], [f.x + f.w - 16, f.y + 22], [f.x + 16, f.y + 22]], "#7cc4d4"); P([[f.x, f.y], [f.x + f.w, f.y], [f.x + f.w - 7, f.y + 9], [f.x + 7, f.y + 9]], SNOW); }
   for (const f of s.balls) if (f.rush > 0.05) for (let i = -2; i < 3; i++) { const y = f.y + i * 8, x = f.x - f.go * 14, l = (92 - Math.abs(i) * 18) * f.rush; P([[x, y - 2.6], [x, y + 2.6], [x - f.go * l, y]], SNOW); }
   v.under?.(c);
-  s.blues.forEach((f) => ball(c, f, "#a9cbe6", "#7faed4", 0)); s.echoes.forEach((f, i) => sized(c, f, () => { const d = ["#c77c20", "#3d8c82", "#c5647a", "#6b62ab", "#8ea13a"][i % 5]; dressed(c, f, GUESTS[i % 5], d, !!v.close, () => ball(c, f, SNOW, "#a9cbe6", 0)); if (!v.close) { c.fillStyle = d; c.beginPath(); c.arc(f.x, f.y - 3, 10, 0, 7); c.fill(); say(c, String(i + 1), f.x, f.y + 2.5, 12, 2.8, SNOW, 0.5); } }));
+  s.blues.forEach((f) => sized(c, f, () => ball(c, f, "#a9cbe6", "#7faed4", 0))); s.echoes.forEach((f, i) => sized(c, f, () => { const d = ["#c77c20", "#3d8c82", "#c5647a", "#6b62ab", "#8ea13a"][i % 5]; dressed(c, f, GUESTS[i % 5], d, !!v.close, () => ball(c, f, SNOW, "#a9cbe6", 0)); if (!v.close) { c.fillStyle = d; c.beginPath(); c.arc(f.x, f.y - 3, 10, 0, 7); c.fill(); say(c, String(i + 1), f.x, f.y + 2.5, 12, 2.8, SNOW, 0.5); } }));
   c.fillStyle = "#fff"; for (const [x, y, z] of powder(v)) { c.beginPath(); c.arc(x, y, z * 1.2, 0, 7); c.fill(); }
-  if (s.twin) { const f = s.twin; dressed(c, f, SUN, "#d2982f", true, () => ball(c, f, "#3c79bd", DEEP, 0)); } sized(c, s.hero, () => dressed(c, s.hero, CORAL, "#b93d30", true, () => ball(c, s.hero, SNOW, SHADE, 0)));
+  if (s.twin) { const f = s.twin; sized(c, f, () => dressed(c, f, SUN, "#d2982f", true, () => ball(c, f, "#3c79bd", DEEP, 0))); } sized(c, s.hero, () => dressed(c, s.hero, CORAL, "#b93d30", true, () => ball(c, s.hero, SNOW, SHADE, 0)));
   for (const n of s.nests) nestFront(c, n);
   c.restore();
   c.fillStyle = SNOW; const z = rng(5); for (let i = 0; i < 40; i++) { const x = (z() * W + Math.sin(v.time * 0.8 + i) * 18) % W, y = (z() * H + v.time * z.in(24, 48)) % H; c.beginPath(); c.arc(x, y, z.in(1.8, 4), 0, 7); c.fill(); }
@@ -185,6 +185,7 @@ function draw(c: Ctx, v: View) {
 }
 const ui: Ui = {
   dot: CORAL,
+  snow(c, p) { fill(c, p.map(([x, y]) => [x + 3, y + 5] as Pt), SHADE); fill(c, p, SNOW); },
   ray(c, p, a) { c.globalAlpha *= Math.min(1, a * 1.4); fill(c, p, SUN); },
   card(c, [x, y, w, h]) { fill(c, rect(x - 10, y - 10, w + 20, h + 20), SNOW); fill(c, rect(x, y, w, h), DEEP); },
   key(c, [x, y, w, h], on) { fill(c, rect(x, y, w, h), on ? SUN : SNOW); },

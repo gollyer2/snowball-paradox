@@ -53,6 +53,8 @@ export type Frame = Point & {
   parked?: boolean;
   /** Only in the scene at the door: 1 is a whole ball, 0 is gone. */
   size?: number;
+  /** Only in that scene too: which way it looks, whatever way it moves. */
+  face?: number;
 };
 export type Track = Frame[];
 export type Control = { dir: number; jump?: boolean } & Partial<

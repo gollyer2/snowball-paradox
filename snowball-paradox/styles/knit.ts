@@ -164,9 +164,9 @@ function ball(c: Ctx, f: Ball, k: string, n: number) {
   const g = c.createRadialGradient(-7, -9, 2, 0, 0, R + 4); g.addColorStop(0, "rgba(255,255,255,.35)"); g.addColorStop(0.5, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(30,20,40,.32)"); c.fillStyle = g; c.beginPath(); c.arc(0, 0, R + 3, 0, 7); c.fill();
   if (n) { c.fillStyle = CREAM; c.beginPath(); c.arc(0, -4, 10, 0, 7); c.fill(); stitchText(c, String(n), 0, 2, 12, 2.8, "#4a1f27", 0.5); } c.restore();
 }
-/** A long knitted scarf with a fringe, and goggles of felt with a boiled-sweet lens. */
+/** A knitted scarf, snug round the ball with two short ends, and goggles of felt with a boiled-sweet lens. */
 function dressed(c: Ctx, f: Ball, color: string, plain: boolean, paint: () => void) {
-  if (f.tail) { const p = f.tail, n = p.length - 1, a = Math.atan2(p[n][1] - p[n - 1][1], p[n][0] - p[n - 1][0]); for (const d of [-0.5, 0, 0.5]) yarn(c, [p[n], [p[n][0] + Math.cos(a + d) * 12, p[n][1] + Math.sin(a + d) * 12]], CREAM, 3.4); yarn(c, p, color, 11); c.strokeStyle = "rgba(255,255,255,.55)"; c.lineWidth = 3; c.lineCap = "butt"; c.setLineDash([3, 13]); path(c, p, false); c.stroke(); c.setLineDash([]); }
+  if (!f.snug) for (const p of f.tails ?? []) yarn(c, p, color, 7);
   paint(); c.save(); c.translate(f.x, f.y); yarn(c, collar(f), color, 8);
   if (plain) { const g = goggles(f); fill(c, g.strap, "#3a1a24"); c.save(); shadow(c, true, 4, 2); fill(c, g.frame, "#3a1a24"); c.restore(); const q = c.createLinearGradient(0, -16, 0, 6); q.addColorStop(0, "#ffd45e"); q.addColorStop(0.55, "#f0843a"); q.addColorStop(1, "#b62b48"); fill(c, g.lens, q); c.save(); path(c, g.lens); c.clip(); fill(c, g.glint, "rgba(255,255,255,.8)"); c.restore(); c.strokeStyle = CREAM; c.lineWidth = 1.3; c.setLineDash([2.6, 2.6]); path(c, g.frame); c.stroke(); c.setLineDash([]); }
   c.restore();
@@ -310,7 +310,7 @@ function draw(c: Ctx, v: View) {
   s.shelves.forEach((f, i) => cel("shelf" + i, f.x + " " + f.y, [f.x - 22, f.y - 18, f.w + 50, 62], (c) => felt(c, soft(f.x, f.y, f.w, 22, 9), CREAM, SKY)));
   v.under?.(c);
   c.fillStyle = "#fff"; for (const [x, y, z] of powder(v)) { c.beginPath(); c.arc(x, y, z, 0, 7); c.fill(); }
-  s.blues.forEach((f) => ball(c, f, "pale", 0)); s.echoes.forEach((f, i) => sized(c, f, () => dressed(c, f, THREADS[i % 5], !!v.close, () => ball(c, f, "g" + (i % 5), v.close ? 0 : i + 1)))); if (s.twin) { const f = s.twin; dressed(c, f, "#2f6f9e", true, () => ball(c, f, "blue", 0)); } sized(c, s.hero, () => dressed(c, s.hero, "#c4202f", true, () => ball(c, s.hero, "hero", 0)));
+  s.blues.forEach((f) => sized(c, f, () => ball(c, f, "pale", 0))); s.echoes.forEach((f, i) => sized(c, f, () => dressed(c, f, THREADS[i % 5], !!v.close, () => ball(c, f, "g" + (i % 5), v.close ? 0 : i + 1)))); if (s.twin) { const f = s.twin; sized(c, f, () => dressed(c, f, "#2f6f9e", true, () => ball(c, f, "blue", 0))); } sized(c, s.hero, () => dressed(c, s.hero, "#c4202f", true, () => ball(c, s.hero, "hero", 0)));
   for (const [i, n] of s.nests.entries()) memo(c, "knit-nest" + i, +n.on, [n.x - 84, n.y - 52, 168, 90], (c) => lap(c, n));
   if (!v.close) { const u = s.hero.up! < 0 ? -1 : 1, y = s.hero.y - (60 + Math.sin(v.time * 4) * 3) * u; felt(c, [[s.hero.x - 12, y - 4 * u], [s.hero.x + 12, y - 4 * u], [s.hero.x, y + 12 * u]], MUST, null, 3); }
   c.restore();
@@ -321,6 +321,7 @@ function draw(c: Ctx, v: View) {
 }
 const ui: Ui = {
   dot: MUST,
+  snow(c, p) { c.save(); shadow(c, true, 6, 5); fill(c, p, "#f4efe4"); c.restore(); c.strokeStyle = "rgba(120,110,120,.5)"; c.lineWidth = 2; c.setLineDash([6, 5]); path(c, p); c.stroke(); c.setLineDash([]); },
   ray(c, p, a) { c.globalAlpha *= Math.min(1, a * 1.3); fill(c, p, "#f3c65a"); c.strokeStyle = CREAM; c.lineWidth = 2.4; c.setLineDash([8, 7]); path(c, [p[0], [(p[1][0] + p[2][0]) / 2, (p[1][1] + p[2][1]) / 2]], false); c.stroke(); c.setLineDash([]); },
   card(c, [x, y, w, h]) { felt(c, soft(x, y, w, h, 26), "#7d1b2b", CREAM, 9); },
   key(c, [x, y, w, h], on) { felt(c, soft(x, y, w, h, Math.min(12, h / 3)), on ? MUST : CREAM, on ? CREAM : BERRY, 4); },

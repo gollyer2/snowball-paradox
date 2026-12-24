@@ -186,7 +186,7 @@ function ball(c: Ctx, f: Ball, tint: string | null, n: number, line = INK) {
 }
 /** The scarf and, on whoever has no number, the goggles. Two reds of the block and one deep cut for the shine. */
 function dressed(c: Ctx, f: Ball, color: string, plain: boolean, paint: () => void) {
-  if (f.tail) { const p = cloth(f.tail, 12); outline(c, p, 8); fill(c, p, color); c.strokeStyle = INK; c.lineWidth = 2.8; path(c, p); c.stroke(); }
+  if (!f.snug) for (const t of f.tails ?? []) { const p = cloth(t, 8); outline(c, p, 8); fill(c, p, color); c.strokeStyle = INK; c.lineWidth = 2.8; path(c, p); c.stroke(); }
   paint(); c.save(); c.translate(f.x, f.y); c.save(); c.beginPath(); c.arc(0, 0, R + 1.5, 0, 7); c.clip(); for (const [w, col] of [[13, INK], [7.6, color]] as const) { c.strokeStyle = col; c.lineWidth = w; path(c, collar(f), false); c.stroke(); } c.restore();
   if (plain) { const g = goggles(f); fill(c, g.strap, INK); outline(c, g.frame, 4); fill(c, g.frame, INK); fill(c, g.lens, color === ICE ? PAPER : RED); c.save(); path(c, g.lens); c.clip(); fill(c, g.glint, color === ICE ? ICE : PAPER); c.restore(); }
   c.restore();
@@ -333,8 +333,8 @@ function draw(c: Ctx, v: View) {
   for (const f of s.shelves) { const p = wobble(rect(f.x, f.y, f.w, 20), 1.6, 18, rng(7)); outline(c, p, 8); fill(c, p, PAPER); c.strokeStyle = INK; c.lineWidth = 3.6; path(c, p); c.stroke(); c.fillStyle = ICE; for (let i = 0; i < 9; i++) cut(c, f.x + 9 + i * 23, f.y + 5, 0.7, 13, 4.5, rng(i)); }
   v.under?.(c);
   c.fillStyle = PAPER; for (const [x, y, z] of powder(v)) { c.beginPath(); c.arc(x, y, z * 1.15, 0, 7); c.fill(); }
-  s.blues.forEach((f) => ball(c, f, "#c4dbe4", 0)); s.echoes.forEach((f, i) => sized(c, f, () => dressed(c, f, i % 2 ? RED : ICE, !!v.close, () => ball(c, f, i % 2 ? "#f0c3b8" : "#cfe1e9", v.close ? 0 : i + 1))));
-  if (s.twin) { const f = s.twin; dressed(c, f, ICE, true, () => ball(c, f, ICE, 0)); } sized(c, s.hero, () => dressed(c, s.hero, RED, true, () => ball(c, s.hero, null, 0)));
+  s.blues.forEach((f) => sized(c, f, () => ball(c, f, "#c4dbe4", 0))); s.echoes.forEach((f, i) => sized(c, f, () => dressed(c, f, i % 2 ? RED : ICE, !!v.close, () => ball(c, f, i % 2 ? "#f0c3b8" : "#cfe1e9", v.close ? 0 : i + 1))));
+  if (s.twin) { const f = s.twin; sized(c, f, () => dressed(c, f, ICE, true, () => ball(c, f, ICE, 0))); } sized(c, s.hero, () => dressed(c, s.hero, RED, true, () => ball(c, s.hero, null, 0)));
   for (const n of s.nests) nestFront(c, n);
   if (!v.close) { c.save(); c.translate(s.hero.x, s.hero.y); c.scale(1, s.hero.up! < 0 ? -1 : 1); const you = -58 + Math.sin(v.time * 4) * 3; fill(c, [[-13, you - 3], [13, you - 3], [0, you + 15]], PAPER); fill(c, [[-8, you], [8, you], [0, you + 10]], RED); c.restore(); }
   c.restore();
@@ -354,6 +354,7 @@ function hud(c: Ctx, v: View) {
 }
 const ui: Ui = {
   dot: RED,
+  snow(c, p) { c.strokeStyle = INK; c.lineWidth = 7; c.lineJoin = "round"; path(c, p); c.stroke(); fill(c, p, PAPER); },
   ray(c, p, a) { c.globalAlpha *= Math.min(1, a * 1.6); fill(c, p, PAPER); },
   card(c, [x, y, w, h]) { fill(c, wobble(rect(x - 7, y - 7, w + 14, h + 14), 2.4, 30, rng(w)), PAPER); fill(c, wobble(rect(x, y, w, h), 1.8, 24, rng(h)), INK); const q = rng(w + h); c.fillStyle = "#33466f"; for (let i = 0; i < (w * h) / 9000; i++) cut(c, q.in(x + 16, x + w - 16), q.in(y + 12, y + h - 12), 0.02, q.in(14, 46), 2.2, q); },
   key(c, [x, y, w, h], on) { fill(c, wobble(rect(x, y, w, h), 1.1, 16, rng(x + y)), on ? RED : PAPER); },

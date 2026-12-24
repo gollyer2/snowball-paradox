@@ -72,7 +72,7 @@ function cones(c: Ctx, b: Scene["thorns"][number]) {
 /** A strip of red felt for a scarf, and goggles with a brass rim and amber glass. */
 function dressed(c: Ctx, f: Ball, color: string, plain: boolean, paint: () => void) {
   const d = c.getTransform().a, cast = () => { c.shadowColor = "rgba(48,18,24,.45)"; c.shadowBlur = 6 * d; c.shadowOffsetX = 5 * d; c.shadowOffsetY = 8 * d; };
-  if (f.tail) { const p = cloth(f.tail, 12); c.save(); cast(); c.fillStyle = color; path(c, p); c.fill(); c.restore(); c.save(); path(c, p); c.clip(); c.lineJoin = "round"; c.strokeStyle = "rgba(40,10,16,.35)"; c.lineWidth = 5; path(c, p.map(([x, y]) => [x - 1, y - 2] as Pt)); c.stroke(); c.strokeStyle = "rgba(255,255,255,.4)"; c.lineWidth = 2; path(c, f.tail.map(([x, y]) => [x, y - 3] as Pt), false); c.stroke(); c.restore(); }
+  if (!f.snug) for (const t of f.tails ?? []) { const p = cloth(t, 8); c.save(); cast(); c.fillStyle = color; path(c, p); c.fill(); c.restore(); c.save(); path(c, p); c.clip(); c.lineJoin = "round"; c.strokeStyle = "rgba(40,10,16,.35)"; c.lineWidth = 5; path(c, p.map(([x, y]) => [x - 1, y - 2] as Pt)); c.stroke(); c.strokeStyle = "rgba(255,255,255,.4)"; c.lineWidth = 2; path(c, t.map(([x, y]) => [x, y - 2] as Pt), false); c.stroke(); c.restore(); }
   paint(); c.save(); c.translate(f.x, f.y); c.save(); c.beginPath(); c.arc(0, 0, R + 1, 0, 7); c.clip(); for (const [w, col, dy] of [[10, "rgba(40,10,16,.45)", 2], [8, color, 0], [2, "rgba(255,255,255,.45)", -2]] as const) { c.strokeStyle = col; c.lineWidth = w; path(c, collar(f, dy), false); c.stroke(); } c.restore();
   if (plain) { const g = goggles(f), paintIn = (p: Pt[], col: string | CanvasGradient) => { c.fillStyle = col; path(c, p); c.fill(); }, rim = c.createLinearGradient(0, -16, 0, 6), glass = c.createLinearGradient(0, -14, 0, 4); rim.addColorStop(0, "#fff0b8"); rim.addColorStop(0.4, "#d3a03e"); rim.addColorStop(1, "#7c5316"); glass.addColorStop(0, "#5a1a10"); glass.addColorStop(0.5, "#d8621f"); glass.addColorStop(1, "#ffd070"); paintIn(g.strap, "#4a2a1c"); c.save(); c.shadowColor = "rgba(48,18,24,.5)"; c.shadowBlur = 3 * d; c.shadowOffsetY = 2 * d; paintIn(g.frame, rim); c.restore(); paintIn(g.lens, glass); c.save(); path(c, g.lens); c.clip(); paintIn(g.glint, "rgba(255,255,255,.72)"); c.restore(); }
   c.restore();
@@ -152,7 +152,7 @@ function draw(c: Ctx, v: View) {
   for (const [i, b] of s.thorns.entries()) if (b.sway) { if (b.rail) thread(c, b.rail, "#c99a44", 2.4); adrift(c, b, () => cel("cone" + i, "", around(spikes(b).flat(), 40), (c) => cones(c, b))); }
   v.under?.(c);
   c.fillStyle = "#fbf8f2"; for (const [x, y, z] of powder(v)) { c.beginPath(); c.arc(x, y, z * 1.1, 0, 7); c.fill(); }
-  s.blues.forEach((f) => ball(c, f, 2, 5, 0)); s.echoes.forEach((f, i) => sized(c, f, () => dressed(c, f, ENAMEL[i % 5], !!v.close, () => ball(c, f, 2, i % 5, v.close ? 0 : i + 1)))); if (s.twin) { const f = s.twin; dressed(c, f, "#d9a23c", true, () => ball(c, f, 1, turn24(f.spin), 0)); } sized(c, s.hero, () => dressed(c, s.hero, "#c23a30", true, () => ball(c, s.hero, 0, turn24(s.hero.spin), 0)));
+  s.blues.forEach((f) => sized(c, f, () => ball(c, f, 2, 5, 0))); s.echoes.forEach((f, i) => sized(c, f, () => dressed(c, f, ENAMEL[i % 5], !!v.close, () => ball(c, f, 2, i % 5, v.close ? 0 : i + 1)))); if (s.twin) { const f = s.twin; sized(c, f, () => dressed(c, f, "#d9a23c", true, () => ball(c, f, 1, turn24(f.spin), 0))); } sized(c, s.hero, () => dressed(c, s.hero, "#c23a30", true, () => ball(c, s.hero, 0, turn24(s.hero.spin), 0)));
   // The near side of each basket goes over the ball lying in it.
   s.nests.forEach((n, i) => cel("lap" + i, n.on, [n.x - 94, n.y - 74, 192, 130], (c) => prop(c, lane("lap", n), n.x, n.y, { lift: 0.35 })));
   if (!v.close) { const u = s.hero.up! < 0 ? -1 : 1; part(c, C.arrow, s.hero.x, s.hero.y - (58 + Math.sin(v.time * 4) * 3) * u, { lift: 0.5, turn: u < 0 ? Math.PI : 0 }); }
@@ -165,6 +165,7 @@ function draw(c: Ctx, v: View) {
 }
 const ui: Ui = {
   dot: "#ffcf73",
+  snow(c, p) { const d = c.getTransform().a; c.save(); c.shadowColor = "rgba(48,18,24,.4)"; c.shadowBlur = 9 * d; c.shadowOffsetX = 5 * d; c.shadowOffsetY = 8 * d; c.fillStyle = "#fbf6ea"; path(c, p); c.fill(); c.restore(); },
   ray(c, p, a) { const [x, y] = p[0], g = c.createRadialGradient(x, y, 10, x, y, Math.hypot(p[1][0] - x, p[1][1] - y)); c.globalCompositeOperation = "screen"; g.addColorStop(0, `rgba(255,205,110,${0.85 * a})`); g.addColorStop(1, "rgba(255,170,60,0)"); c.fillStyle = g; path(c, p); c.fill(); },
   card(c, [x, y, w, h]) {
     const d = c.getTransform().a, g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, "#7a3340"); g.addColorStop(1, "#5a2230"); c.save(); c.shadowColor = "rgba(30,8,12,.6)"; c.shadowBlur = 26 * d; c.shadowOffsetX = 8 * d; c.shadowOffsetY = 14 * d; c.fillStyle = "#d9b27a"; c.beginPath(); c.roundRect(x - 9, y - 9, w + 18, h + 18, 12); c.fill(); c.restore();

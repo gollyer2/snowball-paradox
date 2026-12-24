@@ -18,7 +18,7 @@ export type View = {
   menu?: boolean;
 };
 /** What the menus and the signs in a room are made of. Text is told what it lies on. */
-export type Ui = { dot: string; /** A ray of light, cut from whatever the look is made of. */ ray(c: Ctx, p: Pt[], a: number): void; card(c: Ctx, b: Box): void; key(c: Ctx, b: Box, on: boolean): void; text(c: Ctx, s: string, x: number, y: number, size: number, align: number, on: "card" | "key" | "lit"): void };
+export type Ui = { dot: string; /** A ray of light, cut from whatever the look is made of. */ ray(c: Ctx, p: Pt[], a: number): void; /** A lump of snow. */ snow(c: Ctx, p: Pt[]): void; card(c: Ctx, b: Box): void; key(c: Ctx, b: Box, on: boolean): void; text(c: Ctx, s: string, x: number, y: number, size: number, align: number, on: "card" | "key" | "lit"): void };
 export type Style = { id: string; name: string; ui: Ui; load(): Promise<void>; draw(c: Ctx, v: View): void };
 
 export function rng(seed: number) {
@@ -196,32 +196,25 @@ export function spikes(b: Spiky): Pt[][] {
 }
 // ---- snowballs. They pick up snow as they roll, so a long run ends with a visibly bigger ball.
 export type Ball = Frame & { k: number; go: number; rush: number; snug?: boolean } & Partial<Dress>; // snug: lying in a nest
-/** What gives a plain ball its swagger. tail: a scarf blowing out behind it. look: which way its goggles point, -1 to 1.
+/** What gives a plain ball its swagger. tails: the two short ends of its scarf, behind it. look: which way its goggles point, -1 to 1.
  *  up: 1 on the floor, -1 on the ceiling, in between while it turns over. sq: above 0 pressed flat, below 0 stretched. */
-export type Dress = { tail: Pt[]; look: number; up: number; sq: number };
+export type Dress = { tails: Pt[][]; look: number; up: number; sq: number };
 /** Worked out from the last second of the run, so rewinding, pausing and echoes all show the same thing. */
-export function dress(track: Frame[], tick: number, time: number, links = 10, blue = false): Dress {
-  const at = (i: number) => { const f = track[Math.max(0, Math.min(track.length - 1, i))]; return blue ? f.twin ?? f : f; }, from = tick - 50, first = at(from), seg = 6.6;
-  const p = Array.from({ length: links }, (_, i) => ({ x: first.x - i * seg * 0.8, y: first.y + i * 2, vx: 0, vy: 0 }));
-  let look = 0, face = 0, up = first.flipped ? -1 : 1, sq = 0, dq = 0, was = first;
+export function dress(track: Frame[], tick: number, time: number, blue = false): Dress {
+  const at = (i: number) => { const f = track[Math.max(0, Math.min(track.length - 1, i))]; return blue ? f.twin ?? f : f; }, from = tick - 50, first = at(from);
+  let look = 0, face = first.face ?? 0, up = first.flipped ? -1 : 1, sq = 0, dq = 0, lift = 0, was = first;
   for (let i = from; i > 0 && !face; i--) { const d = at(i).x - at(i - 1).x; if (Math.abs(d) > 0.2) face = Math.sign(d); }
-  look = face ||= 1;
+  let turn = (look = face ||= 1);
   for (let i = from + 1; i <= tick; i++) {
-    const f = at(i), dx = f.x - was.x, t = time * 60 + i - tick, side = f.flipped ? -1 : 1; if (Math.abs(dx) > 0.2) face = Math.sign(dx);
-    up += (side - up) * 0.2; look += (face * (Math.abs(dx) < 0.2 && t % 260 > 215 ? -0.5 : 1) - look) * 0.16;
+    const f = at(i), dx = f.x - was.x, t = time * 60 + i - tick, side = f.flipped ? -1 : 1; if (f.face) face = f.face; else if (Math.abs(dx) > 0.2) face = Math.sign(dx);
+    up += (side - up) * 0.2; look += (face * (Math.abs(dx) < 0.2 && !f.face && t % 260 > 215 ? -0.5 : 1) - look) * 0.16; turn += (face - turn) * 0.25;
     if (f.ground >= 0 && was.ground < 0) dq += Math.min(0.075, Math.abs(was.vy) / 9000); if (f.ground < 0 && was.ground >= 0) dq -= 0.055;
-    dq += -0.16 * sq - 0.24 * dq; sq += dq;
-    p[0].x = f.x - look * 13; p[0].y = f.y + 6 * up;
-    for (let j = 1; j < links; j++) {
-      const a = p[j], b = p[j - 1], x = a.x, y = a.y;
-      a.x += a.vx * 0.86 - look * 0.42 + Math.sin(t * 0.09 + j * 0.5) * 0.12; a.y += a.vy * 0.86 + side * 0.4 + Math.sin(t * 0.13 - j * 0.85) * (0.22 + j * 0.05);
-      const ex = a.x - b.x, ey = a.y - b.y, d = Math.hypot(ex, ey) || 1; a.x = b.x + (ex / d) * seg; a.y = b.y + (ey / d) * seg;
-      if (f.ground >= 0) a.y = side > 0 ? Math.min(a.y, f.y + R - 4) : Math.max(a.y, f.y - R + 4);
-      a.vx = a.x - x; a.vy = a.y - y;
-    }
+    dq += -0.16 * sq - 0.24 * dq; sq += dq; lift += ((f.ground >= 0 ? 0 : Math.max(-10, Math.min(12, f.vy * side * 0.02))) - lift) * 0.35;
     was = f;
   }
-  return { tail: p.map((q): Pt => [q.x, q.y]), look, up, sq: Math.max(-0.16, Math.min(0.16, sq)) };
+  // The ends hang behind the ball and lift a little when it flies. On a ceiling the whole scarf is simply the other way up.
+  const tails = ([[-15, 24], [-4, 27]] as Pt[]).map(([dx, dy]) => { const a = [-12, 8], b = [-17 + dx * 0.4, 15 - lift * 0.5], e = [-14 + dx, dy - lift * 1.6], m = [2 * b[0] - (a[0] + e[0]) / 2, 2 * b[1] - (a[1] + e[1]) / 2]; return Array.from({ length: 6 }, (_, i): Pt => { const u = i / 5, q = (k: number) => (1 - u) ** 2 * a[k] + 2 * u * (1 - u) * m[k] + u * u * e[k]; return [was.x + q(0) * turn, was.y + q(1) * up]; }); });
+  return { tails, look, up, sq: Math.max(-0.16, Math.min(0.16, sq)) };
 }
 /** A chain of points as a band of cloth: wide at the neck, a little wider at the end, cut like a swallow's tail. */
 export function cloth(p: Pt[], w: number): Pt[] {
@@ -293,12 +286,12 @@ export function scene(v: View) {
   // `dead` counts from the moment a ball last rolled over a machine that had no power.
   const machine = (k: string) => L.machines.filter((m) => m.kind === k).map((m) => ({ ...m, top: m.top ?? 0, on: net.powered(m.power), wake: sensors[m.power]?.age ?? 999, hit: Math.min(99, age("launch", m.x)), dead: age("dead", m.x) }));
   const snug = (f: Frame) => sensors.some((q) => q.kind === "nest" && Math.hypot(q.x - f.x, q.y - R - f.y) < 42);
-  const calm = { go: 1, rush: 0 }, hero: Ball = { ...v.hero, k: grown(start, tick) * (v.hero.size ?? 1), ...pace(start, tick), snug: snug(v.hero), ...dress(start, tick, v.time, 11) }, twin: Ball | undefined = v.hero.twin && { ...v.hero.twin, k: 1, ...calm, ...dress(start, tick, v.time, 9, true) };
-  const echoes: Ball[] = v.echoes.map((e, i) => ({ ...e, k: grown(v.loop.tracks[i], tick) * (e.size ?? 1), ...pace(v.loop.tracks[i], tick), snug: snug(e), ...dress(v.loop.tracks[i], tick, v.time + i * 0.7, 7) }));
+  const calm = { go: 1, rush: 0 }, hero: Ball = { ...v.hero, k: grown(start, tick) * (v.hero.size ?? 1), ...pace(start, tick), snug: snug(v.hero), ...dress(start, tick, v.time) }, twin: Ball | undefined = v.hero.twin && { ...v.hero.twin, k: v.hero.twin.size ?? 1, ...calm, ...dress(start, tick, v.time, true) };
+  const echoes: Ball[] = v.echoes.map((e, i) => ({ ...e, k: grown(v.loop.tracks[i], tick) * (e.size ?? 1), ...pace(v.loop.tracks[i], tick), snug: snug(e), ...dress(v.loop.tracks[i], tick, v.time + i * 0.7) }));
   const shelves = [...net.floors.slice(L.floors.length), ...v.hero.steps ?? []];
   // Several echoes leave blue in the same spot. Draw one ghost per place.
   const blues: Ball[] = [];
-  v.echoes.forEach((e) => { if (e.twin && !blues.some((b) => Math.hypot(b.x - e.twin!.x, b.y - e.twin!.y) < 8)) blues.push({ ...e.twin, k: 1, ...calm }); });
+  v.echoes.forEach((e) => { if (e.twin && e.twin.size !== 0 && !blues.some((b) => Math.hypot(b.x - e.twin!.x, b.y - e.twin!.y) < 8)) blues.push({ ...e.twin, k: e.twin.size ?? 1, ...calm }); });
   // A star needs a ball on the floor under it and one on the ceiling over it. These are the two places.
   const surface = (x: number, y: number, roof: boolean) => { const all = L.floors.filter((f) => !!f.ceiling === roof && x > f.x - 4 && x < f.x + f.w + 4 && (roof ? f.y < y : f.y > y)).map((f) => f.y); return all.length ? (roof ? Math.max(...all) + R : Math.min(...all) - R) : y + (roof ? -100 : 100); };
   const near = (q: Point, roof: boolean) => [...v.echoes, v.hero].some((f) => f.ground >= 0 && Math.abs(f.x - q.x) <= 68 && !!f.flipped === roof && (roof ? f.y < q.y : f.y > q.y));
@@ -312,7 +305,7 @@ export function scene(v: View) {
     springs: [...machine("launcher"), ...machine("reflector")], winds: machine("wind"),
     halos: (L.sockets ?? []).map((a) => ({ ...a, pinned: net.anchors.includes(a), near: net.socket(v.hero) === a, head: Math.max(0, a.y - 194) })),
     glass: blocks.filter((b) => b.glass), thorns: blocks.filter((b) => !b.glass),
-    doors: [door(L.goal, false, net.open), ...(L.twin ? [door(L.twin.goal, true, Math.abs(v.hero.twin!.x - L.twin.goal.x) <= 38)] : [])],
+    doors: [door(L.goal, false, net.open && (!!v.close || !L.twin || Math.abs(v.hero.twin!.x - L.twin.goal.x) <= 38)), ...(L.twin ? [door(L.twin.goal, true, v.close ? net.open : Math.abs(v.hero.twin!.x - L.twin.goal.x) <= 38)] : [])],
     shelves, blues, hero, twin, echoes, balls: [...echoes, hero],
     // Lights run out from the plate when it goes down. A dead machine sends a blink back to ask for it.
     garlands: garlands.map((g) => {
