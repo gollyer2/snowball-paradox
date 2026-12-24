@@ -299,7 +299,7 @@ const craft = [
       "From the shelf, jump back left to the first bell and press E there.",
       "Jump right from the same shelf. Tap F at the peak, then jump over the thorns to the second bell.",
     ],
-    [g(0, 562, 342), g(769, 221, 511), g(0, 325, 296)],
+    [g(0, 562, 342), g(720, 221, 560), g(0, 325, 296)],
     {
       charges: 1,
       blocks: [thorn(708, 339, 573)],
