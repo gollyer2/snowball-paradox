@@ -149,6 +149,9 @@ export class Choir {
   }
   /** What is heard in the scene at the door: a hop, one more note for every echo that joins, then the way in. */
   cue(kind: string, i: number) {
+    if (kind === "lift") { this.brush(420, 0.9, 0.3); this.tone(38, 0, 1.1, 0.08, "sine", 24, 0.5); }
+    if (kind === "slam") { this.brush(150, 0.5, 0.8); this.brush(1500, 0.3, 0.35); this.tone(34, 0, 0.5, 0.26, "sine", -10); }
+    if (kind === "shut") { this.brush(320, 0.16, 0.45); this.tone(45, 0, 0.18, 0.12, "sine", -5); }
     if (kind === "hop") { this.brush(1720, 0.2, 0.2); this.tone(62, 0, 0.24, 0.07, "sine", 9); }
     if (kind === "open") { this.brush(240, 0.8, 0.5); [38, 50, 57, 62].forEach((n) => this.tone(n, 0, 1.6, 0.08, "triangle")); [74, 81, 86].forEach((n, j) => this.ring(n, j * 0.06, 0.1)); }
     if (kind === "join") { this.brush(2100, 0.16, 0.2); this.ring([74, 77, 81, 84, 86, 89][i % 6], 0, 0.15); }

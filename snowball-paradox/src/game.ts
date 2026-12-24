@@ -22,7 +22,7 @@ let started = false, watching = false, rewinding = false, parked = false, last: 
 let stage = 0, line = 0, lines = [0], help = 0, shown = false, missed = 0, dead = -1, why = "", note = "";
 let mine: Track[] | null = null, act: Act | null = null, tip = { text: "", until: 0 }, ahead = 0;
 // On a win the picture is kept and the camera flies into the door on it.
-let snap: HTMLCanvasElement | null = null, fly = 0; const FLY = 30;
+let snap: HTMLCanvasElement | null = null, fly = 0, next: Act | null = null; const FLY = 24, FADE = 12;
 
 function guideOf(r: Room) { let g = guides.get(r); if (!g) guides.set(r, (g = new Guide(r))); return g; }
 const mix = () => ({ sound: save.sound ? 0.65 : 0, music: save.music ? 0.5 : 0 });
@@ -50,7 +50,7 @@ function use(tracks: Track[]) {
   stage = next; reset();
 }
 function go(n: number, quiet = false) {
-  place = n; room = rooms[n]; guide = guideOf(room); loop = new Loop(room.level); mine = null; watching = false; act = null; fly = 0; tip.until = 0; note = ""; stage = 0; missed = 0;
+  place = n; room = rooms[n]; guide = guideOf(room); loop = new Loop(room.level); mine = null; watching = false; act = null; fly = 0; snap = null; tip.until = 0; note = ""; stage = 0; missed = 0;
   help = room.help; shown = help === 2; enter(room.level, false, learned(room)); use([]); save.at = n; keep(save); held.clear(); taps.clear();
   const c = chapters[room.chapter]; menu = null;
   if (!quiet && c.rooms[0][0] === room.name) {
@@ -91,11 +91,22 @@ function saveRun(auto = false) {
   const was = stage, tracks = [...loop.tracks, loop.path];
   const good = guide.stage(tracks) > was;
   // Running out of time is not a decision to save. Keep such a run only when it finished the step.
-  if (auto && !good) { note = "Time is up. The clock turns back."; missed++; loop.retry(); return reset(); }
+  if (auto && !good) { note = unmet() || "Time is up. The clock turns back."; missed++; loop.retry(); return reset(); }
   if (!good && room.help === 2) { note = "That run did not finish the step, so it was not kept."; missed++; loop.retry(); return reset(); }
   if (tracks.length > lent()) { note = spent; loop.retry(); return reset(); }
   note = good || stage >= room.takes.length - 1 ? "" : "Saved, but the step is not done. Backspace drops that echo."; if (!good) missed++;
   audio.tone(74, 0, 0.5, 0.08); audio.tone(81, 0.09, 0.6, 0.07); use(tracks);
+}
+/** In a room with blue in it, says which ball was not at its door when the time ran out. */
+function unmet() {
+  const T = room.level.twin, f = loop.hero, b = f.twin ?? loop.path[loop.tick]?.twin; if (!T || !b || stage < room.takes.length - 1) return "";
+  const near = (p: { x: number; y: number }, g: { x: number; y: number }) => Math.abs(p.x - g.x) <= 38 && Math.abs(p.y + R - g.y) < 24, red = near(f, room.level.goal), blue = near(b, T.goal);
+  return red && !blue ? "Red is home but blue is not. Press S when blue is at the blue door." : blue && !red ? "Blue is home but red is not. Both must be at their doors before time is up." : "Time is up. Blue goes to the blue door, red to the red door.";
+}
+/** Blue stopped in the wrong place, or it rolled too far. */
+function stray() {
+  const T = room.level.twin, b = loop.path[loop.tick]?.twin; if (!T || !b || room.help < 2 || room.takes.length > 1 || !started) return "";
+  const over = (b.x - T.goal.x) * (Math.sign(T.goal.x - T.spawn.x) || 1); return over > 46 ? "Blue rolled past its door. Hold Z to go back." : parked && over < -38 ? "Blue stopped too early. Press S again to let it roll." : "";
 }
 const lent = () => room.level.echoes ?? MAX, spent = "No echoes left. Backspace takes the last one back.";
 const powers = POWERS;
@@ -123,7 +134,7 @@ function missing() {
   return L.sensors[L.chord?.ids[0] ?? 0]?.kind === "switch" ? "The cogs were not touched in time." : "The bells did not ring in time.";
 }
 function step() {
-  if (fly > 0) { fly++; if (fly > FLY) { fly = 0; snap = null; act = homecoming(loop.tracks.length); enter(act.level, false, []); } return; }
+  if (fly > 0) { fly++; if (fly > FLY) { fly = 0; act = next; next = null; enter(act!.level, false, []); } return; }
   if (act) { for (const [cue, i] of act.step()) audio.cue(cue, i); if (menu?.id === "star") menu.words = starWords(); else if (act.done && !menu) result(); return; }
   if (menu) return;
   if (rewinding) { loop.seek(loop.tick - 4); hold = 0; marks = []; swing.reset(); why = ""; parked = loop.inputs.at(-1)?.twin ?? room.parked; line = lines[loop.tick] ?? 0; lines.length = loop.tick + 1; return; }
@@ -144,7 +155,7 @@ function step() {
   if (cold >= 0 && cold !== dead) { const m = room.level.machines[cold]; marks.unshift({ kind: "dead", id: m.power, x: m.x, y: m.y, age: 0 }); }
   dead = cold; marks = marks.filter((m) => m.age < 400).slice(0, 60);
   if (now() === "lost") why = h.dead || loop.twin?.dead ? "The red spikes got you." : loop.twin && loop.twin.y > (room.level.size?.h ?? 720) ? "Blue fell." : "You fell.";
-  if (now() !== "rolling") hold = now() === "won" ? 26 : 55;
+  if (now() !== "rolling") hold = now() === "won" ? 7 : 55;
 }
 function after() {
   if (watching) return endShow();
@@ -157,8 +168,8 @@ function won() {
   const n = loop.tracks.length, best = save.done[room.name];
   save.done[room.name] = Math.min(best ?? 99, n); save.at = Math.min(rooms.length - 1, place + 1); keep(save);
   note = "";
-  // Keep this frame, find the door in it and fly there. The next scene starts exactly where the camera stops.
-  snap = document.createElement("canvas"); snap.width = canvas.width; snap.height = canvas.height; snap.getContext("2d")!.drawImage(canvas, 0, 0); fly = 1; audio.brush(700, 0.5, 0.3);
+  // Keep this frame, find the door in it and fly there. The next scene starts exactly where the camera stops. With two doors the picture parts and each half finds its own.
+  snap = document.createElement("canvas"); snap.width = canvas.width; snap.height = canvas.height; snap.getContext("2d")!.drawImage(canvas, 0, 0); next = homecoming(loop); fly = 1; audio.brush(700, 0.5, 0.3);
 }
 function result() {
   const n = loop.tracks.length, end = place === rooms.length - 1;
@@ -224,6 +235,7 @@ function words() {
   if (loop.hero.rope && help < 2) return "W or Space lets go. The dots show where you would fly.";
   if (!started && loop.tick) return "Paused. Press any key to go on.";
   if (!started && note) return note;
+  if (stray()) return stray();
   if (help > 0) return room.lines[stage][line][0];
   return room.goal + (missed > 2 && !started ? " H helps." : "");
 }
@@ -243,15 +255,31 @@ function row(tag: string): Chip[] {
   return out;
 }
 const lookChips = (): Chip[] => styles.map((s, i) => ({ box: [1700 + i * 42, 986, 36, 40], text: String(i + 1), on: s === style, tap: () => void choose(s) }));
+/** Knocks and leans the finished picture, which costs next to nothing. It grows a little with each knock, so no edge shows. */
+let bent = ""; function lens(cam?: ReturnType<NonNullable<Act["cam"]>>, size = { w: 480, h: 270 }) {
+  let now = ""; if (cam) {
+    const px = (v: number) => (v / W) * 100, k = Math.max(cam.k, 1 + Math.hypot(cam.x, cam.y) / 200), ox = cam.at.x / size.w, oy = cam.at.y / size.h, x = px(cam.x), y = (cam.y / H) * 100, cut = (v: number) => Math.max(0, v * 100).toFixed(2) + "%";
+    if (k > 1.001) now = `translate(${x.toFixed(3)}%, ${y.toFixed(3)}%) scale(${k.toFixed(4)})|${(ox * 100).toFixed(2)}% ${(oy * 100).toFixed(2)}%|inset(${cut(oy * (1 - 1 / k) - y / 100 / k)} ${cut((1 - ox) * (1 - 1 / k) + x / 100 / k)} ${cut((1 - oy) * (1 - 1 / k) + y / 100 / k)} ${cut(ox * (1 - 1 / k) - x / 100 / k)})`;
+  }
+  if (now === bent) return; bent = now; [canvas.style.transform, canvas.style.transformOrigin, canvas.style.clipPath] = now ? now.split("|") : ["", "", ""];
+}
+/** The last frame of the room, swollen until its doors stand where the doors of the closing scene are. */
+function dive(to: Act, z: number, u: number) {
+  const goal = W / to.level.size!.w; to.doors!.forEach((d, i, all) => {
+    const k = 1 + (goal / z - 1) * u, x = d.from.x * z, y = d.from.y * z, cut = (to.part ?? 0) * goal; ctx.save(); if (all.length > 1) { ctx.beginPath(); ctx.rect(0, i ? cut : 0, W, i ? H - cut : cut); ctx.clip(); }
+    ctx.translate(x + (d.to.x * goal - x) * u, y + (d.to.y * goal - y) * u); ctx.scale(k, k); ctx.translate(-x, -y); const s = snap!, e = s.width - 2; ctx.drawImage(s, 0, 0, 2, s.height, -W, 0, W + 1, H); ctx.drawImage(s, e, 0, 2, s.height, W - 1, 0, W, H); ctx.drawImage(s, 0, 0, W, H); ctx.restore(); // Beyond the edge the room simply goes on.
+  });
+}
 function draw(s: Style) {
   ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
-  if (snap && fly) { // Into the door: the room swells until its door is where the door of the next scene will be.
-    const u = (fly / FLY) ** 2.6, zoom = 1 + (4 / board.z - 1) * u, g = room.level.goal, x = g.x * board.z, y = g.y * board.z; ctx.save(); ctx.translate(x + (356 * 4 - x) * u, y + (214 * 4 - y) * u); ctx.scale(zoom, zoom); ctx.translate(-x, -y); ctx.drawImage(snap, 0, 0, W, H); ctx.restore(); return;
-  }
+  if (snap && fly) return dive(next!, board.z, (fly / FLY) ** 2);
   const on = board.level === field ? home : act?.loop ?? loop, f = on.path[on.tick], scene = !!act, quiet = scene || (!!menu && menu.id !== "chapter"), tag = place + 1 + "  " + room.name + (covered() && ["linocut", "ski-poster"].includes(s.id) ? "   " + (Math.max(0, on.limit - on.tick) / 60).toFixed(1) : "");
   const live = !menu && !scene && board.level !== field, path = live && shown && loop.state === "rolling" ? guide.path(stage) : null, rope = live && loop.hero.rope ? flight(loop, last.dir) : null;
+  lens(act?.cam?.(), act?.level.size);
   s.draw(ctx, { loop: on, tick: on.tick, clock: Math.min(LIMIT, clockOf(on, on.tick)), time, hero: f, echoes: on.tracks.map((t) => t[Math.min(on.tick, t.length - 1)]), caption: words(), keys: { ...last, twin: watching ? last.twin : parked, ...({ help: shown, rewind: rewinding } as object) }, saved: loop.state === "end" && saving, watching, take: stage, marks: act ? act.marks : marks, menu: quiet, close: scene,
     under(c) { if (act) act.under(c, s.ui, time); if (path) dots(c, s.ui, path, ahead + 6); if (rope) arc(c, s.ui, rope.line, rope.lands); } });
+  if (act?.over) { ctx.save(); ctx.scale(board.z, board.z); act.over(ctx, s.ui); ctx.restore(); }
+  if (snap && act?.doors) { if (act.loop.tick < FADE) { ctx.save(); ctx.globalAlpha = 1 - act.loop.tick / FADE; dive(act, W / (room.level.size?.w ?? 1280), 1); ctx.restore(); } else snap = null; }
   if (live) {
     ctx.save(); ctx.scale(board.z, board.z); if (path) signs(ctx, s.ui, s.id + place + "." + stage, path);
     const ring = supports(room.level, "swing") && uses("swing") > 0 && loop.state === "rolling" ? inReach(loop) : undefined; if (ring) bubble(ctx, s.ui, s.id, "W", ring.x, ring.y - 50); ctx.restore();
@@ -292,7 +320,7 @@ addEventListener("keydown", (e) => {
   audio.unlock(mix());
   // By the key itself, not by what it types: with Shift held a 1 is a "!".
   const n = Number(/^(?:Digit|Numpad)([1-5])$/.exec(e.code)?.[1]); if (n) return void choose(styles[n - 1]);
-  if (fly) return; if (act && !menu) { if (act.loop.tick > 20) { while (!act.done) act.step(); result(); } return; }
+  if (fly) return; if (act && !menu) { if (act.loop.tick > 20) { while (!act.done) act.step(); snap = null; result(); } return; }
   if (menu) {
     const dirs: Record<string, [number, number]> = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
     if (menu.id === "won" && e.code === "KeyR") return go(place, true);
@@ -335,8 +363,8 @@ function frame(now: number) {
   async still(id: string, n: number, k: number, tick: number, o: { path?: boolean; play?: boolean; menu?: string } = {}) {
     frozen = true; await choose(styles.find((s) => s.id === id)!); time = 6;
     if (o.menu === "title") { title(); while (home.tick !== tick) idle(); } else { go(n, o.menu !== "chapter"); if (o.menu?.startsWith("meet")) { menu = null; } screen = null; use(guide.tracks.slice(0, k)); shown = !!o.path; started = true; while (loop.tick < tick && loop.state === "rolling" && loop.tick !== room.takes[k].end) { const c = room.takes[k].at(loop.tick); parked = !!c.twin; last = c; loop.advance(c); while (room.lines[k][line][1]?.(loop, parked)) line++; for (const m of marks) m.age++; for (const e of loop.events) if (e.kind !== "tick") marks.unshift({ kind: e.kind, id: e.id, x: e.at.x, y: e.at.y, age: 0 }); } }
-    if (o.menu === "pause") pause(); if (o.menu === "list") list(); if (o.menu === "won") { draw(style); won(); fly = 0; snap = null; act = homecoming(loop.tracks.length); enter(act.level, false, []); while (!act.done) act.step(); result(); }
-    if (o.menu === "door") { act = homecoming(room.takes.length - 1); enter(act.level, false, []); while (act.loop.tick < tick) act.step(); } if (o.menu?.startsWith("meet")) { const all = things(room.level, blocked()), at = all.findIndex((t) => t.key === o.menu!.slice(5)); meet(all.slice(Math.max(0, at))); } if (o.menu === "star") { meetStar(); while (act!.loop.tick < tick) step(); } draw(style); return { state: loop.state, tick: loop.tick, line };
+    if (o.menu === "pause") pause(); if (o.menu === "list") list(); const leave = () => { while (loop.state === "rolling") loop.advance(room.takes[k].at(loop.tick)); act = homecoming(loop); enter(act.level, false, []); }; if (o.menu === "won") { leave(); while (!act!.done) act!.step(); result(); }
+    if (o.menu === "door") { leave(); while (act!.loop.tick < tick) act!.step(); } if (o.menu?.startsWith("meet")) { const all = things(room.level, blocked()), at = all.findIndex((t) => t.key === o.menu!.slice(5)); meet(all.slice(Math.max(0, at))); } if (o.menu === "star") { meetStar(); while (act!.loop.tick < tick) step(); } draw(style); return { state: loop.state, tick: loop.tick, line };
   },
   resume() { frozen = false; before = performance.now(); }, go(n: number, quiet = true) { screen = null; go(n, quiet); }, title() { title(); },
   get state() { return { style: style?.id, ready: ready.size, place, name: room.name, tick: loop.tick, state: loop.state, echoes: loop.tracks.length, stage, line, steps: room.takes.length, started, watching, shown, menu: menu?.id ?? "", told: told?.key ?? "", scene: fly ? "fly" : act ? act.level.name : "", chips: chips.map((q) => q.text + (q.on ? "+" : "")), used: loop.hero.used, rope: !!loop.hero.rope, hold, parked, x: loop.hero.x, y: loop.hero.y, ground: loop.hero.ground, words: words() }; },
