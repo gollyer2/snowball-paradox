@@ -44,7 +44,8 @@ Linocut, Knitwear, Pencil test, Ski poster and Toy theatre are five ways to draw
 - `src/campaign.ts`: the order of the rooms and every instruction. `src/rooms.ts`: the rooms that teach
 - `src/trials.ts`: what makes each room hard, and a worked way through it
 - `src/scenes.ts`: the way home through the door, and the star lesson
-- `src/gags.ts`: the nine funny endings, written as small scripts, and the line for each room
+- `src/gags.ts`: which joke ends which room, nine of the scenes, and the line on the card
+- `src/jokes.ts`: the other 32 scenes and the small writer they are told with
 - `src/guide.ts`: knows which step a player is on, and the way through it
 - `src/game.ts`, `menus.ts`: the game around the rooms
 - `styles/`: the five looks

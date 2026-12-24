@@ -218,3 +218,15 @@ The player asked for jokes and for different animations on a win.
 - Winning a room again brings another ending. Any key skips.
 - Everyone babbles in a pitch of their own. The card at the end has a line for each of the 41 rooms.
 - `styles/film.mjs` films endings from the packed game, with their sound.
+
+## Forty-one rooms, forty-one jokes
+
+The player wanted a different winning joke in every room, not nine shared between them.
+
+- `src/jokes.ts` holds 32 new scenes. A small scene writer keeps the clock: go there, say this, wait. Two moves at once for one ball is an error, so a script cannot tangle.
+- Most jokes come from what the room teaches. The spring throws you out of the picture. The belt turns out to be a treadmill. The three bells play one wrong note, and it is jazz.
+- The scenes use the real machines of the rooms, so all five looks draw them in their own material without any new art. Keys 1 to 5 change the look in the middle of a joke.
+- Nobody tells the same joke twice. A test compares every line of every room.
+- With fewer echoes than a joke needs, the door takes over the missing part, or the great snowball stands in.
+- `styles/jokes.mjs` plays all 41 in all five looks and lays a picture of each side by side.
+- The hint in the corner cost a third of the frame rate in Firefox until it was drawn once and kept.

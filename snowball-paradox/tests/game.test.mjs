@@ -6,7 +6,7 @@ import { MAX } from "../src/world.ts";
 import { measure } from "../styles/lettering.ts";
 import { rooms, chapters } from "../src/campaign.ts";
 import { homecoming } from "../src/scenes.ts";
-import { pick, quips, shows } from "../src/gags.ts";
+import { bill, pick, quips, shows } from "../src/gags.ts";
 import { Guide, board, crosses, meet, signScale } from "../src/guide.ts";
 test("eight chapters of five rooms and a finale, each named once", () => {
   assert.deepEqual(chapters.map((c) => c.rooms.length), [5, 5, 5, 5, 5, 5, 5, 5, 1]);
@@ -38,10 +38,12 @@ for (const room of rooms) test(room.name + ": solved, every line comes up and ev
 /** Plays a room to its end as shown. */
 const played = (room) => { const l = new Loop(room.level); l.tracks = new Guide(room).tracks.slice(); l.reset(); const take = room.takes.at(-1); while (l.state === "rolling") l.advance(take.at(l.tick)); return l; };
 test("every ending starts where every ball stood, faces the way it came and gets everyone home", () => {
-  const seen = new Set();
+  const heard = new Map(), twins = bill.slice(30, 35).concat("bonk", "stuck", "avalanche", "door", "giant", "after", "snowman", "password"); assert.equal(bill.length, rooms.length); assert.equal(new Set(bill).size, rooms.length, "a joke of its own for every room");
   for (const [index, room] of rooms.entries()) {
     const l = played(room), end = l.path[l.tick], n = room.takes.length - 1; let at = l.tick; while (at > 1 && Math.abs(l.path[at].x - l.path[at - 1].x) <= 0.2) at--; const face = Math.sign(l.path[at].x - l.path[at - 1].x); assert.equal(l.state, "won");
-    const names = new Set(Array.from({ length: 9 }, (_, again) => pick(index, n, again))); assert.equal(names.size, 1 + Object.values(shows).filter((s) => s.least <= n).length, room.name + " has them all in turn"); seen.add(pick(index, n, 0));
+    // Its own joke with the echoes the room asks for, and every other joke that could be told with as many balls.
+    assert.equal(pick(index, n), bill[index], room.name); const names = new Set([bill[index], ...(end.twin ? twins : bill.filter((_, i) => i < 30 || i > 34)).filter((k) => k === "giant" || shows[k].least <= n)]);
+    if (bill[index] !== "giant") for (const [, , , text] of shows[bill[index]].play({ n, both: !!end.twin, a: end.twin ? 84 : 100, gap: 40 }).says) { if (text.length > 14) assert.ok(!heard.has(text) || heard.get(text) === index, "told twice: " + text); heard.set(text, index); }
     for (const name of names) {
       const act = homecoming(l, name), first = act.loop.path[0], say = (m) => room.name + ", " + name + ": " + m, home = { red: act.level.goal, blue: act.level.twin?.goal };
       const same = (a, b, g, d, m) => assert.ok(Math.hypot(a.x - d.x - (b.x - g.x), a.y - d.y - (b.y - g.y)) < 0.6, say(m));
@@ -56,7 +58,7 @@ test("every ending starts where every ball stood, faces the way it came and gets
       if (shows[name]) for (const [from, to, who, text] of shows[name].play({ n, both: !!end.twin, a: 100, gap: 40 }).says) { assert.ok(to - from >= 24 && to - from >= Math.min(80, text.length * 3), say("time to read " + text)); assert.ok(who < n && measure(text, 34) < 700, say(text)); }
     }
   }
-  assert.equal(seen.size, 9, "all nine come up in the game"); assert.equal(quips.length, rooms.length); assert.equal(new Set(quips).size, rooms.length); for (const q of quips) assert.ok(measure(q, 30) < 1000, q);
+  assert.equal(quips.length, rooms.length); assert.equal(new Set(quips).size, rooms.length); for (const q of quips) assert.ok(measure(q, 30) < 1000, q);
 });
 test("the scarf turns over with the ball and never trails far", async () => {
   const { dress } = await import("../styles/kit.ts"); let below = 0, above = 0;
