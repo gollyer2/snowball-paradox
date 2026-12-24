@@ -30,7 +30,7 @@ const learned = (r: Room): [string, string, KeyId][] => {
   const used = new Set<string>(); for (const t of r.takes) for (let i = 0; i < (t.end ?? LIMIT); i++) for (const [k, v] of Object.entries(t.at(i))) if (v) used.add(k);
   const all: [string, string, KeyId][] = [["Shift", "Dash", "dash"], ["Q", "Flip", "flip"], ["W", "Swing", "swing"], ["F", "Shelf", "build"], ["V", "Leap", "vault"], ["S", "Stop blue", "twin"]];
   const n = rooms.indexOf(r);
-  return [["A D", "Roll", "dir"], ["Space", "Jump", "jump"], ...all.filter(([, , id]) => used.has(id)), ...(r.takes.length > 1 ? [["E", "Save echo", "save"]] as [string, string, KeyId][] : []), ...(n > 0 ? [["Z", "Rewind", "rewind"]] as [string, string, KeyId][] : []), ["H", "Help", "help"], ["Esc", "Menu", "menu"]];
+  return [["A D", "Roll", "dir"], ["Space", "Jump", "jump"], ...all.filter(([, , id]) => used.has(id)), ...(r.takes.length > 1 ? [["E", "Save echo", "save"]] as [string, string, KeyId][] : []), ...(n > 0 ? [["Z", "Rewind", "rewind"]] as [string, string, KeyId][] : []), ["R", "Restart", "restart"], ["H", "Help", "help"], ["Esc", "Menu", "menu"]];
 };
 
 // ---- the title: a snowy field where a few snowballs roll about on their own
@@ -44,6 +44,13 @@ const idle = () => { if (home.state !== "rolling") home.reset(); home.advance({ 
 
 // ---- playing
 function reset() { marks = []; hold = 0; started = false; parked = room.parked; line = 0; lines = [0]; last = { dir: 0 }; dead = -1; why = ""; ahead = 0; swing.reset(); }
+/** R plays this run again and keeps the echoes. A second R, before anything has moved, clears the echoes too. */
+const fresh = "This run starts again. R once more clears your echoes too.";
+function restart() {
+  if (loop.state === "won") return; if (watching) endShow(); const all = note === fresh && !loop.tick && !started; saving = false; rewinding = false; held.clear(); taps.clear(); tip.until = 0;
+  audio.rewind(); if (all) { use([]); note = "The whole room starts again."; return; }
+  note = loop.tracks.length ? fresh : ""; loop.retry(); reset();
+}
 function use(tracks: Track[]) {
   loop.tracks = tracks.slice(); loop.reset();
   const next = guide.stage(loop.tracks); if (next !== stage) { missed = 0; if (help < 2 && room.help < 2) shown = false; }
@@ -198,7 +205,7 @@ function title() {
 }
 function pause() {
   if (watching) endShow(); started = false; rewinding = false; screen = pause;
-  show(looks(column("pause", place + 1 + "  " + room.name, [["Back to the room", resume], ["Start this room again", () => { resume(); go(place, true); }], ["Skip this room", () => { resume(); go(Math.min(rooms.length - 1, place + 1)); }], ["What is in this room?", () => { resume(); meet(things(room.level, blocked())); }], ["Levels", () => list()], [speed < 1 ? "Speed: half" : "Speed: normal", () => { speed = speed < 1 ? 1 : 0.5; pause(); }], [flag("Sound", save.sound), () => toggle("sound")], [flag("Music", save.music), () => toggle("music")], ["Title", () => title()]], resume, W / 2, 130)));
+  show(looks(column("pause", place + 1 + "  " + room.name, [["Back to the room", resume], ["Restart this room", () => { resume(); go(place, true); }], ["Skip this room", () => { resume(); go(Math.min(rooms.length - 1, place + 1)); }], ["What is in this room?", () => { resume(); meet(things(room.level, blocked())); }], ["Levels", () => list()], [speed < 1 ? "Speed: half" : "Speed: normal", () => { speed = speed < 1 ? 1 : 0.5; pause(); }], [flag("Sound", save.sound), () => toggle("sound")], [flag("Music", save.music), () => toggle("music")], ["Title", () => title()]], resume, W / 2, 130)));
 }
 const resume = () => { screen = null; shut(); };
 function toggle(k: "sound" | "music") { save[k] = !save[k]; keep(save); audio.volume(mix()); screen?.(); }
@@ -331,9 +338,9 @@ addEventListener("keydown", (e) => {
   }
   if (e.code === "Escape" || e.code === "KeyP") return pause();
   if (e.code === "KeyH") return askHelp();
+  if (e.code === "KeyR") return restart();
   if (watching) return endShow();
   if (e.code === "KeyE") { if (loop.state === "rolling" && !hold && lent() && loop.tracks.length >= lent()) return warn(spent); if (loop.state === "rolling" && !hold && room.takes.length > 1) { started = true; saving = true; loop.finish(); hold = 34; } return; }
-  if (e.code === "KeyR") { if (loop.state !== "won") { note = ""; loop.retry(); reset(); } return; }
   if (e.code === "Backspace") { if (!hold) { note = ""; use(loop.tracks.slice(0, -1)); } return; }
   if (e.code === "KeyZ") { if (loop.state !== "won" && loop.tick) { hold = 0; rewinding = true; audio.rewind(); } return; }
   if (hold || !playKeys.has(e.code)) return;

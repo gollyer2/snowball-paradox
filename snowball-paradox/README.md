@@ -21,7 +21,7 @@ There are 41 rooms: eight chapters of five, and a last room with everything in i
 | V | Leap off an echo beside you |
 | H | Draw the way through this step. Press it again to watch it done |
 | Z | Hold to rewind |
-| R | Start this run again |
+| R | Restart this run and keep the echoes. Press it again to restart the whole room |
 | Backspace | Drop the last echo |
 | 1 to 5, or the small numbers at the bottom right | Change the look, even in the middle of a jump |
 | Esc | Menu, with half speed, sound and skip |

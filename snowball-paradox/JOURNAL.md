@@ -207,3 +207,4 @@ Feedback from the player at room 31: the long scarf is bad, bring the earlier on
 - In rooms with blue both doors are in the picture, and both balls go home at once.
 - Two at Once has its spikes set apart, so S is pressed while nothing else is going on. The red door lights up only when blue is home. The game says when blue stopped too early, rolled too far, or which ball was missing when time ran out.
 - The shown ways in eighteen teaching rooms were replaced by plainer ones with fewer stops.
+- R stands in the key row now. It restarts the run and keeps the echoes, and pressed again it restarts the whole room.

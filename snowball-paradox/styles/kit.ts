@@ -139,7 +139,7 @@ export function script(c: Ctx, s: string, x: number, y: number, size: number, wi
   for (const st of letters(s, x, y, size, align, track)) { path(c, st, false); c.stroke(); }
 }
 
-export type KeyId = keyof Control | "save" | "rewind" | "help" | "menu";
+export type KeyId = keyof Control | "save" | "rewind" | "restart" | "help" | "menu";
 export const keyList: [string, string, KeyId][] = [
   ["A D", "Roll", "dir"], ["Space", "Jump", "jump"], ["Shift", "Dash", "dash"], ["Q", "Flip", "flip"], ["W", "Swing", "swing"],
   ["F", "Shelf", "build"], ["V", "Vault", "vault"], ["S", "Stop blue", "twin"], ["E", "Save echo", "save"], ["Z", "Rewind", "rewind"],
