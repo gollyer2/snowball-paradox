@@ -172,8 +172,8 @@ function after() {
   missed++; loop.retry(); reset();
 }
 let saving = false;
-/** Every room ends in its own way, and in another one each time it is won again. */
-const wins = new Map<string, number>(); let film: { k: number; ending?: string } | null = null; function ending() { if (film?.ending) return film.ending; const k = wins.get(room.name) ?? 0; wins.set(room.name, k + 1); return pick(place, loop.tracks.length, k); }
+/** Every room ends with a joke of its own. */
+let film: { k: number; ending?: string } | null = null; function ending() { return film?.ending ?? pick(place, loop.tracks.length); }
 function won() {
   const n = loop.tracks.length, best = save.done[room.name];
   save.done[room.name] = Math.min(best ?? 99, n); save.at = Math.min(rooms.length - 1, place + 1); keep(save);
@@ -288,7 +288,7 @@ function draw(s: Style) {
   lens(act?.cam?.(), act?.level.size);
   s.draw(ctx, { loop: on, tick: on.tick, clock: Math.min(LIMIT, clockOf(on, on.tick)), time, hero: f, echoes: on.tracks.map((t) => t[Math.min(on.tick, t.length - 1)]), caption: words(), keys: { ...last, twin: watching ? last.twin : parked, ...({ help: shown, rewind: rewinding } as object) }, saved: loop.state === "end" && saving, watching, take: stage, marks: act ? act.marks : marks, menu: quiet, close: scene,
     under(c) { if (act) act.under(c, s.ui, time); if (path) dots(c, s.ui, path, ahead + 6); if (rope) arc(c, s.ui, rope.line, rope.lands); } });
-  if (act?.doors && !act.done && !menu && !film && act.loop.tick > 60) { s.ui.key(ctx, [1718, 1026, 178, 32], false); s.ui.text(ctx, "Any key skips", 1807, 1049, 17, 0.5, "key"); }
+  if (act?.doors && !act.done && !menu && !film && act.loop.tick > 60) { const hint = "Keys 1 to 5 change the look. Any other key skips.", long = measure(hint, 17) + 40; memo(ctx, "skip", s.id, [1880 - long, 1016, long + 30, 52], (c) => { s.ui.key(c, [1896 - long, 1026, long, 32], false); s.ui.text(c, hint, 1896 - long / 2, 1049, 17, 0.5, "key"); }); }
   if (act?.over) { ctx.save(); ctx.scale(board.z, board.z); act.over(ctx, s.ui); ctx.restore(); }
   if (snap && act?.doors) { if (act.loop.tick < FADE) { ctx.save(); ctx.globalAlpha = 1 - act.loop.tick / FADE; dive(act, W / (room.level.size?.w ?? 1280), 1); ctx.restore(); } else snap = null; }
   if (live) {
@@ -374,10 +374,10 @@ function frame(now: number) {
   async still(id: string, n: number, k: number, tick: number, o: { path?: boolean; play?: boolean; menu?: string; ending?: string } = {}) {
     frozen = true; await choose(styles.find((s) => s.id === id)!); time = 6;
     if (o.menu === "title") { title(); while (home.tick !== tick) idle(); } else { go(n, o.menu !== "chapter"); if (o.menu?.startsWith("meet")) { menu = null; } screen = null; use(guide.tracks.slice(0, k)); shown = !!o.path; started = true; while (loop.tick < tick && loop.state === "rolling" && loop.tick !== room.takes[k].end) { const c = room.takes[k].at(loop.tick); parked = !!c.twin; last = c; loop.advance(c); while (room.lines[k][line][1]?.(loop, parked)) line++; for (const m of marks) m.age++; for (const e of loop.events) if (e.kind !== "tick") marks.unshift({ kind: e.kind, id: e.id, x: e.at.x, y: e.at.y, age: 0 }); } }
-    if (o.menu === "pause") pause(); if (o.menu === "list") list(); const leave = () => { while (loop.state === "rolling") loop.advance(room.takes[k].at(loop.tick)); act = homecoming(loop, o.ending ?? pick(n, k, 0)); enter(act.level, false, []); }; if (o.menu === "won") { leave(); while (!act!.done) act!.step(); result(); }
+    if (o.menu === "pause") pause(); if (o.menu === "list") list(); const leave = () => { while (loop.state === "rolling") loop.advance(room.takes[k].at(loop.tick)); act = homecoming(loop, o.ending ?? pick(n, k)); enter(act.level, false, []); }; if (o.menu === "won") { leave(); while (!act!.done) act!.step(); result(); }
     film = null; if (o.menu === "film") { while (loop.state === "rolling") loop.advance(room.takes[k].at(loop.tick)); const end = loop.tick; use(guide.tracks.slice(0, k)); started = true; while (loop.tick < end - tick) loop.advance(room.takes[k].at(loop.tick)); shown = false; film = { k, ending: o.ending }; } if (o.menu === "door") { leave(); while (act!.loop.tick < tick) act!.step(); } if (o.menu?.startsWith("meet")) { const all = things(room.level, blocked()), at = all.findIndex((t) => t.key === o.menu!.slice(5)); meet(all.slice(Math.max(0, at))); } if (o.menu === "star") { meetStar(); while (act!.loop.tick < tick) step(); } draw(style); return { state: loop.state, tick: loop.tick, line };
   },
-  /** One tick on from a still picture, for filming. */ roll() { if (film && !act && !fly) { if (loop.state === "rolling") { last = room.takes[film.k].at(loop.tick); parked = !!last.twin; loop.advance(last); } else won(); } else step(); time += 1 / HZ; draw(style); return fly > 0 || !act || !act.done; }, audio,
+  get act() { return act; }, /** One tick on from a still picture, for filming. */ roll() { if (film && !act && !fly) { if (loop.state === "rolling") { last = room.takes[film.k].at(loop.tick); parked = !!last.twin; loop.advance(last); } else won(); } else step(); time += 1 / HZ; draw(style); return fly > 0 || !act || !act.done; }, audio,
   resume() { frozen = false; before = performance.now(); }, go(n: number, quiet = true) { screen = null; go(n, quiet); }, title() { title(); },
   get state() { return { style: style?.id, ready: ready.size, place, name: room.name, tick: loop.tick, state: loop.state, echoes: loop.tracks.length, stage, line, steps: room.takes.length, started, watching, shown, menu: menu?.id ?? "", told: told?.key ?? "", scene: fly ? "fly" : act ? act.level.name : "", chips: chips.map((q) => q.text + (q.on ? "+" : "")), used: loop.hero.used, rope: !!loop.hero.rope, hold, parked, x: loop.hero.x, y: loop.hero.y, ground: loop.hero.ground, words: words() }; },
 };

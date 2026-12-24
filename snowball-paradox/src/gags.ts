@@ -1,5 +1,6 @@
 // The ways a room can end. Each one is a small script: who is where at which tick, who says what, and what the door is up to.
 import type { Cue } from "./scenes.ts";
+import { jokes } from "./jokes.ts";
 /** Reach this place at tick t. u: distance from the door, on the side the ball came from. h: height over the floor. arc: how high the way there bows. */
 export type Key = [t: number, u: number, h?: number, arc?: number, ease?: "in" | "out" | "lin", size?: number];
 /** who: -1 the ball, 0 and up its echoes, -2 the door, -3 the mountains. */
@@ -9,7 +10,12 @@ export type Show = {
   /** Snow thrown up: when, where and how high. */ puffs?: [number, number, number?][]; /** Knocks that shake the picture, with their strength. */ quakes?: [number, number][]; /** Bumps against the door. */ bonks?: number[];
   /** Everyone is home: light and snow burst out. */ flash: number[]; /** Which way someone looks, 1 towards the door. */ look?(who: number, t: number): number;
   /** Slides without rolling. */ slide?(who: number, t: number): boolean; /** Straining from side to side. */ strain?(who: number, t: number): number; /** Lumps of snow of its own: place, height, radius and a number to tell them apart. */ snow?(t: number, put: (u: number, h: number, r: number, id: number, turn?: number) => void): void; /** Between these ticks that snow lies still. */ calm?: [number, number];
+  /** Machines of the game that stand in the picture. */ props?: Prop[]; /** Bells that swing: when and which. */ rings?: [number, number][]; /** When the pane breaks. */ smash?: number;
+  /** Up on the ceiling. */ flip?(who: number, t: number): boolean; /** Spinning on the spot. */ whirl?(who: number, t: number): number; /** The ball hangs from this point between two ticks. */ rope?: [from: number, to: number, u: number, h: number];
+  /** Boards with writing: from, to, place, height, text and tilt. */ signs?: [number, number, number, number, string, number?][];
 };
+/** u: distance from the door. w: how wide. h: height. on: from when to when it runs. keys: how it moves. */
+export type Prop = { kind: "glass" | "spring" | "belt" | "fan" | "bell" | "star" | "ring" | "roof" | "ice"; u: number; w?: number; h?: number; on?: [number, number]; keys?: Key[] };
 /** n: echoes. both: blue has its own door, so there is less room. a: where the ball stops first. gap: between those who queue behind it. */
 export type Stage = { n: number; both: boolean; a: number; gap: number };
 const into = (t: number): Key[] => [[t + 11, 0, 2, 9, "in"], [t + 19, 0, 3, 0, "lin", 0.001]];
@@ -96,12 +102,18 @@ export const shows: Record<string, { least: number; play(s: Stage): Show }> = {
       } };
   } },
 };
-/** One ending for each room, so the next one is always a surprise. Playing a room again brings another. */
-const bill = "giant password snowman stuck after bonk door avalanche moonwalk snowman bonk password door after stuck avalanche moonwalk password snowman bonk door after stuck snowman avalanche moonwalk password bonk after snowman door stuck avalanche after snowman password stuck bonk moonwalk avalanche giant".split(" ");
-export function pick(room: number, echoes: number, again: number) {
-  const first = bill[room] ?? "giant", all = ["giant", ...Object.keys(shows)].filter((k) => k === "giant" || shows[k].least <= echoes), at = all.indexOf(first);
-  return again || at < 0 ? all[(Math.max(0, at) + again + (at < 0 ? room : 0)) % all.length] : first;
-}
+Object.assign(shows, jokes);
+/** Every room has a joke of its own, and it is never told anywhere else. */
+export const bill = `bonk password snowman window after
+boing treadmill stuck hands garden
+snowwho door tickets rent boarding
+upstairs flipside sneeze wipe wish
+swing captain duel bowling marry
+slip judges toll museum tower
+same alarm race moonwalk voicemail
+peek jazz cold late avalanche giant`.split(/\s+/);
+/** Too few echoes for the joke, because someone found a shorter way: then the great snowball stands in. */
+export const pick = (room: number, echoes: number) => (bill[room] in shows && shows[bill[room]].least <= echoes ? bill[room] : "giant");
 /** What the game has to say about it. One line for each room, on the card at the end. */
 export const quips = `That's how I roll.
 Finally, someone who gets me.

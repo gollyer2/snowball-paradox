@@ -160,6 +160,19 @@ export class Choir {
     // Nobody speaks words here. Each one babbles in a pitch of its own, a syllable for every three letters.
     if (kind === "talk") { const who = Math.floor(i / 100), n = Math.min(12, Math.ceil((i % 100) / 3)), low = who === 1 ? 45 : who === 2 ? 67 : who === 0 ? 74 : 71 + who; for (let j = 0; j < n; j++) this.tone(low + ((j * 5 + n) % 7) - 3, j * 0.066, 0.075, who === 1 ? 0.09 : 0.055, who === 1 ? "sawtooth" : "triangle", ((j * 3) % 5) - 2, 0.008); }
     if (kind === "hop") { this.brush(1720, 0.2, 0.2); this.tone(62, 0, 0.24, 0.07, "sine", 9); }
+    if (kind === "boing") { for (let j = 0; j < 5; j++) this.tone(50 + j * 5, j * 0.055, 0.14, 0.16 - j * 0.022, "triangle", 9); this.brush(900, 0.2, 0.3); }
+    if (kind === "smash") { this.brush(4200, 0.7, 0.8); this.brush(900, 0.25, 0.6); [98, 93, 101, 95, 89, 103, 91].forEach((n, j) => this.ring(n, j * 0.05, 0.08)); }
+    if (kind === "ding") this.ring([76, 80, 83][i % 3], 0, 0.34);
+    if (kind === "tick") this.tone(i ? 84 : 88, 0, 0.05, 0.16, "square", -6, 0.002);
+    if (kind === "beep") this.tone(83, 0, 0.55, 0.11, "square", 0, 0.004);
+    if (kind === "sour") { this.tone(56, 0, 0.7, 0.12, "sawtooth", -1); this.tone(57, 0, 0.7, 0.1, "sawtooth", -2); this.ring(77, 0, 0.2); this.ring(78, 0, 0.2); }
+    if (kind === "choo") { [67, 71, 76].forEach((n) => this.tone(n, 0, 0.26, 0.06, "square", -0.6)); this.brush(1300, 0.14, 0.4); }
+    if (kind === "brush") { this.brush(2300, 0.14, 0.45); this.tone(58, 0, 0.1, 0.05, "sine", 5); }
+    if (kind === "whoosh") this.brush(1100, 0.45, 0.55);
+    if (kind === "star") { this.tone(96, 0, 0.34, 0.1, "sine", -26); [98, 93, 90, 86].forEach((n, j) => this.ring(n, j * 0.07, 0.07)); }
+    if (kind === "sneeze") { this.brush(1700, 0.5, 1); this.brush(260, 0.35, 0.9); this.tone(72, 0, 0.22, 0.2, "sawtooth", -22); }
+    if (kind === "strike") { this.brush(500, 0.3, 0.9); for (let j = 0; j < 7; j++) this.tone(70 + ((j * 5) % 11), j * 0.032, 0.1, 0.13, "triangle", -7); }
+    if (kind === "vow") [62, 66, 69, 74, 78, 81, 86].forEach((n, j) => this.ring(n, j * 0.09, 0.14));
     if (kind === "open") { this.brush(240, 0.8, 0.5); [38, 50, 57, 62].forEach((n) => this.tone(n, 0, 1.6, 0.08, "triangle")); [74, 81, 86].forEach((n, j) => this.ring(n, j * 0.06, 0.1)); }
     if (kind === "join") { this.brush(2100, 0.16, 0.2); this.ring([74, 77, 81, 84, 86, 89][i % 6], 0, 0.15); }
     if (kind === "enter") this.tone(50, 0, 1.1, 0.12, "sine", 24, 0.5);

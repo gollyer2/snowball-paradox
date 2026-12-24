@@ -3,9 +3,9 @@ import { Loop } from "./loop.ts";
 import { R, ground, type Frame, type Level, type Track } from "./world.ts";
 import type { Ctx, Pt, Ui, View } from "../styles/kit.ts";
 import { measure } from "../styles/lettering.ts";
-import { shows, type Key, type Say } from "./gags.ts";
+import { shows, type Key, type Prop, type Say } from "./gags.ts";
 const flat = (name: string, more: Partial<Level>): Level => ({ name, art: 0, task: "", hint: [], size: { w: 480, h: 270 }, spawn: { x: 60, y: 214 }, goal: { x: 356, y: 214 }, floors: [ground(0, 214, 480)], sensors: [], machines: [], ...more });
-export type Cue = "roll" | "lift" | "slam" | "open" | "join" | "enter" | "home" | "shut" | "bonk" | "pop" | "gulp" | "burp" | "rumble" | "hop" | "talk";
+export type Cue = "roll" | "lift" | "slam" | "open" | "join" | "enter" | "home" | "shut" | "bonk" | "pop" | "gulp" | "burp" | "rumble" | "hop" | "talk" | "boing" | "smash" | "ding" | "tick" | "beep" | "sour" | "choo" | "brush" | "whoosh" | "star" | "sneeze" | "strike" | "vow";
 export type Act = { level: Level; loop: Loop; marks: View["marks"]; done: boolean; hint: string; step(): [Cue, number][]; under(c: Ctx, ui: Ui, time: number): void; over?(c: Ctx, ui: Ui): void; says?: Say[];
   /** How far the picture is knocked aside, and how far it leans in on a point. */ cam?(): { x: number; y: number; k: number; at: { x: number; y: number } };
   /** Where in this scene each door of the room comes to stand: the upper one first when there are two, and the height that parts them. */ doors?: { from: { x: number; y: number }; to: { x: number; y: number } }[]; part?: number };
@@ -38,23 +38,32 @@ export function homecoming(room: Loop, name = "giant"): Act {
     return { blue, door, side, spot: door.x + side * (both ? 84 : 100), first: place(end), echoes: last.map(place), late: up ? 0 : both ? 5 : 0 };
   };
   const lanes = both ? [lane(false), lane(true)] : [lane(false)], big = both ? 1.55 : 1.95, rise = both ? 38 : 58;
-  const level = flat("Porch " + (both ? "two" + +blueUp + +upLeft : lanes[0].side), { size: { w, h }, spawn: { x: 60, y: floor }, goal: lanes[0].door, floors: [ground(0, floor, w), ...(both ? [ground(upLeft ? 0 : w - 356, shelf, 356)] : [])], ...(both ? { twin: { spawn: { x: 60, y: shelf }, goal: lanes[1].door, mirror: false } } : {}) } as Partial<Level>);
+  // Any other ending is a script. Everything in it is counted from the door, on the side the ball came from.
+  const show = name === "giant" ? null : shows[name].play({ n, both, a: both ? 84 : 100, gap: Math.min(both ? 40 : 46, (both ? 66 : 156) / Math.max(1, n)) }), props = show?.props ?? [], D = lanes[0].door, S = lanes[0].side, X = (p: Prop) => D.x + S * p.u, has = (kind: Prop["kind"]) => props.filter((p) => p.kind === kind);
+  const level = flat("Porch " + (both ? "two" + +blueUp + +upLeft : lanes[0].side) + (props.length ? name : ""), { size: { w, h }, spawn: { x: 60, y: floor }, goal: lanes[0].door, floors: [ground(0, floor, w), ...(both ? [ground(upLeft ? 0 : w - 356, shelf, 356)] : [])], ...(both ? { twin: { spawn: { x: 60, y: shelf }, goal: lanes[1].door, mirror: false } } : {}), ...staged() } as Partial<Level>);
+  /** The machines a scene asks for are the ones from the rooms, so every look already knows how to draw them. */
+  function staged(): Partial<Level> {
+    if (!props.length || both) return {}; const belt = has("belt")[0], roof: Level["floors"] = has("roof").map(() => ({ ...ground(0, floor - 174, w, "ice"), ceiling: true })), x0 = belt ? X(belt) - belt.w! / 2 : 0;
+    return { floors: [...(belt ? [ground(0, floor, x0), ground(x0, floor, belt.w!, "belt"), ground(x0 + belt.w!, floor, w - x0 - belt.w!)] : [ground(0, floor, w, has("ice").length ? "ice" : "snow")]), ...roof],
+      sensors: [...has("bell").map((p) => ({ kind: "bell" as const, x: X(p), y: floor, duration: 30 })), ...has("star").map((p) => ({ kind: "star" as const, x: X(p), y: -200, duration: 600 }))],
+      machines: [...has("spring").map((p) => ({ kind: "launcher" as const, x: X(p), y: floor, power: -2, direction: 1 as const })), ...has("fan").map((p) => ({ kind: "wind" as const, x: X(p), y: floor, power: -2, top: 40 }))],
+      blocks: has("glass").map((p) => ({ x: X(p), top: -300, bottom: -200, glass: true })), sockets: has("ring").map((p) => ({ x: X(p), y: floor - p.h!, releaseX: 0, transferX: 0 })) };
+  }
   const join = (i: number) => 58 + i * Math.min(9, 40 / Math.max(1, n)), top = join(Math.max(0, n - 1)) + 10, slam = top + 16, charge = slam + 32, home = charge + 15, shut = home + 34, stop = shut + 16;
   const packed = (t: number) => { let k = 0; for (let i = 0; i < Math.max(1, n); i++) k += unit((t - join(i)) / 7); return (k / Math.max(1, n)) * unit((t - 20) / 30); };
-  // Any other ending is a script. Everything in it is counted from the door, on the side the ball came from.
-  const show = name === "giant" ? null : shows[name].play({ n, both, a: both ? 84 : 100, gap: Math.min(both ? 40 : 46, (both ? 66 : 156) / Math.max(1, n)) }), end_ = show ? show.stop : stop;
+  const end_ = show ? show.stop : stop;
   const along = (keys: Key[], u0: number, h0: number, t: number) => {
     let p = { t: 0, u: u0, h: h0, size: 1 }; for (const [at, u, h = 0, arc = 0, how, size = p.size] of keys) {
       if (t < at) { const q = unit((t - p.t) / (at - p.t)), e = how === "in" ? q * q : how === "out" ? 1 - (1 - q) ** 2 : how === "lin" ? q : smooth(q); return { u: mix(p.u, u, e), h: mix(p.h, h, q) + arc * 4 * q * (1 - q), size: mix(p.size, size, q) }; } p = { t: at, u, h, size };
     } return p;
   };
   const played = (l: Lane, who: number, keys: Key[], t: number): Spot => {
-    const from = who < 0 ? l.first : l.echoes[who], q = along(keys, (from.x - l.door.x) * l.side, l.door.y - R - from.y, t); return { x: l.door.x + l.side * q.u + (show!.strain?.(who, t) ?? 0), y: l.door.y - R - q.h, size: q.size, up: q.h > 1, whirl: 0, flipped: from.flipped && t < 12, look: show!.look?.(who, t), slide: show!.slide?.(who, t) };
+    const from = who < 0 ? l.first : l.echoes[who], q = along(keys, (from.x - l.door.x) * l.side, l.door.y - R - from.y, t); return { x: l.door.x + l.side * q.u + (show!.strain?.(who, t) ?? 0), y: l.door.y - R - q.h, size: q.size, up: q.h > 1 && !show!.flip?.(who, t), whirl: show!.whirl?.(who, t) ?? 0, flipped: (from.flipped && t < 12) || show!.flip?.(who, t), rope: who < 0 && show!.rope && t >= show!.rope[0] && t < show!.rope[1] ? { x: l.door.x + l.side * show!.rope[2], y: l.door.y - R - show!.rope[3] } : undefined, look: show!.look?.(who, t), slide: show!.slide?.(who, t) };
   };
   /** Where a door is. In one ending it has a will of its own, and after a knock it trembles. */
   const doorAt = (l: Lane, t: number) => { const q = show?.door ? along(show.door, 0, 0, t) : { u: 0, h: 0 }, b = show?.bonks?.findLast((at) => t >= at && t < at + 16); return { x: l.door.x + l.side * q.u + (b === undefined ? 0 : Math.sin((t - b) * 1.9 + 1.5) * -l.side * 4 * (1 - (t - b) / 16)), y: l.door.y - q.h }; };
   const isOpen = (t: number) => (show ? show.open.some(([a, b]) => t >= a && t < b) : t >= slam && t < shut);
-  type Spot = { x: number; y: number; size: number; up: boolean; whirl: number; flipped?: boolean; look?: number; slide?: boolean };
+  type Spot = { x: number; y: number; size: number; up: boolean; whirl: number; flipped?: boolean; rope?: { x: number; y: number }; look?: number; slide?: boolean };
   const ball = (l: Lane, t0: number): Spot => {
     const t = t0 - l.late * +(t0 > 30), base = l.door.y - R, size0 = 1 + (big - 1) * smooth(packed(t));
     if (t < 24) { const u = unit(t / 20); return { x: mix(l.first.x, l.spot, smooth(u)), y: mix(l.first.y, base, u) - Math.sin(u * Math.PI) * 20, size: 1, up: u < 1, whirl: 0 }; }
@@ -70,11 +79,11 @@ export function homecoming(room: Loop, name = "giant"): Act {
   const film = (at: (l: Lane, t: number) => Spot): Track => {
     const was = lanes.map((l) => at(l, 0)), spin = lanes.map((_, k) => (k ? 0 : end.spin));
     return Array.from({ length: end_ + 400 }, (_, t): Frame => {
-      const [red, blue] = lanes.map((l, k): Frame => { const p = at(l, Math.min(t, end_)), old = was[k]; spin[k] += (p.slide ? 0 : (p.x - old.x) / (R * Math.max(0.5, p.size))) - l.side * p.whirl; was[k] = p; return { x: p.x, y: p.y, size: p.size, spin: spin[k], ground: p.up ? -1 : 0, vy: (p.y - old.y) * 60, face: -l.side * (p.look ?? 1), flipped: p.flipped }; });
+      const [red, blue] = lanes.map((l, k): Frame => { const p = at(l, Math.min(t, end_)), old = was[k]; spin[k] += (p.slide ? 0 : (p.x - old.x) / (R * Math.max(0.5, p.size))) - l.side * p.whirl; was[k] = p; return { x: p.x, y: p.y, size: p.size, spin: spin[k], ground: p.up ? -1 : 0, vy: (p.y - old.y) * 60, face: -l.side * (p.look ?? 1), flipped: p.flipped, rope: p.rope, broken: show?.smash !== undefined && t >= show.smash ? 1 : 0 }; });
       return blue ? { ...red, twin: blue } : red;
     });
   };
-  const loop = new Loop(level); loop.tracks = last.map((_, i) => { const keys = show?.echo(i); return film((l, t) => (keys ? played(l, i, keys, t) : echo(l, i, t))); }); loop.reset(); loop.path = film((l, t) => (show ? played(l, -1, show.ball, t) : ball(l, t))); loop.net.open = false;
+  const loop = new Loop(level); loop.tracks = last.map((_, i) => { const keys = show?.echo(i); return film((l, t) => (keys ? played(l, i, keys, t) : echo(l, i, t))); }); loop.reset(); loop.path = film((l, t) => (show ? played(l, -1, show.ball, t) : ball(l, t))); loop.net.open = false; if (props.length && !both) loop.net.anchors = level.sockets ?? [];
   const inside = (c: Ctx) => { c.beginPath(); c.rect(0, 0, w, floor); if (both) c.rect(upLeft ? 0 : w - 360, shelf, 360, 50); for (const { door: d } of lanes) { c.moveTo(d.x - 40, d.y); c.lineTo(d.x - 40, d.y - 68); c.arc(d.x, d.y - 68, 40, Math.PI, 0); c.lineTo(d.x + 40, d.y); c.closePath(); } c.clip("evenodd"); };
   const act: Act = {
     level, loop, marks: [], done: false, hint: "", part: both ? shelf + 34 : undefined,
@@ -82,6 +91,14 @@ export function homecoming(room: Loop, name = "giant"): Act {
     step() {
       const t = ++loop.tick, cues: [Cue, number][] = []; for (const m of act.marks) m.age++; act.marks = act.marks.filter((m) => m.age < 80);
       if (show) {
+        if (props.length && !both) {
+          for (const [at, k] of show.rings ?? []) if (Math.round(at) === t) { loop.net.seen[k] = t; loop.net.active[k] = true; } else if (t === Math.round(at) + 30) loop.net.active[k] = false;
+          for (const [k, p] of has("star").entries()) { const q = along(p.keys!, p.u, 0, t), star = level.sensors[has("bell").length + k]; star.x = D.x + S * q.u; star.y = floor - R - q.h; loop.net.active[has("bell").length + k] = true; }
+          for (const [k, p] of has("glass").entries()) { const q = along(p.keys!, p.u, 260, t), b = level.blocks![k]; b.bottom = floor - q.h; b.top = b.bottom - 96; }
+          for (const [k, p] of has("fan").entries()) level.machines[has("spring").length + k].power = t >= p.on![0] && t < p.on![1] ? 0 : -2;
+          for (const [k] of has("spring").entries()) level.machines[k].power = 0;
+          if (has("fan").length || has("spring").length) loop.net.active[0] = true;
+        }
         const was = loop.net.open, now = isOpen(t); loop.net.open = now; if (now !== was) cues.push([now ? "open" : "shut", 0]); if (t === 1) cues.push(["roll", 0]);
         for (const [at, cue, i = 0] of show.cues ?? []) if (Math.round(at) === t) cues.push([cue, i]); for (const [at, , who, text] of show.says) if (Math.round(at) === t) cues.push(["talk", (who + 3) * 100 + text.length]); if (show.flash.some((at) => Math.round(at) === t)) cues.push(["home", 0]);
         for (const [k, l] of lanes.entries()) { const g = doorAt(l, t); if (k) level.twin!.goal = g; else level.goal = g; for (const [at, u, h2 = 0] of show.puffs ?? []) if (Math.round(at) === t) for (const kind of ["launch", "break"]) act.marks.unshift({ kind, x: l.door.x + l.side * u, y: l.door.y - R - h2, age: 0 }); }
@@ -123,26 +140,29 @@ export function homecoming(room: Loop, name = "giant"): Act {
       speak(c, ui, act.says!);
     },
   };
-  if (name === "giant") act.says = [[slam + 6, home - 2, -1, "SNOWBALL!"]];
+  if (show) act.says = show.says; else act.says = [[slam + 6, home - 2, -1, "SNOWBALL!"]];
   const heaps = { ui: null as Ui | null, all: new Map<string, HTMLCanvasElement>() };
   /** Loose snow, the burst at the door and what everyone says. */
   function acted(c: Ctx, ui: Ui) {
     const t = loop.tick; for (const l of lanes) {
       const calm = show!.calm && t >= show!.calm[0] && t < show!.calm[1], pour = (c: Ctx) => show!.snow?.(t, (u, up, r, id, turn = 0) => stamp(c, ui, l.door.x + l.side * u, l.door.y - up, r, id, turn));
       if (!calm) pour(c); else { // A heap that lies still is one picture.
-        const k = c.getTransform().a, key = l.blue + " " + k; if (heaps.ui !== ui) { heaps.ui = ui; heaps.all.clear(); } const x = l.door.x - 210, y = l.door.y - 130; let p = heaps.all.get(key);
-        if (!p) { p = document.createElement("canvas"); p.width = Math.ceil(420 * k); p.height = Math.ceil(170 * k); const g = p.getContext("2d")!; g.scale(k, k); g.translate(-x, -y); pour(g); heaps.all.set(key, p); } c.drawImage(p, x, y, p.width / k, p.height / k);
+        const k = c.getTransform().a, key = l.blue + " " + k; if (heaps.ui !== ui) { heaps.ui = ui; heaps.all.clear(); } const x = l.door.x - 270, y = l.door.y - 130; let p = heaps.all.get(key);
+        if (!p) { p = document.createElement("canvas"); p.width = Math.ceil(540 * k); p.height = Math.ceil(170 * k); const g = p.getContext("2d")!; g.scale(k, k); g.translate(-x, -y); pour(g); heaps.all.set(key, p); } c.drawImage(p, x, y, p.width / k, p.height / k);
       }
       for (const at of show!.flash) { const e = t - at; if (e >= 0 && e < 40) for (let i = 0; i < (both ? 14 : 24); i++) { const a = odd(i + 200) * Math.PI * 2, v = (2.2 + odd(i * 11) * 5.6) * (both ? 0.6 : 1), near = odd(i * 13); stamp(c, ui, l.door.x + Math.cos(a) * v * e, l.door.y - 44 + Math.sin(a) * v * e + 0.05 * e * e, (2.5 + near * near * e * 0.6) * Math.min(1, (42 - e) / 10), i, e * 0.1 * (near - 0.5)); } }
     }
+    for (const [from, to, u, h2, text, tilt = 0] of show!.signs ?? []) if (t >= from && t < to) for (const l of lanes) { const z = 1920 / w, long = measure(text, 38) + 56, q = unit((t - from) / 7), pop = from ? q * (1 + Math.sin(q * Math.PI) * 0.3) : 1; c.save(); c.translate(l.door.x + l.side * u, l.door.y - h2); c.scale(pop / z, pop / z); c.rotate(tilt); ui.key(c, [-long / 2, -62, long, 66], true); ui.text(c, text, 0, -15, 38, 0.5, "lit"); c.restore(); }
     speak(c, ui, show!.says);
   }
   function speak(c: Ctx, ui: Ui, says: Say[]) {
     const t = loop.tick, z = 1920 / w; for (const [from, to, who, line] of says) if (t >= from && t < to) for (const [k, l] of lanes.entries()) {
       // Blue does whatever red does. It has nothing to add.
       if (k && who !== -1) continue; const text = k ? "Same." : line, f = who === -3 ? null : who === -2 ? { ...doorAt(l, t), size: 1 } : frameOf(who, t, k), size = 34, long = measure(text, size) + 44, up = who === -2 ? 116 : f ? 26 + 32 * ((f.size ?? 1) - 1) + (both ? 6 : 8) : 0;
+      // Someone sits right on top of the speaker: the words go beside it instead.
+      if (f && who !== -2 && !k) { const top = [-1, ...loop.tracks.keys()].some((o) => { const g = o === who ? null : frameOf(o, t, 0); return g && (g.size ?? 1) > 0.1 && Math.abs(g.x - f.x) < 24 && f.y - g.y > 20 && f.y - g.y < 60; }); if (top) { const x = f.x * z + l.side * (long / 2 + 110), y = f.y * z; c.save(); c.scale(1 / z, 1 / z); ui.snow(c, [[f.x * z + l.side * 96, y], [f.x * z + l.side * 124, y - 13], [f.x * z + l.side * 124, y + 13]]); ui.key(c, [x - long / 2, y - 30, long, 60], false); ui.text(c, text, x, y + 12, size, 0.5, "key"); c.restore(); continue; } }
       const px = (f ? f.x : w * 0.5 - l.side * 60) * z, py = Math.max(96, (f ? f.y - up : 74) * z), aside = f && who !== -2 ? Math.sign(f.x - l.door.x) * long * 0.28 : 0, x = Math.max(long / 2 + 24, Math.min(1920 - long / 2 - 24, px + aside)), q = unit((t - from) / 7), pop = q < 1 ? q * (1 + Math.sin(q * Math.PI) * 0.35) : 1 - unit((t - to + 4) / 4) * 0.5;
-      c.save(); c.scale(1 / z, 1 / z); c.translate(px, py); c.scale(pop, pop); c.translate(-px, -py); const tip = Math.max(x - long / 2 + 30, Math.min(x + long / 2 - 30, px)); if (f) ui.snow(c, [[tip - 13, py - 16], [tip + 13, py - 16], [px, py + 12]]); ui.key(c, [x - long / 2, py - 72, long, 60], false); ui.text(c, text, x, py - 30, size, 0.5, "key"); c.restore();
+      c.save(); c.scale(1 / z, 1 / z); c.translate(px, py); c.scale(pop, pop); c.translate(-px, -py); const tip = Math.max(x - long / 2 + 30, Math.min(x + long / 2 - 30, px)); if (f) ui.snow(c, [[tip - 13, py - 16], [tip + 13, py - 16], [px, py + 12]]); c.translate(x, py); ui.key(c, [-long / 2, -72, long, 60], false); ui.text(c, text, 0, -30, size, 0.5, "key"); c.restore();
     }
   }
   const frameOf = (who: number, t: number, k: number) => { const f = (who < 0 ? loop.path : loop.tracks[who])[t]; return k ? f.twin! : f; };
