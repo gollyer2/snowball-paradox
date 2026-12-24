@@ -1,18 +1,7 @@
 export type Mix = { sound: number; music: number };
-/** How each look plays the same tune: wave, octave, note length and loudness. */
-export type Voice = { wave?: OscillatorType; up: number; len: number; vol: number };
-export const voices: Record<string, Voice> = {
-  linocut: { wave: "triangle", up: -12, len: 0.8, vol: 1.3 }, knitwear: { up: 0, len: 1, vol: 1 }, "pencil-test": { wave: "triangle", up: 12, len: 0.3, vol: 0.75 },
-  "ski-poster": { wave: "square", up: 0, len: 0.42, vol: 0.3 }, "toy-theatre": { wave: "sine", up: 12, len: 0.7, vol: 0.9 },
-};
 import type { Pulse } from "./world.ts";
+import { Band } from "./music.ts";
 const hz = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
-const changes = [
-  [50, 57, 62, 66, 69, 76],
-  [47, 54, 59, 62, 66, 73],
-  [43, 50, 59, 62, 69, 74],
-  [45, 52, 57, 64, 69, 76],
-];
 export class Choir {
   ctx?: AudioContext;
   fx!: GainNode;
@@ -20,9 +9,7 @@ export class Choir {
   noise!: AudioBuffer;
   roll!: GainNode;
   filter!: BiquadFilterNode;
-  voice: Voice = voices.knitwear;
-  beat = 0;
-  next = 0;
+  band?: Band;
   unlock(s: Mix) {
     if (!window.AudioContext) return;
     if (!this.ctx) {
@@ -44,7 +31,7 @@ export class Choir {
       this.roll.gain.value = 0;
       src.connect(this.filter).connect(this.roll).connect(this.fx);
       src.start();
-      this.next = a.currentTime + 0.04;
+      this.band = new Band(a, this.music);
     }
     if (this.ctx.state === "suspended") void this.ctx.resume().catch(() => {});
     this.volume(s);
@@ -60,14 +47,12 @@ export class Choir {
     delay = 0,
     duration = 1,
     vol = 0.09,
-    music = false,
     shape: OscillatorType = "sine",
     glide = 0,
     attack = 0.011,
   ) {
     const a = this.ctx;
     if (!a) return;
-    if (music) { const v = this.voice; shape = v.wave ?? shape; n += v.up; duration *= v.len; vol *= v.vol; attack = Math.min(attack, duration / 3); }
     const t = a.currentTime + delay,
       o = a.createOscillator(),
       g = a.createGain();
@@ -81,7 +66,7 @@ export class Choir {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(vol, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-    o.connect(g).connect(music ? this.music : this.fx);
+    o.connect(g).connect(this.fx);
     o.start(t);
     o.stop(t + duration + 0.01);
   }
@@ -114,7 +99,6 @@ export class Choir {
           0,
           0.44,
           0.092,
-          false,
           "sine",
           e.id === 1 ? -12 : 12,
         );
@@ -125,18 +109,18 @@ export class Choir {
         break;
       case "jump":
         this.brush(1720, 0.26, 0.23);
-        this.tone(65, 0, 0.24, 0.055, false, "sine", 7);
+        this.tone(65, 0, 0.24, 0.055, "sine", 7);
         break;
       case "land":
         this.brush(530, 0.35, 0.4);
-        this.tone(47, 0, 0.22, 0.07, false, "triangle", -9);
+        this.tone(47, 0, 0.22, 0.07, "triangle", -9);
         break;
       case "trip":
         this.brush(960, 0.13, 0.25);
         this.ring([62, 66, 69, 74][(e.id ?? 0) % 4], 0, bell ? 0.2 : 0.11);
         break;
       case "gate":
-        this.tone(43, 0, 0.57, 0.07, false, "triangle", 7);
+        this.tone(43, 0, 0.57, 0.07, "triangle", 7);
         this.brush(245, 0.62, 0.44);
         break;
       case "tick":
@@ -152,18 +136,26 @@ export class Choir {
         break;
       case "launch":
         this.brush(800, 0.64, 0.24);
-        this.tone(54, 0, 0.5, 0.08, false, "sine", 17);
+        this.tone(54, 0, 0.5, 0.08, "sine", 17);
         break;
       case "fail":
-        this.tone(57, 0, 0.54, 0.07, false, "sine", -12);
+        this.tone(57, 0, 0.54, 0.07, "sine", -12);
     }
   }
   rewind() {
-    this.tone(81, 0, 0.42, 0.12, false, "sine", -24, 0.175);
-    this.tone(64, 0.1, 0.4, 0.06, false, "triangle", -12, 0.16);
+    this.tone(81, 0, 0.42, 0.12, "sine", -24, 0.175);
+    this.tone(64, 0.1, 0.4, 0.06, "triangle", -12, 0.16);
     this.brush(960, 0.6, 0.16);
   }
-  update(echoes: number, speed: number, ice: boolean, pause: boolean) {
+  /** What is heard in the scene at the door: a hop, one more note for every echo that joins, then the way in. */
+  cue(kind: string, i: number) {
+    if (kind === "hop") { this.brush(1720, 0.2, 0.2); this.tone(62, 0, 0.24, 0.07, "sine", 9); }
+    if (kind === "open") { this.brush(240, 0.8, 0.5); [38, 50, 57, 62].forEach((n) => this.tone(n, 0, 1.6, 0.08, "triangle")); [74, 81, 86].forEach((n, j) => this.ring(n, j * 0.06, 0.1)); }
+    if (kind === "join") { this.brush(2100, 0.16, 0.2); this.ring([74, 77, 81, 84, 86, 89][i % 6], 0, 0.15); }
+    if (kind === "enter") this.tone(50, 0, 1.1, 0.12, "sine", 24, 0.5);
+    if (kind === "home") { this.brush(3000, 0.9, 0.35); [50, 57, 65, 69, 74, 77, 81, 86].forEach((n, j) => this.ring(n, j * 0.045, 0.11)); }
+  }
+  update(speed: number, ice: boolean, pause: boolean) {
     const a = this.ctx;
     if (!a) return;
     this.roll.gain.setTargetAtTime(
@@ -172,35 +164,5 @@ export class Choir {
       0.05,
     );
     this.filter.frequency.value = ice ? 2350 : 540 + speed * 1.35;
-    if (pause || a.currentTime < this.next - 0.06) return;
-    const d = Math.max(0, this.next - a.currentTime),
-      beat = this.beat++ % 32,
-      j = beat % 8,
-      p = changes[beat >> 3],
-      vol = 1 / (1 + echoes * 0.11);
-    this.next = a.currentTime + d + 0.3125;
-    if (j === 0)
-      for (const n of p.slice(0, 3))
-        this.tone(n, d, 3.8, 0.046 * vol, true, "sine", 0, 0.41);
-    if (j % 4 === 0)
-      this.tone(p[j === 0 ? 3 : 4], d, 2, 0.049 * vol, true, "triangle");
-    if (echoes >= 1 && j % 2)
-      this.tone(p[[2, 3, 4, 3][j >> 1]], d, 1.3, 0.063 * vol, true);
-    if (echoes >= 2 && j % 4 === 2) this.tone(p[5], d, 1.7, 0.048 * vol, true);
-    if (echoes >= 3) this.tone(p[2 + (j % 3)] + 12, d, 0.37, 0.025 * vol, true);
-    if (echoes >= 4 && j === 0)
-      this.tone(p[0] - 12, d, 3.4, 0.09 * vol, true, "triangle", 0, 0.37);
-    if (echoes >= 5 && (j === 2 || j === 6))
-      this.tone(
-        p[j === 2 ? 3 : 2],
-        d + 0.135,
-        1,
-        0.036 * vol,
-        true,
-        "triangle",
-        0,
-        0.14,
-      );
-    if (echoes >= 6 && j === 7) this.tone(p[5] + 12, d, 0.6, 0.019 * vol, true);
   }
 }

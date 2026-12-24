@@ -170,3 +170,18 @@ Feedback from the player: the old levels were hard to understand. The campaign w
 Checked: 100 rule tests, including every room solved and every instruction shown in order. In Chrome all 41 rooms were won with key presses in the packed page, about eight in each look, and all rooms were drawn in all five looks. The help, rewind, menus and saving were checked in Chrome and Edge. Headless Firefox at 2560 by 1440 ran at 67 to 91 frames a second. Difficulty was measured by pressing every key of a solution up to 0.2 seconds early or late: chapter openings still work 65 to 100 times in 100, chapter endings 27 to 80, and the last room 2.
 
 Not checked: no person has played these rooms yet, so whether they are easy to understand is unknown. Pylon registration stays local.
+
+## After thirty rooms: harder, clearer, louder
+
+Feedback from the player, after about thirty rooms: far too easy, shelves and echoes without limit, a star nobody explained, a swing out of control, dots over the ball, a way off the map, a busy Knitwear, a scarf that ignored gravity, and no way to change the look mid run.
+
+- A room now lends only the moves its solution needs, as often as it needs them. The top row shows what is left. A key that does nothing says why.
+- Every room got red spikes, some of them moving, and its own clock of 5 to 10 seconds. A solver sized the spikes: it measured how many slightly mistimed runs still win and aimed for a falling line through every chapter. A test asks that nearly every key may come two ticks early or late.
+- W grabs a ring and W, Space or letting go of the key lets go. Dots show where the ball would land.
+- The first star is acted out close up before its room, and a half lit star says what is missing.
+- The ball wears ski goggles and a scarf that trails, falls upwards with it and settles late. It squashes on landing.
+- A win flies into the door. The ball rolls up close, the door opens with light, the echoes jump back into it one by one and it rolls home. Each look draws it in its own material.
+- New music, two songs written for the game and played by code.
+- Cliff sides are solid, the dots lie under the ball and only ahead of it, and Knitwear has a quiet sky. Looks change with 1 to 5 even with Shift held, or by clicking the small numbers.
+
+Known: a search found ways to win Shatterflight, Two Golden Rings and The Glass Staircase with one echo fewer than planned. They stay in as tricks, and the result says so. Pylon registration stays local.
