@@ -14,7 +14,7 @@ test("eight chapters of five rooms and a finale, each named once", () => {
 for (const room of rooms) test(room.name + ": solved, every line comes up and every step is recognised", () => {
   const guide = new Guide(room), l = new Loop(room.level), n = room.takes.length;
   assert.equal(room.lines.length, n); assert.ok(n - 1 <= MAX);
-  for (const t of [room.goal, ...room.lines.flat().map((x) => x[0])]) assert.ok(measure(t, 23) < 1700, "too long: " + t);
+  for (const t of [room.goal, ...room.lines.flat().map((x) => x[0])]) assert.ok(measure(t, 23) < 1340, "too long: " + t);
   for (const [k, take] of room.takes.entries()) {
     assert.equal(guide.stage(l.tracks), k, "step " + (k + 1) + " is recognised");
     let line = 0; const seen = [];

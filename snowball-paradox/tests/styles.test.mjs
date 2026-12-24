@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Loop } from "../src/loop.ts";
 import { sampler, demo, inputAt } from "../styles/level.ts";
-import { SwingInput } from "../src/swing.ts";
+import { SwingInput, flight, inReach } from "../src/swing.ts";
 import { coach, stageOf } from "../styles/coach.ts";
 test("the style room uses every rule and the demonstration wins it", () => {
   const l = new Loop(sampler), abilities = new Set(), trips = new Set(), kinds = new Set();
@@ -41,7 +41,7 @@ test("the on-screen lines carry a slow player through all six steps", () => {
     for (let n = 0; n < 40; n++) {
       const l = new Loop(sampler), s = new SwingInput(), queue = [];
       l.tracks = saved.slice(); l.reset();
-      let i = 0, parked = true, act = { dir: 0 }, hop = 0;
+      let i = 0, parked = true, act = { dir: 0 }, hop = 0, grab = false, sure = 0;
       const push = () => queue.push([l.tick + 6 + r() * 8, plan[g][i]]);
       push();
       while (l.state === "rolling") {
@@ -52,11 +52,13 @@ test("the on-screen lines carry a slow player through all six steps", () => {
           if (act.e) { l.finish(); break; }
           for (const k of ["dash", "flip", "jump", "vault", "build"]) if (act[k]) c[k] = true;
           if (act.s) parked = !parked;
-          if (act.swing) s.start(l);
+          if (act.swing) grab = true;
         }
         if (hop && l.hero.ground >= 0 && (l.hero.x - hop) * act.dir > 0) { c.jump = true; hop = 0; }
         const dir = act.stop && (l.hero.x - act.stop) * act.dir > -12 ? 0 : act.dir;
-        l.advance({ ...c, twin: parked, ...s.input(l, dir, false) });
+        const way = l.hero.rope && flight(l, 1); sure = way && way.lands && way.line.at(-1)?.x > 1390 && way.line.at(-1).y < 660 ? sure + 1 : 0;
+        const tap = (grab && !!inReach(l)) || sure > 6; if (tap) grab = false; // The W over the ring says when.
+        l.advance({ ...c, dir, twin: parked, swing: s.input(l, tap, false) });
       }
       if (g < 5 ? l.state === "end" && stageOf([...saved, l.path]) > g : l.state === "won") { good++; keep ??= l.path; }
     }

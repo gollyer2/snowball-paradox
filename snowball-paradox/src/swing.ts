@@ -1,80 +1,47 @@
 import type { Loop } from "./loop.ts";
-import type { Frame, Point } from "./world.ts";
+import type { Point } from "./world.ts";
+import { Roller, catchable } from "./physics.ts";
 
-export function releaseCue(l: Loop, p: Frame) {
-  const halo = l.level.sockets?.find((a) => a === p.rope);
-  if (!halo) return p.vy < -140;
-  const x = l.net.anchors.length > 1 ? halo.transferX : halo.releaseX;
-  return x < halo.x ? p.x <= x : p.x >= x;
-}
-
-function forward(l: Loop) {
-  return Math.sign(l.level.goal.x - l.level.spawn.x);
-}
-
-// A click requests a swing. Physical contact still happens in Roller.step.
-// Turn the request into regular roll and rope inputs, so replays and rewind
-// use exactly the same physics as a player steering by hand.
+/**
+ * Turns the W key into a grip on the rope. Tap to grab and tap again to let go,
+ * or hold to hang on and let go of the key. A tap just before the ring is in
+ * reach still counts. Steering stays with the player the whole time.
+ */
 export class SwingInput {
-  target?: Point;
-  next?: Point;
-  private letGoAt = Infinity;
-  private glide = false;
-
+  on = false;
+  private wait = 0;
+  private hung = 0;
+  private grip = false;
   reset() {
-    this.target = this.next = undefined;
-    this.letGoAt = Infinity;
-    this.glide = false;
+    this.on = this.grip = false;
+    this.wait = this.hung = 0;
   }
-  available(l: Loop) {
-    const dir = forward(l);
-    const origin = this.target ?? l.hero.rope ?? l.hero;
-    return l.level.sockets?.find(
-      (a) => l.net.anchors.includes(a) && (a.x - origin.x) * dir > 64,
-    );
-  }
-  start(l: Loop) {
-    if (this.target) {
-      this.next = this.available(l);
-      return true;
+  input(l: Loop, tap: boolean, held: boolean, off = false) {
+    if (l.hero.rope) {
+      this.hung++;
+      if (off || (tap && this.hung > 1) || (this.grip && !held)) this.reset();
+      else if (held && this.hung > 16) this.grip = true;
+      return this.on;
     }
-    this.target = l.hero.rope ?? this.available(l);
-    this.letGoAt = Infinity;
-    return !!this.target;
-  }
-  input(l: Loop, dir: number, held: boolean) {
-    const p = l.hero;
-    const sign = forward(l);
-    if (dir || p.ground >= 0) this.glide = false;
-    if (!this.target)
-      return { dir: dir || (this.glide ? sign : 0), swing: false };
-
-    if (p.rope) {
-      const ready = releaseCue(l, l.actors.at(-1)!);
-      // A quick tap (even down + up between two frames) stays queued
-      // through the catch. A held press can time its own release.
-      if (ready && !Number.isFinite(this.letGoAt))
-        this.letGoAt = l.tick + (held && !this.next ? 0 : 6);
-      const turningBack = (p.x - p.rope.x) * sign > 0 && p.vx * sign < 0;
-      if ((!held || this.next) && (l.tick >= this.letGoAt || turningBack)) {
-        this.target = this.next;
-        this.next = undefined;
-        this.letGoAt = Infinity;
-        this.glide = !dir;
-        return { dir: dir || sign, swing: false };
-      }
-    } else if ((this.target.x - p.x) * sign <= 64 || dir === -sign) {
-      this.reset();
-      return { dir, swing: false };
-    } else if (
-      this.target === l.level.sockets?.[1] &&
-      (Math.abs(this.target.x - p.x) > 160 ||
-        l.level.blocks?.some((b, i) => b.glass && !(p.broken & (1 << i))))
-    ) {
-      // Let the first rope's momentum carry us under the next ring. Don't
-      // attach through intact glass when the player queued a second click.
-      return { dir: dir || sign, swing: false };
+    if (this.hung) this.reset();
+    if (tap) {
+      this.on = true;
+      this.wait = 20;
     }
-    return { dir: dir || sign, swing: true };
+    if (this.on && !held && --this.wait < 0) this.on = false;
+    return this.on;
   }
+}
+/** A ring close enough to grab right now. */
+export const inReach = (l: Loop): Point | undefined =>
+  l.hero.rope ? undefined : catchable(l.hero, l.net.anchors, l.hero.facing, l.hero.left);
+/** Where the ball would fly if it let go of the rope now. */
+export function flight(l: Loop, dir: number) {
+  const ghost: Roller = Object.assign(Object.create(Roller.prototype), l.hero, { used: { ...l.hero.used } }), line: Point[] = [];
+  for (let i = 0; i < 90; i++) {
+    ghost.step(l.tick + i, { dir }, l.net, []);
+    if (i % 5 === 4) line.push({ x: ghost.x, y: ghost.y });
+    if (ghost.dead || ghost.ground >= 0 || ghost.y > (l.level.size?.h ?? 720)) break;
+  }
+  return { line, lands: ghost.ground >= 0 };
 }

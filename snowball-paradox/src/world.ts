@@ -23,6 +23,7 @@ export const skillKeys = new Map<string, Skill>([
 ]);
 export const skills = Object.keys(bindings) as Skill[];
 export function supports(level: Level, skill: Skill) {
+  if (level.only && !level.only[skill]) return false;
   switch (skill) {
     case "dash":
     case "vault":
@@ -50,6 +51,8 @@ export type Frame = Point & {
   vault?: boolean;
   twin?: Frame;
   parked?: boolean;
+  /** Only in the scene at the door: 1 is a whole ball, 0 is gone. */
+  size?: number;
 };
 export type Track = Frame[];
 export type Control = { dir: number; jump?: boolean } & Partial<
@@ -100,8 +103,15 @@ export type Level = {
     bottom: number;
     glass?: boolean;
     lane?: number;
+    /** Spikes that move: how far each way, how many ticks a full trip takes and where in it they start. */
+    sway?: { dx?: number; dy?: number; period: number; phase?: number };
   }[];
   charges?: number;
+  /** The moves this room allows, and how often each works in one run. Left out: every move that makes sense here. */
+  only?: Partial<Record<Skill, number>>;
+  /** How many echoes the room lends, and how many ticks its clock runs. */
+  echoes?: number;
+  limit?: number;
   chord?: { ids: number[]; window: number; hold: number };
 };
 export const ground = (
@@ -146,6 +156,27 @@ export const bell = (x: number, y: number): Sensor => ({
   kind: "bell",
   duration: 90,
 });
+/** How far a moving spike is from its place at a tick. The same in every run, so it can be learned. */
+export const swayed = (b: NonNullable<Level["blocks"]>[number], t: number) => {
+  if (!b.sway) return { x: 0, y: 0 };
+  const u = 0.5 - 0.5 * Math.cos((t / b.sway.period + (b.sway.phase ?? 0)) * Math.PI * 2);
+  return { x: (b.sway.dx ?? 0) * u, y: (b.sway.dy ?? 0) * u };
+};
+export type Cliff = { x: number; y: number; w: number; ice: boolean; lane?: number };
+const rock = new WeakMap<Level, Cliff[]>();
+/** Ground that reaches the bottom of the picture. Its sides are solid. Anything with a floor underneath is a ledge. */
+export function cliffsOf(level: Level) {
+  let out = rock.get(level); if (out) return out;
+  const { w, h } = level.size ?? { w: 1280, h: 720 }, stand = level.floors.filter((f) => ["snow", "ice", "belt"].includes(f.kind) && !f.ceiling).sort((a, b) => a.x - b.x);
+  const under = (f: Surface) => level.floors.some((o) => o !== f && !o.ceiling && o.y > f.y + 30 && o.x < f.x + f.w - 6 && o.x + o.w > f.x + 6);
+  out = [];
+  for (const f of stand) {
+    if (under(f) || !(f.y > h * 0.7 || f.x <= 0 || f.x + f.w >= w - 4)) continue;
+    const ice = f.kind === "ice", last = out[out.length - 1];
+    if (last && last.y === f.y && last.ice === ice && Math.abs(last.x + last.w - f.x) < 3) last.w = f.x + f.w - last.x; else out.push({ x: f.x, y: f.y, w: f.w, ice, lane: f.lane });
+  }
+  rock.set(level, out); return out;
+}
 export const clamp = (n: number, a: number, b: number) =>
   Math.max(a, Math.min(n, b));
 export const floorY = (f: Surface, t: number, x = f.x) => {

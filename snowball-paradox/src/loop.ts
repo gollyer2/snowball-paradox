@@ -21,6 +21,7 @@ export class Loop {
   }
   net!: Circuit;
   tick = 0;
+  limit: number;
   tracks: Track[] = [];
   path: Track = [];
   inputs: Control[] = [];
@@ -29,6 +30,7 @@ export class Loop {
   state: "rolling" | "won" | "lost" | "end" = "rolling";
   constructor(level: Level) {
     this.level = level;
+    this.limit = level.limit ?? LIMIT;
     this.reset();
   }
   reset() {
@@ -62,7 +64,7 @@ export class Loop {
     this.reset();
   }
   record() {
-    if (this.state !== "end" || this.tracks.length >= MAX) return false;
+    if (this.state !== "end" || this.tracks.length >= (this.level.echoes ?? MAX)) return false;
     this.tracks.push(this.path);
     this.reset();
     return true;
@@ -84,11 +86,11 @@ export class Loop {
       // Pull the echo into the centre of its halo over the next few frames.
       const pinned = { ...p, ...ring, ring, rope: undefined, vy: 0 };
       const start = this.tick;
-      while (this.tick < LIMIT) {
+      while (this.tick < this.limit) {
         this.tick++;
         const a = Math.min(
           1,
-          (this.tick - start) / Math.min(12, LIMIT - start),
+          (this.tick - start) / Math.min(12, this.limit - start),
         );
         this.path.push(
           a === 1
@@ -160,12 +162,12 @@ export class Loop {
       this.hero.dead ||
       this.twin?.dead ||
       p.y > floor ||
-      p.y < 35 ||
+      (p.flipped && p.y < 35) ||
       (p.twin && p.twin.y > floor)
     ) {
       this.state = "lost";
       this.events.push({ kind: "fail", at: p });
-    } else if (this.tick === LIMIT) this.state = "end";
+    } else if (this.tick === this.limit) this.state = "end";
   }
   performance() {
     const l = new Loop(this.level);

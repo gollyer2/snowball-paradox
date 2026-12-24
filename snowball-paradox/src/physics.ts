@@ -8,6 +8,8 @@ import {
   gravity,
   supports,
   carriage,
+  cliffsOf,
+  swayed,
   type Level,
   type Pulse,
   type Control,
@@ -50,6 +52,9 @@ export class Roller {
   steps: Surface[] = [];
   vaulted = false;
   parked = false;
+  // How often each move has worked in this run, and the rope let go of last.
+  used: Partial<Record<Skill, number>> = {};
+  left?: Point;
   constructor(level: Level, lane = 1) {
     this.lane = lane;
     const start = lane === 2 ? level.twin!.spawn : level.spawn;
@@ -97,7 +102,13 @@ export class Roller {
       : level.floors;
     const under = floors[this.ground];
     const grounded = !!under && (carriage(under) || net.powered(under.power));
-    const press = (name: Skill) => input[name] && supports(level, name);
+    const press = (name: Skill) =>
+      input[name] &&
+      supports(level, name) &&
+      (this.used[name] ?? 0) < (level.only?.[name] ?? Infinity);
+    const spend = (name: Skill) => {
+      this.used[name] = (this.used[name] ?? 0) + 1;
+    };
     const ability = (id: number) =>
       events.push({ kind: "ability", at: this.sample(), id });
     const dir = clamp(input.dir, -1, 1);
@@ -117,7 +128,8 @@ export class Roller {
     if (input.jump) this.buffer = 8;
     // Let a slightly early gravity tap apply on contact, and allow Shift
     // on the same frame the player lets go of the rope.
-    if (this.rope && !press("swing")) {
+    if (this.rope && !input.swing) {
+      this.left = this.rope;
       this.rope = undefined;
       this.coast = 45;
       ability(2);
@@ -126,6 +138,7 @@ export class Roller {
     if (this.flipBuffer > 0 && grounded) {
       this.flipBuffer = 0;
       this.flipped = !this.flipped;
+      spend("flip");
       this.ground = -1;
       this.grace = 0;
       this.buffer = 0;
@@ -141,6 +154,7 @@ export class Roller {
       this.dash = 12;
       this.rest = 40;
       this.vx = 790 * this.facing;
+      spend("dash");
       ability(0);
     }
     this.dashBuffer = Math.max(0, this.dashBuffer - 1);
@@ -151,6 +165,7 @@ export class Roller {
       echoes.some((e) => nearEcho(this, e))
     ) {
       this.vaulted = true;
+      spend("vault");
       this.vy = -935 * sign;
       this.ground = -1;
       this.grace = 0;
@@ -175,6 +190,7 @@ export class Roller {
         made: true,
       };
       this.steps = [...this.steps, step];
+      spend("build");
       this.ground = floors.length;
       floors.push(step);
       this.vy = 0;
@@ -184,9 +200,10 @@ export class Roller {
       ability(3);
     }
     if (press("swing") && !this.rope && !this.dash) {
-      const a = catchable(this, net.anchors, this.facing);
+      const a = catchable(this, net.anchors, this.facing, this.left);
       if (a) {
         this.rope = a;
+        spend("swing");
         this.ropeLength = Math.hypot(this.x - a.x, this.y - a.y);
         this.angle = Math.atan2(this.x - a.x, this.y - a.y);
         this.speed =
@@ -218,7 +235,12 @@ export class Roller {
       this.vx = L * this.speed * Math.cos(this.angle);
       this.vy = -L * this.speed * Math.sin(this.angle);
       this.spin += (this.x - prevX) / R;
-      this.collide(level, prevX, events);
+      if (this.wall(level, prevX)) {
+        // Bump off the rock face instead of swinging into it.
+        this.angle = Math.atan2(this.x - a.x, this.y - a.y);
+        this.speed *= -0.35;
+      }
+      this.collide(level, prevX, events, t);
       return;
     }
     const ice = grounded && under.kind === "ice";
@@ -233,6 +255,8 @@ export class Roller {
           ? 45
           : this.coast > 0 && dir * this.vx > 0
             ? 4
+            : this.coast > 0 && !dir && !grounded
+              ? 2
             : ice
               ? dir
                 ? 17
@@ -254,6 +278,7 @@ export class Roller {
     this.grace--;
     this.boost = Math.max(0, this.boost - 1);
     this.coast = Math.max(0, this.coast - 1);
+    if (this.y < R + 8 && this.vy < 0 && !this.flipped) this.vy = 0;
     if (!this.dash) this.vy += (gravity * sign) / HZ;
     for (const m of machines) {
       if (!net.powered(m.power)) continue;
@@ -286,7 +311,11 @@ export class Roller {
       grounded && under.kind === "tram" && this.ground >= 0
         ? net.left(under, t + 1) - net.left(under, t)
         : 0;
-    this.x = clamp(this.x + carry + this.vx / HZ, 30, (level.size?.w ?? 1280) - 30);
+    this.x = clamp(this.x + carry + this.vx / HZ, 34, (level.size?.w ?? 1280) - 34);
+    if (this.wall(level, prevX)) {
+      this.vx = 0;
+      if (this.dash) this.dash = 1;
+    }
     const facing = goal.x < level.spawn.x ? -1 : 1;
     if (
       !net.open &&
@@ -299,7 +328,7 @@ export class Roller {
     }
 
     this.y += this.dash ? 0 : this.vy / HZ;
-    this.collide(level, prevX, events);
+    this.collide(level, prevX, events, t);
     this.spin += ((this.x - prevX - carry) / R) * sign;
     if (this.dash && !--this.dash) this.vx = 266 * Math.sign(this.vx);
     const before = this.ground;
@@ -332,8 +361,33 @@ export class Roller {
       }
     }
   }
-  collide(level: Level, prevX: number, events: Pulse[]) {
-    for (const [i, b] of (level.blocks ?? []).entries()) {
+  /** The side of a cliff stops a ball whose foot is below the top. */
+  wall(level: Level, prevX: number) {
+    if (this.flipped) return false;
+    for (const c of cliffsOf(level)) {
+      if ((c.lane && c.lane !== this.lane) || this.y + R < c.y + 7) continue;
+      if (c.x > 0 && prevX <= c.x - R + 6 && this.x > c.x - R) {
+        this.x = c.x - R;
+        return true;
+      }
+      const end = c.x + c.w;
+      if (
+        end < (level.size?.w ?? 1280) &&
+        prevX >= end + R - 6 &&
+        this.x < end + R
+      ) {
+        this.x = end + R;
+        return true;
+      }
+    }
+    return false;
+  }
+  collide(level: Level, prevX: number, events: Pulse[], t: number) {
+    for (const [i, still] of (level.blocks ?? []).entries()) {
+      const off = swayed(still, t + 1),
+        b = still.sway
+          ? { ...still, x: still.x + off.x, top: still.top + off.y, bottom: still.bottom + off.y }
+          : still;
       if (
         (b.lane && b.lane !== this.lane) ||
         this.broken & (1 << i) ||
@@ -358,12 +412,15 @@ export class Roller {
 }
 export const nearEcho = (p: Point, e: Point) =>
   Math.hypot(p.x - e.x, p.y - e.y) <= 114;
-export function catchable(p: Point, hooks: Point[], dir: number) {
-  return hooks.find(
+/** The ring a ball can grab from here: one ahead of it first, then any other but the one it just let go. */
+export function catchable(p: Point, hooks: Point[], dir: number, left?: Point) {
+  const near = hooks.filter(
     (a) =>
-      (a.x - p.x) * dir > 64 &&
       Math.abs(a.x - p.x) <= 265 &&
       p.y - a.y > 40 &&
       Math.hypot(a.x - p.x, a.y - p.y) <= 390,
+  );
+  return (
+    near.find((a) => (a.x - p.x) * dir > 64) ?? near.find((a) => a !== left)
   );
 }

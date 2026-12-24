@@ -42,8 +42,8 @@ export const coach: Line[][] = [
   [
     ["Tap S to free blue, then hold D to blue's door.", (l) => near(blue(l), 800, 34)],
     ["Tap S to park blue there. Keep rolling.", (l, parked) => parked],
-    ["Up the spring, then tap W to swing from the ring.", (l) => !!l.hero.rope],
-    ["Hold D. You let go by yourself.", (l) => !l.hero.rope && l.hero.x > 1300],
+    ["Up the spring, then W grabs the ring.", (l) => !!l.hero.rope],
+    ["Hold D. W lets go when the dots reach the upper ledge.", (l) => !l.hero.rope && l.hero.x > 1300],
     ["Now Shift. Dash over to the wind.", (l) => l.hero.x > 1775],
     ["Let go. The wind lifts you.", (l) => l.hero.y < 360],
     ["A rolls left, over the bell and the bridge.", (l) => l.hero.ground === 13 && l.hero.x < 1330],

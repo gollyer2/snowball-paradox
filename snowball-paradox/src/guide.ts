@@ -5,7 +5,7 @@ import { stageOf as finale } from "../styles/coach.ts";
 import { measure } from "../styles/lettering.ts";
 import { sampler } from "../styles/level.ts";
 import type { Room } from "./campaign.ts";
-import { LIMIT, type Track } from "./world.ts";
+import { type Track } from "./world.ts";
 
 /** x, y is where the ball is when the key goes down. at is the middle of the sign. */
 /** A sign stands with its foot at x, y on the path. Its board is centred on cx, at. */
@@ -54,7 +54,7 @@ export class Guide {
     if (!this.needs) { let had = gains(this.room, []); this.needs = sol.map((_, k) => { const now = gains(this.room, sol.slice(0, k + 1)), fresh = [...now].filter((g) => !had.has(g)); had = now; return fresh; }); }
     const got = gains(this.room, mine);
     // A step that switches nothing on is done once some echo ends up where its own echo did.
-    const k = this.needs.findIndex((need, i) => need.length ? !need.every((g) => got.has(g)) : !mine.some((t) => Math.hypot(t[LIMIT].x - sol[i][LIMIT].x, t[LIMIT].y - sol[i][LIMIT].y) < 170));
+    const k = this.needs.findIndex((need, i) => need.length ? !need.every((g) => got.has(g)) : !mine.some((t) => Math.hypot(t.at(-1)!.x - sol[i].at(-1)!.x, t.at(-1)!.y - sol[i].at(-1)!.y) < 170));
     return k < 0 ? sol.length : k;
   }
   /** The route of one step, with the key to press at each place. */
@@ -87,7 +87,7 @@ export class Guide {
     while (l.state === "rolling" && l.tick !== take.end) {
       const c = take.at(l.tick), at = l.tick;
       if (c.flip) sign("Q"); if (c.vault) sign("V");
-      if (c.dir !== dir) { if (c.dir) sign(c.dir > 0 ? "D" : "A"); else { let n = at; while (n < (take.end ?? LIMIT) && !take.at(n).dir) n++; if (n - at > 10 && n < (take.end ?? LIMIT)) sign("Wait"); } dir = c.dir; }
+      if (c.dir !== dir) { if (c.dir) sign(c.dir > 0 ? "D" : "A"); else { let n = at; while (n < (take.end ?? l.limit) && !take.at(n).dir) n++; if (n - at > 10 && n < (take.end ?? l.limit)) sign("Wait"); } dir = c.dir; }
       if (c.jump) sign("Space"); if (c.dash) sign("Shift"); if (c.build) sign("F");
       if (c.swing && !swing) sign("W"); swing = !!c.swing;
       if (l.twin && !!c.twin !== twin) { twin = !!c.twin; sign(twin ? "S stops blue" : "S frees blue", l.twin); }
