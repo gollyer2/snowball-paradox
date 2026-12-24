@@ -5,6 +5,7 @@ import { HZ, LIMIT, MAX, R, ground, skillKeys, supports, type Control, type Leve
 import { rooms, chapters, type Room } from "./campaign.ts";
 import { Guide } from "./guide.ts";
 import { Choir } from "./choir.ts";
+import { POWERS, things, type Thing } from "./things.ts";
 import { restore, keep } from "./store.ts";
 import { arc, bubble, column, dots, move, paint, signs, wrap, type Menu } from "./menus.ts";
 import { W, H, clockOf, enter, memo, room as board, type Box, type Ctx, type KeyId, type Style, type View } from "../styles/kit.ts";
@@ -56,15 +57,26 @@ function go(n: number, quiet = false) {
     const rows = wrap(c.about, 25, 860), y = 330;
     menu = { id: "chapter", card: [460, y, 1000, 300 + rows.length * 44], pick: 0, back: shut,
       words: [{ text: room.chapter < 8 ? "Chapter " + (room.chapter + 1) : "The last room", x: W / 2, y: y + 62, size: 22, align: 0.5 }, { text: c.name, x: W / 2, y: y + 138, size: 50, align: 0.5 }, ...rows.map((text, i) => ({ text, x: W / 2, y: y + 200 + i * 44, size: 25, align: 0.5 }))],
-      items: [{ text: "Start", act: shut, box: [W / 2 - 130, y + 200 + rows.length * 44, 260, 62] }] };
-  }
-  if (!quiet && n === firstStar) meetStar();
+      items: [{ text: "Start", act: () => { shut(); meet(news(), true); }, box: [W / 2 - 130, y + 200 + rows.length * 44, 260, 62] }] };
+  } else if (!quiet) meet(news(), true);
 }
-const firstStar = rooms.findIndex((r) => r.level.sensors.some((q) => q.kind === "star"));
+/** Moves the player has met in this or an earlier room, but that do nothing here. */
+const blocked = () => { const known = new Set(rooms.slice(0, place).flatMap((r) => Object.keys(r.level.only ?? {}))); return powers.filter(([k]) => known.has(k) && !supports(room.level, k)).map(([, key]) => key).concat(place > 1 && !lent() ? ["E"] : []); };
+const news = () => (place === rooms.length - 1 ? [] : things(room.level, blocked()).filter((t) => !save.met.includes(t.key)));
+let told: Thing | null = null;
+/** Explains things one by one. The rest of the room goes dark and the thing itself is ringed. */
+function meet(list: Thing[], first = false, then: () => void = () => {}) {
+  told = null; if (!list.length) return then();
+  const [t, ...rest] = list, next = () => { if (!save.met.includes(t.key)) { save.met.push(t.key); keep(save); } told = null; shut(); meet(rest, first, then); };
+  if (t.key === "star") return meetStar(next);
+  told = t; const top = t.at.some((p) => (p.y + p.r) * board.z > 860) ? 120 : 880, rows = wrap(t.text, 26, 960);
+  menu = { id: "meet", card: [310, top, 1300, 172], pick: 0, back: () => { for (const q of list) if (!save.met.includes(q.key)) save.met.push(q.key); keep(save); told = null; shut(); then(); },
+    words: [{ text: t.title, x: 360, y: top + 60, size: 36 }, ...rows.map((text, i) => ({ text, x: 360, y: top + 108 + i * 38, size: 25 }))], items: [{ text: rest.length ? "Next" : "Got it", act: next, box: [1370, top + 54, 200, 62] }] };
+}
 const starWords = () => [{ text: "The star", x: 360, y: 940, size: 36 }, ...wrap(act!.hint, 26, 960).map((text, i) => ({ text, x: 360, y: 990 + i * 38, size: 25 }))];
-/** Before the first star, its rule is acted out close up. */
-function meetStar() {
-  act = starLesson(); enter(act.level, false, []); const back = () => { act = null; enter(room.level, false, learned(room)); shut(); };
+/** The star's rule is acted out close up. */
+function meetStar(then: () => void = () => {}) {
+  act = starLesson(); enter(act.level, false, []); const back = () => { act = null; enter(room.level, false, learned(room)); shut(); then(); };
   menu = { id: "star", card: [310, 880, 1300, 172], pick: 0, back, words: starWords(), items: [{ text: "Got it", act: back, box: [1370, 934, 200, 62] }] };
 }
 const shut = () => { menu = null; held.clear(); taps.clear(); };
@@ -86,7 +98,7 @@ function saveRun(auto = false) {
   audio.tone(74, 0, 0.5, 0.08); audio.tone(81, 0.09, 0.6, 0.07); use(tracks);
 }
 const lent = () => room.level.echoes ?? MAX, spent = "No echoes left. Backspace takes the last one back.";
-const powers: [Skill, string, string][] = [["dash", "Shift", "Dash"], ["flip", "Q", "Flip"], ["swing", "W", "Swing"], ["build", "F", "Shelf"], ["vault", "V", "Leap"], ["twin", "S", "Stop blue"]];
+const powers = POWERS;
 const uses = (k: Skill) => (room.level.only?.[k] ?? 0) - (loop.hero.used[k] ?? 0);
 const warn = (text: string) => { tip = { text, until: time + 2.6 }; audio.tone(45, 0, 0.16, 0.08, "triangle", -3); };
 /** Says why a key did nothing: the room does not have that move, or it is used up. */
@@ -175,7 +187,7 @@ function title() {
 }
 function pause() {
   if (watching) endShow(); started = false; rewinding = false; screen = pause;
-  show(looks(column("pause", place + 1 + "  " + room.name, [["Back to the room", resume], ["Start this room again", () => { resume(); go(place, true); }], ["Skip this room", () => { resume(); go(Math.min(rooms.length - 1, place + 1)); }], ["Levels", () => list()], [speed < 1 ? "Speed: half" : "Speed: normal", () => { speed = speed < 1 ? 1 : 0.5; pause(); }], [flag("Sound", save.sound), () => toggle("sound")], [flag("Music", save.music), () => toggle("music")], ["Title", () => title()]], resume, W / 2, 130)));
+  show(looks(column("pause", place + 1 + "  " + room.name, [["Back to the room", resume], ["Start this room again", () => { resume(); go(place, true); }], ["Skip this room", () => { resume(); go(Math.min(rooms.length - 1, place + 1)); }], ["What is in this room?", () => { resume(); meet(things(room.level, blocked())); }], ["Levels", () => list()], [speed < 1 ? "Speed: half" : "Speed: normal", () => { speed = speed < 1 ? 1 : 0.5; pause(); }], [flag("Sound", save.sound), () => toggle("sound")], [flag("Music", save.music), () => toggle("music")], ["Title", () => title()]], resume, W / 2, 130)));
 }
 const resume = () => { screen = null; shut(); };
 function toggle(k: "sound" | "music") { save[k] = !save[k]; keep(save); audio.volume(mix()); screen?.(); }
@@ -217,14 +229,16 @@ function words() {
 }
 /** Something in this room hangs in front of the sun or the moon, where two of the looks keep the clock. */
 const covered = () => { const L = room.level, z = board.z, near = (x: number, y0: number, y1: number) => Math.abs(x * z - 1465) < 130 && y0 * z < 270 && y1 * z > 60; return [L.goal, ...(L.twin ? [L.twin.goal] : []), ...L.sensors].some((p) => near(p.x, p.y - 110, p.y)) || !!L.blocks?.some((b) => near(b.x, b.top, b.bottom)); };
-type Chip = { box: Box; text: string; on: boolean; tap?: () => void };
+type Chip = { box: Box; text: string; on: boolean; no?: boolean; tap?: () => void };
 let chips: Chip[] = [];
-/** The top row: the room, the echoes still to give, every move that works here and how many are left. The looks sit at the bottom right. */
+/** The top row: the room, the echoes still to give, every move that works here with how many are left, and crossed out the ones that do not. */
 function row(tag: string): Chip[] {
-  const out: Chip[] = []; let x = 30; const put = (text: string, on: boolean, size = 21) => { const w = measure(text, size) + 32; out.push({ box: [x, 30, w, 48], text, on }); x += w + 10; };
-  put(tag, false, 23); x += 14; if (!act) {
-    const n = lent() - loop.tracks.length, all = powers.filter(([k]) => supports(room.level, k)), brief = all.length > 3; if (lent()) put("E  " + (brief ? "" : "Echo  ") + n, n > 0);
-    for (const [k, key, name] of all) { const left = uses(k), many = k !== "twin"; put(key + (brief ? "" : "  " + name) + (many ? "  " + Math.max(0, left) : ""), !many || left > 0); }
+  const out: Chip[] = []; let x = 30; const put = (text: string, on: boolean, size = 21, no = false) => { const w = measure(text, size) + (no ? 34 : 30); out.push({ box: [x, 30, w, 48], text, on, ...(no ? { no } : {}) }); x += w + 8; };
+  put(tag, false, 23); x += 12; if (!act) {
+    const n = lent() - loop.tracks.length, all = powers.filter(([k]) => supports(room.level, k)), brief = all.length > 3, tell = (k: string, name: string, left: number, one: boolean) => k + (brief ? "" : "  " + name) + "  " + left + (one ? " left" : "");
+    if (lent()) put(tell("E", n === 1 ? "echo" : "echoes", n, all.length < 2), n > 0);
+    for (const [k, key, name] of all) { const left = Math.max(0, uses(k)); if (k === "twin") put(key + (brief ? "" : "  " + name), true); else put(tell(key, name.toLowerCase(), left, all.length < 2), left > 0); }
+    const no = blocked(); if (no.length) x += 14; for (const key of no) put(key, false, 19, true);
   }
   return out;
 }
@@ -242,10 +256,26 @@ function draw(s: Style) {
     ctx.save(); ctx.scale(board.z, board.z); if (path) signs(ctx, s.ui, s.id + place + "." + stage, path);
     const ring = supports(room.level, "swing") && uses("swing") > 0 && loop.state === "rolling" ? inReach(loop) : undefined; if (ring) bubble(ctx, s.ui, s.id, "W", ring.x, ring.y - 50); ctx.restore();
   }
-  chips = []; if (board.level !== field && !quiet) { chips = [...row(tag), ...lookChips()]; paintChips(ctx, s, chips); }
+  chips = []; if (board.level !== field && (!quiet || menu?.id === "meet")) { chips = [...row(tag), ...lookChips()]; paintChips(ctx, s, chips); }
+  if (told && menu?.id === "meet") spotlight(ctx, s.ui, told);
   if (menu) paint(ctx, s.ui, { ...menu, id: s.id + menu.id });
 }
-const paintChips = (c: Ctx, s: Style, all: Chip[]) => { for (const [name, list, box] of [["top", all.filter((q) => !q.tap), [10, 10, 1230, 100]], ["looks", all.filter((q) => q.tap), [1640, 966, 280, 80]]] as [string, Chip[], Box][]) memo(c, "chips-" + name, s.id + JSON.stringify(list.map((q) => [q.text, q.on])), box, (c) => { if (name === "looks") { s.ui.key(c, [1652, 986, 42, 40], false); swatch(c, 1673, 1006); } for (const { box: [x, y, w, h], text, on } of list) { s.ui.key(c, [x, y, w, h], on); s.ui.text(c, text, x + w / 2, y + h / 2 + 10, name === "top" ? 21 : 20, 0.5, on ? "lit" : "key"); } }); };
+const paintChips = (c: Ctx, s: Style, all: Chip[]) => { for (const [name, list, box] of [["top", all.filter((q) => !q.tap), [10, 10, 1300, 100]], ["looks", all.filter((q) => q.tap), [1640, 966, 280, 80]]] as [string, Chip[], Box][]) memo(c, "chips-" + name, s.id + JSON.stringify(list.map((q) => [q.text, q.on, q.box[0]])), box, (c) => { if (name === "looks") { s.ui.key(c, [1652, 986, 42, 40], false); swatch(c, 1673, 1006); } for (const { box: [x, y, w, h], text, on, no } of list) {
+    c.save(); if (no) c.globalAlpha = 0.75; s.ui.key(c, [x, y, w, h], on); s.ui.text(c, text, x + w / 2, y + h / 2 + 10, no ? 19 : name === "top" ? 21 : 20, 0.5, on ? "lit" : "key"); c.restore();
+    if (no) { c.lineCap = "round"; const bx = x + w - 5, by = y + h - 5; c.fillStyle = "#c4303a"; c.strokeStyle = "#fffaf0"; c.lineWidth = 3; c.beginPath(); c.arc(bx, by, 12, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(bx - 4.5, by - 4.5); c.lineTo(bx + 4.5, by + 4.5); c.moveTo(bx + 4.5, by - 4.5); c.lineTo(bx - 4.5, by + 4.5); c.stroke(); }
+  } }); };
+/** Darkens the room and leaves holes where the thing is, each with a ring and an arrow that bobs above it. */
+function spotlight(c: Ctx, ui: Style["ui"], t: Thing) {
+  const chip = t.chip && chips.find((q) => !q.tap && (q.text === t.chip || q.text.startsWith(t.chip + "  "))), z = board.z, holes: { x: number; y: number; r: number; w?: number }[] = chip ? [{ x: chip.box[0] + chip.box[2] / 2, y: chip.box[1] + chip.box[3] / 2, r: 38, w: chip.box[2] / 2 + 14 }] : t.at.map((p) => ({ x: p.x * z, y: p.y * z, r: p.r * z }));
+  const shape = (p: (typeof holes)[number], more = 0) => { if (p.w) c.roundRect(p.x - p.w - more, p.y - p.r - more, (p.w + more) * 2, (p.r + more) * 2, 30); else { c.moveTo(p.x + p.r + more, p.y); c.arc(p.x, p.y, p.r + more, 0, Math.PI * 2); } };
+  c.save(); c.fillStyle = "rgba(10,14,32,.5)"; c.beginPath(); c.rect(0, 0, W, H); for (const p of holes) shape(p); c.fill("evenodd");
+  const beat = Math.sin(time * 5) * 4; for (const p of holes) {
+    const up = p.y - p.r > 150 ? -1 : 1, y = p.y + up * (p.r + 26 + beat); c.lineJoin = "round";
+    for (const [color, wide] of [["#1b2036", 11], [ui.dot, 6]] as const) { c.strokeStyle = color; c.lineWidth = wide; c.beginPath(); shape(p, 4); c.stroke(); }
+    c.beginPath(); c.moveTo(p.x, y); c.lineTo(p.x - 17, y + up * 24); c.lineTo(p.x + 17, y + up * 24); c.closePath(); c.strokeStyle = "#1b2036"; c.lineWidth = 8; c.stroke(); c.fillStyle = ui.dot; c.fill();
+  }
+  c.restore();
+}
 /** A little brush: these buttons change the look. */
 function swatch(c: Ctx, x: number, y: number) { c.save(); c.translate(x, y); c.rotate(0.7); c.fillStyle = "#23304f"; c.fillRect(-2.6, -15, 5.2, 14); c.fillStyle = "#c9a23e"; c.fillRect(-4.4, -2, 8.8, 5); c.fillStyle = "#c4303a"; c.beginPath(); c.moveTo(-4.4, 3); c.lineTo(4.4, 3); c.quadraticCurveTo(4, 11, 0, 15); c.quadraticCurveTo(-4, 11, -4.4, 3); c.fill(); c.restore(); }
 
@@ -304,12 +334,12 @@ function frame(now: number) {
   ids: styles.map((s) => s.id), rooms: rooms.map((r) => ({ name: r.name, steps: r.takes.length, chapter: r.chapter })),
   async still(id: string, n: number, k: number, tick: number, o: { path?: boolean; play?: boolean; menu?: string } = {}) {
     frozen = true; await choose(styles.find((s) => s.id === id)!); time = 6;
-    if (o.menu === "title") { title(); while (home.tick !== tick) idle(); } else { go(n, o.menu !== "chapter"); screen = null; use(guide.tracks.slice(0, k)); shown = !!o.path; started = true; while (loop.tick < tick && loop.state === "rolling" && loop.tick !== room.takes[k].end) { const c = room.takes[k].at(loop.tick); parked = !!c.twin; last = c; loop.advance(c); while (room.lines[k][line][1]?.(loop, parked)) line++; for (const m of marks) m.age++; for (const e of loop.events) if (e.kind !== "tick") marks.unshift({ kind: e.kind, id: e.id, x: e.at.x, y: e.at.y, age: 0 }); } }
+    if (o.menu === "title") { title(); while (home.tick !== tick) idle(); } else { go(n, o.menu !== "chapter"); if (o.menu?.startsWith("meet")) { menu = null; } screen = null; use(guide.tracks.slice(0, k)); shown = !!o.path; started = true; while (loop.tick < tick && loop.state === "rolling" && loop.tick !== room.takes[k].end) { const c = room.takes[k].at(loop.tick); parked = !!c.twin; last = c; loop.advance(c); while (room.lines[k][line][1]?.(loop, parked)) line++; for (const m of marks) m.age++; for (const e of loop.events) if (e.kind !== "tick") marks.unshift({ kind: e.kind, id: e.id, x: e.at.x, y: e.at.y, age: 0 }); } }
     if (o.menu === "pause") pause(); if (o.menu === "list") list(); if (o.menu === "won") { draw(style); won(); fly = 0; snap = null; act = homecoming(loop.tracks.length); enter(act.level, false, []); while (!act.done) act.step(); result(); }
-    if (o.menu === "door") { act = homecoming(room.takes.length - 1); enter(act.level, false, []); while (act.loop.tick < tick) act.step(); } if (o.menu === "star") { meetStar(); while (act!.loop.tick < tick) step(); } draw(style); return { state: loop.state, tick: loop.tick, line };
+    if (o.menu === "door") { act = homecoming(room.takes.length - 1); enter(act.level, false, []); while (act.loop.tick < tick) act.step(); } if (o.menu?.startsWith("meet")) { const all = things(room.level, blocked()), at = all.findIndex((t) => t.key === o.menu!.slice(5)); meet(all.slice(Math.max(0, at))); } if (o.menu === "star") { meetStar(); while (act!.loop.tick < tick) step(); } draw(style); return { state: loop.state, tick: loop.tick, line };
   },
   resume() { frozen = false; before = performance.now(); }, go(n: number, quiet = true) { screen = null; go(n, quiet); }, title() { title(); },
-  get state() { return { style: style?.id, ready: ready.size, place, name: room.name, tick: loop.tick, state: loop.state, echoes: loop.tracks.length, stage, line, steps: room.takes.length, started, watching, shown, menu: menu?.id ?? "", scene: fly ? "fly" : act ? act.level.name : "", chips: chips.map((q) => q.text + (q.on ? "+" : "")), used: loop.hero.used, rope: !!loop.hero.rope, hold, parked, x: loop.hero.x, y: loop.hero.y, ground: loop.hero.ground, words: words() }; },
+  get state() { return { style: style?.id, ready: ready.size, place, name: room.name, tick: loop.tick, state: loop.state, echoes: loop.tracks.length, stage, line, steps: room.takes.length, started, watching, shown, menu: menu?.id ?? "", told: told?.key ?? "", scene: fly ? "fly" : act ? act.level.name : "", chips: chips.map((q) => q.text + (q.on ? "+" : "")), used: loop.hero.used, rope: !!loop.hero.rope, hold, parked, x: loop.hero.x, y: loop.hero.y, ground: loop.hero.ground, words: words() }; },
 };
 fit(); title();
 void choose(styles.find((s) => "#" + s.id === location.hash) ?? styles.find((s) => s.id === save.look) ?? styles[1]).then(async () => {

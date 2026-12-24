@@ -185,3 +185,15 @@ Feedback from the player, after about thirty rooms: far too easy, shelves and ec
 - Cliff sides are solid, the dots lie under the ball and only ahead of it, and Knitwear has a quiet sky. Looks change with 1 to 5 even with Shift held, or by clicking the small numbers.
 
 Known: a search found ways to win Shatterflight, Two Golden Rings and The Glass Staircase with one echo fewer than planned. They stay in as tricks, and the result says so. Pylon registration stays local.
+
+## Harder from room 8, and nothing left unexplained
+
+Feedback from the player: still too easy, above all at the start, and room 8 onwards should be properly hard without being unfair. Show what can and cannot be used. Let people learn first and apply it after.
+
+- Every room was measured again. Room 8 had turned out to be one of the easiest, so the whole line was set anew: rooms 1 to 7 fall from about 73 to 44 percent of slightly mistimed runs that still work, room 8 sits at 47, and most later rooms lie between 20 and 47. More posts now move over the jumps, and the clocks are tighter.
+- The top row counts the echoes left, names every move that works here with its uses, and marks with a red cross the moves the player knows but this room does not allow.
+- Whatever appears for the first time is ringed in the dimmed room and explained in two sentences before the clock starts: spikes, plate, bridge, glass, cog, wind, bells, star, ring, basket, lift and the rest, 22 in all. The menu explains the room again at any time.
+- Lesson lines name the new spikes. The shown way through Rope Ring now rolls, jumps and grabs, instead of waiting with W held.
+- The Three Bells could be won with one echo fewer. Its bells now have to ring closer together.
+
+Known: Shatterflight, Two Golden Rings and The Glass Staircase can still be won with one echo fewer, as a trick. The numbers come from simulated slips, not from people. Pylon registration stays local.

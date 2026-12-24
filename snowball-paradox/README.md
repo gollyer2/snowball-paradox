@@ -32,6 +32,8 @@ The bottom line gives one instruction at a time and moves on when you have done 
 
 ## The five looks
 
+The top row shows how many echoes are left and which moves this room allows. Keys with a red cross do nothing here. New things are explained the first time they appear, and again from the menu under "What is in this room?".
+
 Linocut, Knitwear, Pencil test, Ski poster and Toy theatre are five ways to draw the same room, written in code on a canvas. Toy theatre uses parts modelled and rendered in Blender by `styles/toy.py`. The lettering is a stroke alphabet made for the game, and each look inks it with its own tool. The music (`src/music.ts`) is two songs played live from code, with a different lead for every look, another part for every echo and a push in the last three seconds.
 
 ## Working on it
